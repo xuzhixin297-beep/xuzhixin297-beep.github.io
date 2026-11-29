@@ -1,11 +1,12 @@
 
 ---
 import "../styles/home.css";
-import { getLocale, getUiText } from '../i18n/ui';
+import { getLocale, getUiText, getLocalizedPathname } from '../i18n/ui';
 import "katex/dist/katex.min.css";
 
 const locale = getLocale(Astro.url.pathname);
 const t = getUiText(locale);
+const specialThanksHref = getLocalizedPathname('/special-thanks/', locale);
 
 const {
     title = "Antemundane sprǣc — Explore Ideas",
@@ -110,6 +111,8 @@ const {
                 </div>
 
                 <a href="/journal/" class="nav-trigger">{t.journal}</a>
+
+                <a href={specialThanksHref} class="nav-trigger">{t.specialThanks}</a>
 
                 <a href="/settings/" class="settings-link" aria-label="Settings">
                   <span aria-hidden="true">⚙</span>

@@ -31,6 +31,8 @@ const ui = {
         questions: 'Questions',
         reflections: 'Reflections',
 
+        specialThanks: 'Special Thanks',
+
         settings: 'Settings',
 
         footer: 'Built with curiosity. Powered by learning.',
@@ -64,6 +66,8 @@ const ui = {
         essays: '文章',
         questions: '问题',
         reflections: '思考',
+
+        specialThanks: '特别鸣谢',
 
         settings: '设置',
 
