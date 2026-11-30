@@ -231,6 +231,7 @@ class TextScanner(HTMLParser):
         self.source = source
         self.text_nodes = []
         self.attribute_nodes = []
+        self.comment_spans = []
         self.tag_stack = []
         self.ignore_depth = 0
 
@@ -376,6 +377,26 @@ class TextScanner(HTMLParser):
             start_offset,
             ignored
         )
+
+    def handle_comment(self, data):
+        """
+        Comments are author notes, never page text.
+
+        Record their exact source span so the replacement pass can prove
+        that nothing rewrote or removed them.
+        """
+
+        start = self.get_offset()
+
+        if not self.source.startswith("<!--", start):
+            return
+
+        closing = self.source.find("-->", start + 4)
+
+        if closing == -1:
+            return
+
+        self.comment_spans.append((start, closing + 3))
 
     def handle_endtag(self, tag):
         for index in range(len(self.tag_stack) - 1, -1, -1):
@@ -569,6 +590,9 @@ def translate_html(source, cache, overrides, page_context=""):
 
     replacements = []
 
+    # Author notes inside HTML comments are never page text.
+    comment_spans = parser.comment_spans
+
     # Both collections now exist and have valid source positions.
     all_nodes = sorted(
     parser.text_nodes + parser.attribute_nodes,
@@ -587,6 +611,17 @@ def translate_html(source, cache, overrides, page_context=""):
         core = raw[len(leading):len(raw) - len(trailing) if trailing else len(raw)]
 
         if not core:
+            continue
+
+        # Never let a replacement span reach into an author comment.
+        if any(
+            node["start"] < span_end and node["end"] > span_start
+            for span_start, span_end in comment_spans
+        ):
+            print(
+                f"[WARN] Skipped text overlapping an HTML comment: "
+                f"{core[:60]!r}"
+            )
             continue
 
         # Decode HTML entities before translation.
@@ -654,7 +689,29 @@ def translate_html(source, cache, overrides, page_context=""):
     for start, end, replacement in replacements:
       result = result[:start] + replacement + result[end:]
 
+    verify_comments_preserved(source, result, comment_spans)
+
     return result
+
+
+def verify_comments_preserved(source, result, comment_spans):
+    """
+    Prove that every author comment survived translation byte for byte.
+
+    Silently mangling a comment can leak its text into the rendered page,
+    so this fails loudly instead of writing a corrupted page.
+    """
+
+    for span_start, span_end in comment_spans:
+
+        raw_comment = source[span_start:span_end]
+
+        if raw_comment not in result:
+            raise RuntimeError(
+                "An HTML comment was modified during translation; "
+                "refusing to write the page. Comment: "
+                f"{raw_comment[:80]!r}"
+            )
 
 
 
