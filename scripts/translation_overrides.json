@@ -30,5 +30,13 @@
     "en|zh-CN|text|A space for ideas, questions, explorations, and thoughts that wander beyond the familiar.": "一个集合一切想法、问题、探索与超越我们熟知范围的思考空间。",
     "en|zh-CN|text|Search articles, ideas, or tags...": "搜索文章、想法或标签...",
     "en|zh-CN|text|There are no articles here yet. Every collection begins with a first thought.": "这里还没有文章。每个文集都始于一个最初的想法。",
-    "en|zh-CN|placeholder|Search articles, ideas, or tags...": "搜索文章、想法或标签..."
+    "en|zh-CN|placeholder|Search articles, ideas, or tags...": "搜索文章、想法或标签...",
+    "en|zh-CN|p|Heat, work, entropy, and the strange arrow of time: thermodynamics is the branch of physics that tells you what can happen, not just what does.": "热力学研究能量、热量，以及事情为何只能朝某个方向发生。它的四条定律解释了热机为何有效率上限、时间为何有方向，以及为什么一块冰不会自发地让周围变冷。",
+    "en|zh-CN|p|What is knowledge, and how do we get it? Belief, justification, truth, and the limits of what we can know.": "认识论追问知识是什么、我们凭什么说自己知道某件事。它既处理“我怎知道自己不是在做梦”这类古老难题，也处理证据、置信度与证言在现代世界中的运作方式。",
+    "en|zh-CN|p|What happens when you take the speed of light seriously? Space and time stop being a stage and become participants.": "狭义相对论处理速度接近光速时，“同时”与“时间”会怎样变化：移动的钟变慢，移动的尺变短，而光速对所有人都一样。它把空间和时间重组成一个四维整体。",
+    "en|zh-CN|p|Einstein's theory of gravity: matter tells spacetime how to curve, and spacetime tells matter how to move.": "广义相对论说引力其实是时空的弯曲：质量告诉时空如何弯曲，时空告诉质量如何运动。从水星进动到黑洞碰撞，它都给出了精确的预测。",
+    "en|zh-CN|p|The physics of the very small, where particles are waves, measurement changes the state, and certainty has a limit.": "量子力学是描述原子与亚原子尺度的理论，也是迄今最成功的物理理论。它的形式很容易写下来，它的解释却至今仍在争论。",
+    "en|zh-CN|p|The foundations of mathematics: logic, sets, and the limits of what can be proved.": "数学的地基并不牢固到可以视而不见：集合论、逻辑和可计算性决定了数学推理本身能走到哪里，也决定了哪些问题永远无法被证明。",
+    "en|zh-CN|p|What makes science science? Observation, explanation, falsification, realism, and the philosophy of physics.": "科学哲学追问科学为什么有效、又凭什么有效：理论如何被检验、革命如何发生、模型与实验各自扮演什么角色。",
+    "en|zh-CN|p|Consciousness, the mind-body problem, personal identity, and whether machines can think.": "心智哲学追问意识、思想与感受如何与大脑关联。它把第一人称的体验与神经科学、计算机科学和进化生物学放进同一个问题里。"
 }
