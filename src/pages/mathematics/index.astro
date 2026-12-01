@@ -83,17 +83,19 @@ const branches = [
         <div class="subject-branches">
             {branches.map((branch, index) => (
                 <a class="subject-branch" href={branch.url}>
-                    <span class="branch-number">
-                        {String(index + 1).padStart(2, "0")}
-                    </span>
+                    <div class="subject-branch-body">
+                        <span class="branch-number">
+                            {String(index + 1).padStart(2, "0")}
+                        </span>
 
-                    <h3>{branch.title}</h3>
+                        <h3>{branch.title}</h3>
 
-                    <p>{branch.description}</p>
+                        <p>{branch.description}</p>
 
-                    <span class="branch-link">
-                        {branch.linkLabel} →
-                    </span>
+                        <span class="branch-link">
+                            {branch.linkLabel} →
+                        </span>
+                    </div>
                 </a>
             ))}
         </div>

@@ -102,7 +102,7 @@ const {
                                 <h2>{child.title}</h2>
 
                                 {child.introduction && (
-                                    <p>{child.introduction}</p>
+                                    <p class="branch-card-intro">{child.introduction}</p>
                                 )}
 
                                 <span class="branch-card-link">
@@ -211,6 +211,13 @@ const {
     .knowledge-branch-card p {
         line-height: 1.7;
         opacity: 0.8;
+    }
+
+    .knowledge-branch-card .branch-card-intro {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        overflow: hidden;
     }
 
     .branch-card-link {
