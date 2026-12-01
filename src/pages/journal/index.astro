@@ -1,6 +1,21 @@
 ---
+import { getCollection } from "astro:content";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import "../../styles/journal.css";
+
+const entries = await getCollection("articles");
+
+const articles = entries
+    .filter((entry) => !entry.id.startsWith("zh-cn/"))
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+    .map((entry) => ({
+        title: entry.data.title,
+        description: entry.data.description,
+        subjects: entry.data.subjects,
+        tags: entry.data.tags,
+        url: `/journal/essays/${entry.id}/`,
+        pubDate: entry.data.pubDate,
+    }));
 ---
 
 <SiteLayout
@@ -60,10 +75,41 @@ import "../../styles/journal.css";
             <h2>Explore writings</h2>
         </div>
 
-        <!-- Articles will be rendered here in the future -->
         <div class="journal-article-list" id="journal-article-list">
 
-            <div class="journal-empty-state">
+            {
+                articles.map((article) => (
+                    <article
+                        class="journal-card"
+                        data-search={`${article.title} ${article.description} ${article.subjects.join(" ")} ${article.tags.join(" ")}`}
+                    >
+                        <p class="journal-card-meta">
+                            {article.subjects.join(" · ")}
+                            <span aria-hidden="true">—</span>
+                            {article.pubDate.toLocaleDateString("en-GB", {
+                                year: "numeric",
+                                month: "long",
+                            })}
+                        </p>
+
+                        <h3 class="journal-card-title">
+                            <a href={article.url}>{article.title}</a>
+                        </h3>
+
+                        <p class="journal-card-description">
+                            {article.description}
+                        </p>
+
+                        <ul class="journal-card-tags" aria-label="Article tags">
+                            {article.tags.map((tag) => (
+                                <li>{tag}</li>
+                            ))}
+                        </ul>
+                    </article>
+                ))
+            }
+
+            <div class="journal-empty-state" id="journal-empty-state" hidden={articles.length > 0}>
                 <div class="journal-empty-symbol" aria-hidden="true">
                     ✳
                 </div>
@@ -75,6 +121,10 @@ import "../../styles/journal.css";
                     Every collection begins with a first thought.
                 </p>
             </div>
+
+            <p class="journal-no-results" id="journal-no-results" hidden>
+                No articles match your search yet.
+            </p>
 
         </div>
 
@@ -104,15 +154,30 @@ import "../../styles/journal.css";
 <script>
     const filterButtons = document.querySelectorAll(".journal-tag");
     const selectedFiltersContainer = document.querySelector("#selected-filters");
+    const searchInput = document.querySelector("#journal-search");
+    const articleCards = Array.from(document.querySelectorAll(".journal-card"));
+    const noResults = document.querySelector("#journal-no-results");
+
     if (!selectedFiltersContainer) {
-      throw new Error("Selected filters container was not found.");
+        throw new Error("Selected filters container was not found.");
     }
 
     const selectedFilters = new Set();
 
-    // Update the appearance of buttons and selected-filter chips
+    /**
+     * The same normalisation used by the branch search: strip diacritics,
+     * lowercase and trim, so accents and capitalisation never block a match.
+     * Chinese characters pass through unchanged.
+     */
+    function normalizeSearchText(value) {
+        return (value || "")
+            .normalize("NFKD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .trim();
+    }
+
     function updateFilters() {
-        // Update button active states
         filterButtons.forEach((button) => {
             const filterName = button.dataset.filter;
 
@@ -124,10 +189,8 @@ import "../../styles/journal.css";
             button.classList.toggle("active", isActive);
         });
 
-        // Remove old chips before rebuilding them
         selectedFiltersContainer.replaceChildren();
 
-        // Create a chip for every selected topic
         selectedFilters.forEach((filterName) => {
             const chip = document.createElement("div");
             chip.className = "filter-chip";
@@ -144,7 +207,6 @@ import "../../styles/journal.css";
                 `Remove ${filterName} filter`
             );
 
-            // Remove this individual filter
             removeButton.addEventListener("click", () => {
                 selectedFilters.delete(filterName);
                 updateFilters();
@@ -155,23 +217,56 @@ import "../../styles/journal.css";
         });
     }
 
-    // Handle clicks on the topic buttons
+    function updateResults() {
+        const query = normalizeSearchText(searchInput?.value);
+        let visible = 0;
+
+        articleCards.forEach((card) => {
+            const haystack = normalizeSearchText(
+                [
+                    card.dataset.search,
+                    card.textContent,
+                ].join(" ")
+            );
+
+            const matchesSearch = !query || haystack.includes(query);
+
+            const matchesFilter =
+                selectedFilters.size === 0 ||
+                card.dataset.search
+                    .split(" ")
+                    .some((word) => selectedFilters.has(word));
+
+            const show = matchesSearch && matchesFilter;
+
+            card.hidden = !show;
+
+            if (show) visible += 1;
+        });
+
+        if (noResults) {
+            noResults.hidden = visible > 0 || articleCards.length === 0;
+        }
+    }
+
     filterButtons.forEach((button) => {
         button.addEventListener("click", () => {
             const filterName = button.dataset.filter;
 
             if (filterName === "All") {
-                // Clear every selected filter
                 selectedFilters.clear();
             } else if (selectedFilters.has(filterName)) {
-                // Clicking an active topic deselects it
                 selectedFilters.delete(filterName);
             } else {
-                // Clicking an inactive topic adds it
                 selectedFilters.add(filterName);
             }
 
             updateFilters();
+            updateResults();
         });
     });
+
+    searchInput?.addEventListener("input", updateResults);
+
+    updateResults();
 </script>
