@@ -1,10 +1,42 @@
-
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
+import BranchSearch from "../../components/BranchSearch.astro";
 import {
     physicsIntroductionHtml,
-    physicsIntroductionPreview
+    physicsIntroductionPreview,
+    physicsSearchIndex
 } from "../../generated/knowledge-content.js";
+
+const branches = [
+    {
+        title: "Interesting Topics",
+        url: "/physics/interesting-topics/",
+        description:
+            "Unusual questions, fascinating phenomena, and ideas worth investigating.",
+        linkLabel: "Explore topics"
+    },
+    {
+        title: "Experiments & Simulations",
+        url: "/physics/experiments/",
+        description:
+            "Turn theoretical ideas into experiments, visualizations, and interactive models.",
+        linkLabel: "Start experimenting"
+    },
+    {
+        title: "Forum",
+        url: "/physics/forum/",
+        description:
+            "Discuss problems, exchange explanations, and challenge different perspectives.",
+        linkLabel: "Join the discussion"
+    },
+    {
+        title: "Fun Games",
+        url: "/physics/games/",
+        description:
+            "Explore physical principles through puzzles, challenges, and playful experiments.",
+        linkLabel: "Play and discover"
+    }
+];
 ---
 
 <SiteLayout
@@ -53,48 +85,24 @@ import {
             </p>
         </div>
 
+        <BranchSearch subject="Physics" items={physicsSearchIndex} />
+
         <div class="subject-branches">
+            {branches.map((branch, index) => (
+                <a class="subject-branch" href={branch.url}>
+                    <span class="branch-number">
+                        {String(index + 1).padStart(2, "0")}
+                    </span>
 
-            <a class="subject-branch" href="/physics/interesting-topics/">
-                <span class="branch-number">01</span>
-                <h3>Interesting Topics</h3>
-                <p>
-                    Unusual questions, fascinating phenomena,
-                    and ideas worth investigating.
-                </p>
-                <span class="branch-link">Explore topics →</span>
-            </a>
+                    <h3>{branch.title}</h3>
 
-            <a class="subject-branch" href="/physics/experiments/">
-                <span class="branch-number">02</span>
-                <h3>Experiments & Simulations</h3>
-                <p>
-                    Turn theoretical ideas into experiments,
-                    visualizations, and interactive models.
-                </p>
-                <span class="branch-link">Start experimenting →</span>
-            </a>
+                    <p>{branch.description}</p>
 
-            <a class="subject-branch" href="/physics/forum/">
-                <span class="branch-number">03</span>
-                <h3>Forum</h3>
-                <p>
-                    Discuss problems, exchange explanations,
-                    and challenge different perspectives.
-                </p>
-                <span class="branch-link">Join the discussion →</span>
-            </a>
-
-            <a class="subject-branch" href="/physics/games/">
-                <span class="branch-number">04</span>
-                <h3>Fun Games</h3>
-                <p>
-                    Explore physical principles through puzzles,
-                    challenges, and playful experiments.
-                </p>
-                <span class="branch-link">Play and discover →</span>
-            </a>
-
+                    <span class="branch-link">
+                        {branch.linkLabel} →
+                    </span>
+                </a>
+            ))}
         </div>
     </section>
 

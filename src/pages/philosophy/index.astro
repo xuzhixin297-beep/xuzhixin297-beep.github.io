@@ -1,11 +1,37 @@
-
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
+import BranchSearch from "../../components/BranchSearch.astro";
 import {
     philosophyIntroductionHtml,
     philosophyIntroductionPreview,
-    philosophyTopics
+    philosophyTopics,
+    philosophySearchIndex
 } from "../../generated/knowledge-content.js";
+
+const branches = [
+    ...philosophyTopics.children.map(branch => ({
+        title: branch.title,
+        url: branch.url,
+        description:
+            branch.introduction ||
+            "Explore this field of philosophy and its central questions.",
+        linkLabel: `Explore ${branch.title}`
+    })),
+    {
+        title: "Forum",
+        url: "/philosophy/forum/",
+        description:
+            "Exchange arguments, challenge assumptions, and discuss philosophical questions.",
+        linkLabel: "Join the discussion"
+    },
+    {
+        title: "Fun Games",
+        url: "/philosophy/games/",
+        description:
+            "Explore philosophical dilemmas and thought experiments through interactive challenges.",
+        linkLabel: "Play and reflect"
+    }
+];
 ---
 
 <SiteLayout
@@ -54,44 +80,24 @@ import {
             </p>
         </div>
 
+        <BranchSearch subject="Philosophy" items={philosophySearchIndex} />
+
         <div class="subject-branches">
-            {philosophyTopics.children.map((branch, index) => (
-              <a class="subject-branch" href={branch.url}>
-                <span class="branch-number">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
+            {branches.map((branch, index) => (
+                <a class="subject-branch" href={branch.url}>
+                    <span class="branch-number">
+                        {String(index + 1).padStart(2, "0")}
+                    </span>
 
-                <h3>{branch.title}</h3>
+                    <h3>{branch.title}</h3>
 
-                <p>
-                  {branch.introduction ||
-                    "Explore this field of philosophy and its central questions."}
-                </p>
+                    <p>{branch.description}</p>
 
-                <span class="branch-link">
-                  Explore {branch.title} →
-                </span>
-              </a>
+                    <span class="branch-link">
+                        {branch.linkLabel} →
+                    </span>
+                </a>
             ))}
-            <a class="subject-branch" href="/philosophy/forum/">
-                <span class="branch-number">03</span>
-                <h3>Forum</h3>
-                <p>
-                    Exchange arguments, challenge assumptions,
-                    and discuss philosophical questions.
-                </p>
-                <span class="branch-link">Join the discussion →</span>
-            </a>
-
-            <a class="subject-branch" href="/philosophy/games/">
-                <span class="branch-number">04</span>
-                <h3>Fun Games</h3>
-                <p>
-                    Explore philosophical dilemmas and thought
-                    experiments through interactive challenges.
-                </p>
-                <span class="branch-link">Play and reflect →</span>
-            </a>
         </div>
     </section>
 

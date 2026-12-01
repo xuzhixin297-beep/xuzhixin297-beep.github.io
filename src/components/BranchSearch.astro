@@ -1,0 +1,479 @@
+---
+interface SearchEntry {
+    title: string;
+    url: string;
+    trail: string[];
+}
+
+interface Props {
+    subject: string;
+    items: SearchEntry[];
+}
+
+const { subject, items } = Astro.props;
+
+const subjectSlug = subject.toLowerCase().replace(/\s+/g, "-");
+const inputId = `branch-search-${subjectSlug}`;
+const resultsId = `${inputId}-results`;
+const exampleTitle = items[0]?.title ?? "kinematics";
+---
+
+<section class="branch-search" data-branch-search>
+    <label class="branch-search-label" for={inputId}>
+        Search {subject} branches
+    </label>
+
+    <div class="branch-search-field">
+        <input
+            id={inputId}
+            class="branch-search-input"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder={`Type a topic, for example “${exampleTitle}”`}
+            role="combobox"
+            aria-expanded="false"
+            aria-controls={resultsId}
+            aria-autocomplete="list"
+        />
+
+        <ul
+            class="branch-search-results"
+            id={resultsId}
+            role="listbox"
+            hidden
+        >
+        </ul>
+    </div>
+
+    <p class="branch-search-status" aria-live="polite">
+        Type part of a topic name to see suggested branches.
+    </p>
+
+    <ul class="branch-search-index" hidden aria-hidden="true">
+        {items.map(item => (
+            <li>
+                <a href={item.url}>
+                    <span class="branch-search-title">{item.title}</span>
+                    <span class="branch-search-trail">
+                        {item.trail.map(crumb => (
+                            <span class="branch-search-crumb">{crumb}</span>
+                        ))}
+                    </span>
+                </a>
+            </li>
+        ))}
+    </ul>
+</section>
+
+<script>
+    interface SearchRecord {
+        href: string;
+        title: string;
+        trail: string;
+        haystack: string;
+        normalizedTitle: string;
+    }
+
+    interface SearchStrings {
+        noResults: (query: string) => string;
+        matchCount: (count: number) => string;
+        prompt: string;
+    }
+
+    const STRINGS: Record<"en" | "zh", SearchStrings> = {
+        en: {
+            noResults: query => `No branches match \u201c${query}\u201d.`,
+            matchCount: count =>
+                `${count} matching branch${count === 1 ? "" : "es"}.`,
+            prompt: "Type part of a topic name to see suggested branches."
+        },
+        zh: {
+            noResults: query => `没有匹配“${query}”的分支。`,
+            matchCount: count => `找到 ${count} 个匹配的分支。`,
+            prompt: "输入主题名称的一部分以查看建议的分支。"
+        }
+    };
+
+    function normalize(value: string): string {
+        return value
+            .normalize("NFKD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}]+/gu, " ")
+            .trim();
+    }
+
+    function getStrings(): SearchStrings {
+        const language = (document.documentElement.lang || "en")
+            .toLowerCase();
+
+        const isChinesePage =
+            language.startsWith("zh") ||
+            window.location.pathname.startsWith("/zh-cn/");
+
+        return isChinesePage ? STRINGS.zh : STRINGS.en;
+    }
+
+    function collectRecords(root: HTMLElement): SearchRecord[] {
+        return Array.from(
+            root.querySelectorAll<HTMLAnchorElement>(
+                ".branch-search-index a"
+            )
+        ).map(link => {
+            const title =
+                link.querySelector(".branch-search-title")
+                    ?.textContent?.trim() ?? "";
+
+            const crumbs = Array.from(
+                link.querySelectorAll(".branch-search-crumb")
+            ).map(crumb => crumb.textContent?.trim() ?? "");
+
+            return {
+                href: link.getAttribute("href") ?? "#",
+                title,
+                trail: crumbs.join(" \u203a "),
+                haystack: normalize(`${title} ${crumbs.join(" ")}`),
+                normalizedTitle: normalize(title)
+            };
+        });
+    }
+
+    function initialize(root: HTMLElement): void {
+        const input = root.querySelector<HTMLInputElement>(
+            ".branch-search-input"
+        );
+        const results = root.querySelector<HTMLUListElement>(
+            ".branch-search-results"
+        );
+        const status = root.querySelector<HTMLParagraphElement>(
+            ".branch-search-status"
+        );
+
+        if (!input || !results || !status) {
+            return;
+        }
+
+        const strings = getStrings();
+        const records = collectRecords(root);
+        let activeIndex = -1;
+        let currentResults: SearchRecord[] = [];
+
+        function closeResults(): void {
+            results.hidden = true;
+            results.replaceChildren();
+            input.setAttribute("aria-expanded", "false");
+            input.removeAttribute("aria-activedescendant");
+            activeIndex = -1;
+            currentResults = [];
+        }
+
+        function setActive(index: number): void {
+            const items = Array.from(
+                results.querySelectorAll<HTMLElement>(".branch-search-result")
+            );
+
+            if (items.length === 0) {
+                return;
+            }
+
+            activeIndex = (index + items.length) % items.length;
+
+            items.forEach((item, position) => {
+                const active = position === activeIndex;
+                item.classList.toggle("is-active", active);
+
+                if (active) {
+                    input.setAttribute(
+                        "aria-activedescendant",
+                        item.id
+                    );
+                }
+            });
+        }
+
+        function render(matches: SearchRecord[], query: string): void {
+            if (matches.length === 0) {
+                results.hidden = true;
+                results.replaceChildren();
+                input.setAttribute("aria-expanded", "false");
+                status.textContent = strings.noResults(query);
+                return;
+            }
+
+            results.replaceChildren(
+                ...matches.map((record, index) => {
+                    const item = document.createElement("li");
+                    item.id = `${results.id}-option-${index}`;
+                    item.className = "branch-search-result";
+                    item.setAttribute("role", "option");
+
+                    const link = document.createElement("a");
+                    link.href = record.href;
+
+                    const title = document.createElement("span");
+                    title.className = "branch-search-result-title";
+                    title.textContent = record.title;
+                    link.append(title);
+
+                    if (record.trail) {
+                        const trail = document.createElement("span");
+                        trail.className = "branch-search-result-trail";
+                        trail.textContent = record.trail;
+                        link.append(trail);
+                    }
+
+                    item.append(link);
+
+                    return item;
+                })
+            );
+
+            results.hidden = false;
+            input.setAttribute("aria-expanded", "true");
+            status.textContent = strings.matchCount(matches.length);
+            activeIndex = -1;
+            input.removeAttribute("aria-activedescendant");
+        }
+
+        function search(): void {
+            const query = input.value.trim();
+
+            if (query === "") {
+                closeResults();
+                status.textContent = strings.prompt;
+                return;
+            }
+
+            const normalizedQuery = normalize(query);
+            const tokens = normalizedQuery
+                .split(" ")
+                .filter(Boolean);
+
+            if (tokens.length === 0) {
+                closeResults();
+                status.textContent = strings.prompt;
+                return;
+            }
+
+            const scored = records
+                .filter(record =>
+                    tokens.every(token =>
+                        record.haystack.includes(token)
+                    )
+                )
+                .map(record => {
+                    let score = 0;
+
+                    if (record.normalizedTitle === normalizedQuery) {
+                        score = 4;
+                    } else if (
+                        record.normalizedTitle.startsWith(
+                            normalizedQuery
+                        )
+                    ) {
+                        score = 3;
+                    } else if (
+                        record.normalizedTitle.includes(
+                            normalizedQuery
+                        )
+                    ) {
+                        score = 2;
+                    } else {
+                        score = 1;
+                    }
+
+                    return { record, score };
+                })
+                .sort((left, right) => {
+                    if (right.score !== left.score) {
+                        return right.score - left.score;
+                    }
+
+                    if (
+                        left.record.title.length !==
+                        right.record.title.length
+                    ) {
+                        return (
+                            left.record.title.length -
+                            right.record.title.length
+                        );
+                    }
+
+                    return left.record.title.localeCompare(
+                        right.record.title
+                    );
+                })
+                .slice(0, 8)
+                .map(entry => entry.record);
+
+            currentResults = scored;
+            render(scored, query);
+        }
+
+        input.addEventListener("input", search);
+
+        input.addEventListener("keydown", event => {
+            if (event.key === "Escape") {
+                input.value = "";
+                closeResults();
+                status.textContent = strings.prompt;
+                return;
+            }
+
+            if (results.hidden) {
+                return;
+            }
+
+            if (event.key === "ArrowDown") {
+                event.preventDefault();
+                setActive(activeIndex + 1);
+            } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                setActive(
+                    activeIndex <= 0
+                        ? currentResults.length - 1
+                        : activeIndex - 1
+                );
+            } else if (event.key === "Enter" && activeIndex >= 0) {
+                const active = currentResults[activeIndex];
+
+                if (active) {
+                    event.preventDefault();
+                    window.location.assign(active.href);
+                }
+            }
+        });
+
+        input.addEventListener("focus", () => {
+            if (input.value.trim() !== "") {
+                search();
+            }
+        });
+
+        document.addEventListener("pointerdown", event => {
+            if (!root.contains(event.target as Node)) {
+                closeResults();
+            }
+        });
+    }
+
+    document
+        .querySelectorAll<HTMLElement>("[data-branch-search]")
+        .forEach(initialize);
+</script>
+
+<style is:global>
+    .branch-search {
+        max-width: 720px;
+        margin: 0 0 34px;
+    }
+
+    .branch-search-label {
+        display: block;
+        margin-bottom: 10px;
+        color: var(--secondary-text);
+        font-size: 0.74rem;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+    }
+
+    .branch-search-field {
+        position: relative;
+    }
+
+    .branch-search-input {
+        width: 100%;
+        padding: 13px 16px;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--card-background);
+        color: var(--text-color);
+        font: inherit;
+        transition:
+            border-color 0.2s ease,
+            box-shadow 0.2s ease;
+    }
+
+    .branch-search-input::placeholder {
+        color: var(--secondary-text);
+    }
+
+    .branch-search-input:focus {
+        outline: none;
+        border-color: var(--accent-color);
+        box-shadow: 0 0 0 3px rgb(164 93 54 / 18%);
+    }
+
+    .branch-search-results {
+        position: absolute;
+        z-index: 20;
+        top: calc(100% + 8px);
+        left: 0;
+        right: 0;
+        max-height: 380px;
+        margin: 0;
+        padding: 6px;
+        overflow-y: auto;
+        list-style: none;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--section-background);
+        box-shadow: 0 18px 40px rgb(0 0 0 / 28%);
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-color) transparent;
+    }
+
+    .branch-search-results::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .branch-search-results::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .branch-search-results::-webkit-scrollbar-thumb {
+        border: 2px solid transparent;
+        border-radius: 8px;
+        background: var(--border-color);
+        background-clip: padding-box;
+    }
+
+    .branch-search-result a {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 9px 11px;
+        border-radius: 8px;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .branch-search-result.is-active a,
+    .branch-search-result a:hover {
+        background: var(--surface-color);
+    }
+
+    .branch-search-result-title {
+        font-weight: 600;
+        line-height: 1.35;
+    }
+
+    .branch-search-result-trail {
+        color: var(--secondary-text);
+        font-size: 0.8rem;
+        line-height: 1.4;
+    }
+
+    .branch-search-status {
+        min-height: 1.25em;
+        margin: 8px 2px 0;
+        color: var(--secondary-text);
+        font-size: 0.84rem;
+    }
+
+    .branch-search-index {
+        display: none;
+    }
+</style>

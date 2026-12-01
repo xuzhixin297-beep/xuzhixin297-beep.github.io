@@ -1,10 +1,35 @@
-
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
+import BranchSearch from "../../components/BranchSearch.astro";
 import {
     mathematicsIntroductionHtml,
-    mathematicsIntroductionPreview
+    mathematicsIntroductionPreview,
+    mathematicsSearchIndex
 } from "../../generated/knowledge-content.js";
+
+const branches = [
+    {
+        title: "Interesting Topics",
+        url: "/mathematics/interesting-topics/",
+        description:
+            "Beautiful theorems, surprising patterns, and mathematical questions worth exploring.",
+        linkLabel: "Explore topics"
+    },
+    {
+        title: "Forum",
+        url: "/mathematics/forum/",
+        description:
+            "Share mathematical ideas, discuss problems, and exchange different approaches to proofs.",
+        linkLabel: "Join the discussion"
+    },
+    {
+        title: "Fun Games",
+        url: "/mathematics/games/",
+        description:
+            "Discover mathematical principles through puzzles, challenges, and interactive games.",
+        linkLabel: "Play and discover"
+    }
+];
 ---
 
 <SiteLayout
@@ -53,38 +78,24 @@ import {
             </p>
         </div>
 
+        <BranchSearch subject="Mathematics" items={mathematicsSearchIndex} />
+
         <div class="subject-branches">
+            {branches.map((branch, index) => (
+                <a class="subject-branch" href={branch.url}>
+                    <span class="branch-number">
+                        {String(index + 1).padStart(2, "0")}
+                    </span>
 
-            <a class="subject-branch" href="/mathematics/interesting-topics/">
-                <span class="branch-number">01</span>
-                <h3>Interesting Topics</h3>
-                <p>
-                    Beautiful theorems, surprising patterns,
-                    and mathematical questions worth exploring.
-                </p>
-                <span class="branch-link">Explore topics →</span>
-            </a>
+                    <h3>{branch.title}</h3>
 
-            <a class="subject-branch" href="/mathematics/forum/">
-                <span class="branch-number">02</span>
-                <h3>Forum</h3>
-                <p>
-                    Share mathematical ideas, discuss problems,
-                    and exchange different approaches to proofs.
-                </p>
-                <span class="branch-link">Join the discussion →</span>
-            </a>
+                    <p>{branch.description}</p>
 
-            <a class="subject-branch" href="/mathematics/games/">
-                <span class="branch-number">03</span>
-                <h3>Fun Games</h3>
-                <p>
-                    Discover mathematical principles through
-                    puzzles, challenges, and interactive games.
-                </p>
-                <span class="branch-link">Play and discover →</span>
-            </a>
-
+                    <span class="branch-link">
+                        {branch.linkLabel} →
+                    </span>
+                </a>
+            ))}
         </div>
     </section>
 
