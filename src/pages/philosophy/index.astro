@@ -15,7 +15,10 @@ const branches = [
         description:
             branch.introduction ||
             "Explore this field of philosophy and its central questions.",
-        linkLabel: `Explore ${branch.title}`
+        linkLabel: `Explore ${branch.title}`,
+        image: branch.image,
+        imageCredit: branch.imageCredit,
+        imageCreditUrl: branch.imageCreditUrl
     })),
     {
         title: "Forum",
@@ -85,17 +88,38 @@ const branches = [
         <div class="subject-branches">
             {branches.map((branch, index) => (
                 <a class="subject-branch" href={branch.url}>
-                    <span class="branch-number">
-                        {String(index + 1).padStart(2, "0")}
-                    </span>
+                    {branch.image && (
+                        <figure class="subject-branch-media">
+                            <img
+                                src={branch.image}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                width="1200"
+                                height="675"
+                            />
 
-                    <h3>{branch.title}</h3>
+                            {branch.imageCredit && (
+                                <figcaption class="subject-branch-credit">
+                                    {branch.imageCredit}
+                                </figcaption>
+                            )}
+                        </figure>
+                    )}
 
-                    <p>{branch.description}</p>
+                    <div class="subject-branch-body">
+                        <span class="branch-number">
+                            {String(index + 1).padStart(2, "0")}
+                        </span>
 
-                    <span class="branch-link">
-                        {branch.linkLabel} →
-                    </span>
+                        <h3>{branch.title}</h3>
+
+                        <p>{branch.description}</p>
+
+                        <span class="branch-link">
+                            {branch.linkLabel} →
+                        </span>
+                    </div>
                 </a>
             ))}
         </div>

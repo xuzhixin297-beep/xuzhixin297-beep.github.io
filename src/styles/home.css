@@ -1024,13 +1024,15 @@ nav a:focus-visible::after {
 }
 
 .subject-branch {
-    display: block;
-    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
     color: var(--text-color);
     background: var(--card-background);
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius);
     text-decoration: none;
+    overflow: hidden;
     transition: transform 0.25s ease,
                 border-color 0.25s ease,
                 background 0.25s ease;
@@ -1042,6 +1044,59 @@ nav a:focus-visible::after {
     background: var(--section-background);
 }
 
+.subject-branch-media {
+    position: relative;
+    margin: 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--card-background) 70%, black);
+}
+
+.subject-branch-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.45s ease;
+}
+
+.subject-branch:hover .subject-branch-media img {
+    transform: scale(1.04);
+}
+
+.subject-branch-credit {
+    position: absolute;
+    right: 8px;
+    bottom: 6px;
+    max-width: calc(100% - 16px);
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(10, 12, 16, 0.62);
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.62rem;
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    backdrop-filter: blur(2px);
+}
+
+.subject-branch-credit a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.subject-branch-credit a:hover {
+    text-decoration: underline;
+}
+
+.subject-branch-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 24px 28px 28px;
+}
+
 .branch-number {
     color: var(--accent-color);
     font-size: 0.85rem;
@@ -1049,6 +1104,7 @@ nav a:focus-visible::after {
 }
 
 .subject-branch h3 {
+    overflow-wrap: anywhere;
     font-family: "Source Serif 4", serif;
     font-size: 1.6rem;
     font-weight: 500;
@@ -1063,7 +1119,8 @@ nav a:focus-visible::after {
 
 .branch-link {
     display: inline-block;
-    margin-top: 15px;
+    margin-top: auto;
+    padding-top: 15px;
     color: var(--accent-color);
     font-size: 0.9rem;
 }

@@ -6,6 +6,9 @@ interface ChildBranch {
     title: string;
     introduction: string;
     url: string;
+    image?: string;
+    imageCredit?: string;
+    imageCreditUrl?: string;
 }
 
 interface Props {
@@ -86,15 +89,36 @@ const {
                             class="knowledge-branch-card"
                             href={child.url}
                         >
-                            <h2>{child.title}</h2>
+                            {child.image && (
+                                <figure class="branch-card-media">
+                                    <img
+                                        src={child.image}
+                                        alt=""
+                                        loading="lazy"
+                                        decoding="async"
+                                        width="1200"
+                                        height="675"
+                                    />
 
-                            {child.introduction && (
-                                <p>{child.introduction}</p>
+                                    {child.imageCredit && (
+                                        <figcaption class="branch-card-credit">
+                                            {child.imageCredit}
+                                        </figcaption>
+                                    )}
+                                </figure>
                             )}
 
-                            <span class="branch-card-link">
-                                Explore →
-                            </span>
+                            <div class="branch-card-body">
+                                <h2>{child.title}</h2>
+
+                                {child.introduction && (
+                                    <p>{child.introduction}</p>
+                                )}
+
+                                <span class="branch-card-link">
+                                    Explore →
+                                </span>
+                            </div>
                         </a>
                     ))}
                 </div>
@@ -143,12 +167,13 @@ const {
         display: flex;
         flex-direction: column;
         min-height: 170px;
-        padding: 25px;
+        padding: 0;
         border: 1px solid var(--border-color, #3a414c);
         border-radius: 16px;
         background: var(--card-background, #252c35);
         color: inherit;
         text-decoration: none;
+        overflow: hidden;
         transition:
             transform 0.2s ease,
             border-color 0.2s ease;
@@ -159,8 +184,65 @@ const {
         border-color: var(--accent-color, #8ca8d8);
     }
 
+    .branch-card-media {
+        position: relative;
+        margin: 0;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--card-background, #252c35) 70%, black);
+    }
+
+    .branch-card-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.4s ease;
+    }
+
+    .knowledge-branch-card:hover .branch-card-media img {
+        transform: scale(1.04);
+    }
+
+    .branch-card-credit {
+        position: absolute;
+        right: 8px;
+        bottom: 6px;
+        max-width: calc(100% - 16px);
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(10, 12, 16, 0.62);
+        color: rgba(255, 255, 255, 0.82);
+        font-size: 0.62rem;
+        line-height: 1.5;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        backdrop-filter: blur(2px);
+    }
+
+    .branch-card-credit a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .branch-card-credit a:hover {
+        text-decoration: underline;
+    }
+
+    .branch-card-body {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        padding: 22px 24px 24px;
+    }
+
     .knowledge-branch-card h2 {
         margin: 0 0 12px;
+        font-size: 1.45rem;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
     }
 
     .knowledge-branch-card p {
