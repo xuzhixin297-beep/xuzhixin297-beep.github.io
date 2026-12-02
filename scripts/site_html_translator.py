@@ -900,9 +900,13 @@ def warm_cache(cache, overrides, workers=4):
             try:
                 translated = future.result()
             except RuntimeError as error:
-                raise RuntimeError(
-                    f"Translation failed for {text!r}: {error}"
-                ) from error
+                # One stubborn string must not break the whole deploy:
+                # the page pass falls back to translating its nodes.
+                print(
+                    f"[WARN] Skipped a block during warm-up "
+                    f"({error}); it will fall back per node."
+                )
+                continue
 
             cache[key] = translated
 
@@ -963,13 +967,22 @@ def translate_html(source, cache, overrides, page_context=""):
             translated = overridden
             print(f"[OVERRIDE] {text}")
         else:
-            translated = translate_cached(
-                cache,
-                overrides,
-                text,
-                tag,
-                context=context,
-            )
+            try:
+                translated = translate_cached(
+                    cache,
+                    overrides,
+                    text,
+                    tag,
+                    context=context,
+                )
+            except RuntimeError as error:
+                # Leave this block to the per-node pass below so the
+                # paragraph still gets Chinese text.
+                print(
+                    f"[WARN] Block translation failed ({error}); "
+                    f"falling back to per-node translation."
+                )
+                continue
 
         try:
             translated_html = restore_block_unit(
@@ -1065,13 +1078,22 @@ def translate_html(source, cache, overrides, page_context=""):
                 print(f"[{category}] {text}")
 
             else:
-                translated = translate_cached(
-                    cache,
-                    overrides,
-                    text,
-                    tag,
-                    context=context,
-                )
+                try:
+                    translated = translate_cached(
+                        cache,
+                        overrides,
+                        text,
+                        tag,
+                        context=context,
+                    )
+                except RuntimeError as error:
+                    # Keep the English text rather than failing the
+                    # whole site build over one string.
+                    print(
+                        f"[WARN] Translation failed ({error}); "
+                        f"keeping the original text."
+                    )
+                    translated = text
 
         # Escape quotation marks in attributes, but not ordinary text.
         translated_html = html.escape(
