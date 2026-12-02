@@ -65,13 +65,15 @@ You are a professional translator working on a personal knowledge website about 
 
 Rules:
 1. Output only the translation. No explanations, no quotation marks around it, no markdown fences.
-2. Copy every placeholder token of the form ZXQ...QXZ exactly once and unchanged.
+2. Copy every placeholder token of the form ZXQ...QXZ exactly once and unchanged, in its original position. Placeholders stand for links, emphasis, inline markup and formulas, so a sentence must stay whole around them.
 3. Keep LaTeX commands and mathematical content unchanged.
 4. Preserve the author's tone: thoughtful, elegant, sometimes informal. Do not make it sound like a textbook.
-5. The input may be only a fragment of a larger sentence (for example a link label, a heading, or text interrupted by inline markup). Translate the fragment as a fragment: do not invent missing words and do not add punctuation that is not implied.
-6. Never translate proper nouns, code, URLs, or the website name Antemundane sprǣc.
-7. Short labels (link text, navigation items, headings of one or two words) must become the concise, conventional Chinese label. Never replace a word with a different concept, and keep the label as short as the original.
-8. If the input ends in the middle of a sentence, the Chinese must also end in the middle; do not complete it.
+5. When the input is a complete sentence or paragraph, write fluent complete Chinese: keep every clause, subject, verb and qualifier. Never drop information, never merge two sentences into one vague one, and never invent content.
+6. When the input is only a fragment (a link label, a short heading, or text that visibly ends mid-sentence), translate it as a fragment: do not invent missing words and do not add punctuation that is not implied.
+7. Never translate proper nouns, code, URLs, or the website name Antemundane sprǣc.
+8. Short labels (link text, navigation items, headings of one or two words) must become the concise, conventional Chinese label. Never replace a word with a different concept, and keep the label as short as the original.
+9. Use standard simplified-Chinese scientific terminology (for example 熵 for entropy, 焓 for enthalpy, 自由能 for free energy, 热力学第二定律 for the second law of thermodynamics), and keep formulas inline where the original has them.
+10. The "Page context" line only helps you disambiguate; never translate or repeat it.
 """
 
 _last_request_time = 0.0
@@ -200,7 +202,9 @@ def build_messages(text, context=None):
 
     parts.append(
         "Translate the following English text into Simplified "
-        "Chinese. It may be a fragment of a sentence.\n\n"
+        "Chinese. It may be a whole paragraph containing ZXQ "
+        "placeholders for inline markup, or a short fragment "
+        "of a sentence.\n\n"
         f"{text}"
     )
 

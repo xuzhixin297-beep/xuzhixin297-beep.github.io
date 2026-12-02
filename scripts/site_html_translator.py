@@ -219,6 +219,276 @@ def is_math_element(tag, attributes):
 
 
 # =========================
+# Block-level translation units
+# =========================
+
+# A paragraph, list item, heading or table cell is translated as one
+# unit, so the model sees the whole sentence even when inline markup
+# splits it into several text nodes.
+BLOCK_TAGS = {
+    "p", "li", "h1", "h2", "h3", "h4", "h5", "h6",
+    "blockquote", "dd", "dt", "td", "th", "figcaption",
+    "summary", "caption", "legend",
+}
+
+# Inline elements whose text belongs to the sentence: only their tags
+# are hidden from the model, the text between them stays translatable.
+TRANSPARENT_TAGS = {
+    "a", "em", "strong", "b", "i", "span", "sup", "sub",
+    "small", "mark", "abbr", "cite", "q", "u", "s", "del",
+    "ins", "time", "kbd", "var", "samp", "dfn", "ruby", "rt",
+}
+
+# Elements whose content must never reach the translator: the model
+# receives one opaque token for the whole element.
+OPAQUE_TAGS = {
+    "code", "pre", "math", "img", "br", "hr", "svg", "iframe",
+    "video", "audio", "input", "button", "textarea",
+    "script", "style",
+}
+
+# Blocks containing these elements are left to the per-text-node
+# pass: their mixed content cannot be translated as one unit safely.
+BLOCK_UNSAFE_TAGS = {
+    "code", "pre", "script", "style", "textarea",
+    "svg", "iframe", "video", "audio", "select",
+}
+
+TAG_RE = re.compile(
+    r"<(?P<close>/)?(?P<name>[A-Za-z][A-Za-z0-9:-]*)"
+    r"(?P<attrs>(?:[^>\"']|\"[^\"]*\"|'[^']*')*?)(?P<self_close>/)?>",
+    re.S,
+)
+
+UNIT_TOKEN_RE = re.compile(r"ZXQ(\d+)QXZ")
+
+
+def element_end(inner, match):
+    """
+    Return the offset just past the element opened by `match`.
+
+    Same-name nesting is counted, so a KaTeX span containing more
+    spans still ends at its own closing tag.
+    """
+
+    name = match.group("name").lower()
+    depth = 0
+    position = match.end()
+
+    while True:
+        found = TAG_RE.search(inner, position)
+
+        if not found:
+            return None
+
+        current = found.group("name").lower()
+
+        if current == name:
+            if found.group("close"):
+                if depth == 0:
+                    return found.end()
+                depth -= 1
+            elif not found.group("self_close"):
+                depth += 1
+
+        position = found.end()
+
+
+def get_block_spans(source):
+    """
+    Return innermost block-level spans (innerHTML offsets) of a page.
+
+    A span is dropped when it contains another block element: the
+    inner block is translated instead and the outer one keeps its
+    surrounding markup untouched.
+    """
+
+    parser = TextScanner(source)
+    parser.feed(source)
+    parser.close()
+
+    spans = [
+        span for span in parser.block_spans
+        if span["end"] > span["start"]
+    ]
+
+    innermost = []
+    seen = set()
+
+    for span in spans:
+
+        key = (span["start"], span["end"])
+
+        if key in seen:
+            continue
+
+        contains_nested = any(
+            other is not span
+            and span["start"] <= other["start"]
+            and other["end"] <= span["end"]
+            and (other["start"], other["end"])
+            != (span["start"], span["end"])
+            for other in spans
+        )
+
+        if contains_nested:
+            continue
+
+        seen.add(key)
+        innermost.append(span)
+
+    return innermost
+
+
+def build_block_unit(source, span):
+    """
+    Turn one block's innerHTML into a single translatable string.
+
+    Inline tags become numbered tokens, opaque elements (KaTeX,
+    images, code) become one token each, and the text between them
+    stays as plain text. Returns None when the block cannot be
+    handled safely, in which case the per-text-node pass owns it.
+    """
+
+    inner = source[span["start"]:span["end"]]
+
+    if "<" not in inner:
+        return None
+
+    protected_pattern = re.compile(
+        r"<(" + "|".join(sorted(BLOCK_UNSAFE_TAGS)) + r")\b",
+        re.I,
+    )
+
+    if protected_pattern.search(inner):
+        return None
+
+    restore = []
+    pieces = []
+    stack = []
+    position = 0
+
+    while True:
+        match = TAG_RE.search(inner, position)
+
+        if not match:
+            tail = inner[position:]
+            if tail:
+                pieces.append(("text", tail))
+            break
+
+        if match.start() > position:
+            pieces.append(("text", inner[position:match.start()]))
+
+        name = match.group("name").lower()
+        raw = match.group(0)
+
+        if match.group("close"):
+            if not stack or stack[-1] != name:
+                return None
+            stack.pop()
+            restore.append(raw)
+            pieces.append(("token", len(restore) - 1))
+            position = match.end()
+            continue
+
+        if name in VOID_TAGS or match.group("self_close"):
+            restore.append(raw)
+            pieces.append(("token", len(restore) - 1))
+            position = match.end()
+            continue
+
+        opaque = (
+            name not in TRANSPARENT_TAGS
+            or "katex" in raw
+            or 'translate="no"' in raw
+            or "translate='no'" in raw
+        )
+
+        if opaque:
+            end = element_end(inner, match)
+            if end is None:
+                return None
+            restore.append(inner[match.start():end])
+            pieces.append(("token", len(restore) - 1))
+            position = end
+            continue
+
+        restore.append(raw)
+        pieces.append(("token", len(restore) - 1))
+        stack.append(name)
+        position = match.end()
+
+    if stack:
+        return None
+
+    if not any(kind == "token" for kind, _ in pieces):
+        return None
+
+    text_bits = []
+
+    for kind, value in pieces:
+        if kind == "text":
+            text_bits.append(html.unescape(value))
+        else:
+            text_bits.append(f"ZXQ{value}QXZ")
+
+    text = "".join(text_bits)
+
+    if not re.search(r"[A-Za-z]", text):
+        return None
+
+    return {
+        "start": span["start"],
+        "end": span["end"],
+        "tag": "block:" + span["tag"],
+        "text": text,
+        "restore": restore,
+    }
+
+
+def restore_block_unit(unit, translated):
+    """
+    Put the original markup back into a translated block.
+
+    Raises ValueError when the model lost, duplicated or invented a
+    token, so the caller can fall back to per-node translation
+    instead of writing a corrupted page.
+    """
+
+    restore = unit["restore"]
+    seen = set()
+    output = []
+    position = 0
+
+    for match in UNIT_TOKEN_RE.finditer(translated):
+
+        output.append(
+            html.escape(translated[position:match.start()], quote=False)
+        )
+
+        index = int(match.group(1))
+
+        if index >= len(restore) or index in seen:
+            raise ValueError(
+                f"block placeholder {index} mismatched"
+            )
+
+        seen.add(index)
+        output.append(restore[index])
+        position = match.end()
+
+    if len(seen) != len(restore):
+        raise ValueError("block placeholders lost")
+
+    output.append(
+        html.escape(translated[position:], quote=False)
+    )
+
+    return "".join(output)
+
+
+# =========================
 # HTML text scanner
 # =========================
 
@@ -233,6 +503,8 @@ class TextScanner(HTMLParser):
         self.attribute_nodes = []
         self.comment_spans = []
         self.tag_stack = []
+        self.block_spans = []
+        self.block_stack = []
         self.ignore_depth = 0
 
         # Convert line/column positions into source offsets.
@@ -351,6 +623,14 @@ class TextScanner(HTMLParser):
         if tag in VOID_TAGS:
             return
 
+        if tag in BLOCK_TAGS and not ignored:
+            inner_start = start_offset + len(raw_tag)
+
+            self.block_stack.append({
+                "tag": tag,
+                "start": inner_start,
+            })
+
         self.tag_stack.append({
             "tag": tag,
             "ignored": ignored,
@@ -399,6 +679,21 @@ class TextScanner(HTMLParser):
         self.comment_spans.append((start, closing + 3))
 
     def handle_endtag(self, tag):
+        for index in range(len(self.block_stack) - 1, -1, -1):
+
+            if self.block_stack[index]["tag"] == tag:
+
+                entry = self.block_stack[index]
+
+                self.block_spans.append({
+                    "tag": entry["tag"],
+                    "start": entry["start"],
+                    "end": self.get_offset(),
+                })
+
+                del self.block_stack[index:]
+                break
+
         for index in range(len(self.tag_stack) - 1, -1, -1):
 
             if self.tag_stack[index]["tag"] == tag:
@@ -444,12 +739,14 @@ class TextScanner(HTMLParser):
 # =========================
 
 
-def iter_translatable_nodes(source):
+def iter_translatable_nodes(source, skip_spans=None):
     """
     Yield (tag, text) for every text or attribute node worth translating.
 
     This mirrors translate_html's extraction exactly so the
     warm-up pass and the page pass agree on what needs translating.
+    Nodes inside a translated block are skipped: that block is
+    translated as a whole and its inner markup is restored later.
     """
 
     parser = TextScanner(source)
@@ -462,6 +759,12 @@ def iter_translatable_nodes(source):
     )
 
     for node in nodes:
+
+        if skip_spans and any(
+            start <= node["start"] and node["end"] <= end
+            for start, end in skip_spans
+        ):
+            continue
 
         raw = node["raw"]
 
@@ -497,7 +800,45 @@ def collect_pending_translations(cache, overrides):
             english_file,
         )
 
-        for tag, text in iter_translatable_nodes(source):
+        block_units = []
+
+        for span in get_block_spans(source):
+
+            unit = build_block_unit(source, span)
+
+            if unit is not None:
+                block_units.append(unit)
+
+        for unit in block_units:
+
+            text = unit["text"]
+            tag = unit["tag"]
+
+            if classify_text(text, tag) != "TRANSLATE":
+                continue
+
+            if get_cached_translation(cache, text, tag) is not None:
+                continue
+
+            key = make_cache_key(text, tag)
+
+            if key in pending:
+                continue
+
+            pending[key] = (
+                text,
+                f"{page_context}; HTML element <{tag}>",
+            )
+
+        skip_spans = [
+            (unit["start"], unit["end"])
+            for unit in block_units
+        ]
+
+        for tag, text in iter_translatable_nodes(
+            source,
+            skip_spans,
+        ):
 
             if get_override(overrides, text, tag) is not None:
                 continue
@@ -593,6 +934,63 @@ def translate_html(source, cache, overrides, page_context=""):
     # Author notes inside HTML comments are never page text.
     comment_spans = parser.comment_spans
 
+    covered_spans = []
+
+    # Translate whole blocks first: this is what makes a paragraph
+    # survive inline markup (links, emphasis, KaTeX) intact.
+    for span in get_block_spans(source):
+
+        unit = build_block_unit(source, span)
+
+        if unit is None:
+            continue
+
+        text = unit["text"]
+        tag = unit["tag"]
+
+        if classify_text(text, tag) != "TRANSLATE":
+            continue
+
+        context = (
+            f"{page_context}; HTML element <{span['tag']}>"
+            if page_context
+            else f"HTML element <{span['tag']}>"
+        )
+
+        overridden = get_override(overrides, text, tag)
+
+        if overridden is not None:
+            translated = overridden
+            print(f"[OVERRIDE] {text}")
+        else:
+            translated = translate_cached(
+                cache,
+                overrides,
+                text,
+                tag,
+                context=context,
+            )
+
+        try:
+            translated_html = restore_block_unit(
+                unit,
+                translated,
+            )
+        except ValueError as error:
+            print(
+                f"[WARN] Block rejected ({error}): "
+                f"{text[:60]!r}"
+            )
+            continue
+
+        replacements.append((
+            unit["start"],
+            unit["end"],
+            translated_html,
+        ))
+
+        covered_spans.append((unit["start"], unit["end"]))
+
     # Both collections now exist and have valid source positions.
     all_nodes = sorted(
     parser.text_nodes + parser.attribute_nodes,
@@ -603,6 +1001,13 @@ def translate_html(source, cache, overrides, page_context=""):
 
         raw = node["raw"]
         tag = node["tag"]
+
+        # A node inside a translated block is already handled.
+        if any(
+            start <= node["start"] and node["end"] <= end
+            for start, end in covered_spans
+        ):
+            continue
 
         # Preserve whitespace surrounding the text.
         leading = re.match(r"^\s*", raw).group()
