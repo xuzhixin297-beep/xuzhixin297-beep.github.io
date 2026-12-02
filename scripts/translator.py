@@ -214,6 +214,34 @@ def build_messages(text, context=None):
     ]
 
 
+# Full-width ASCII (for example the digits a Chinese model sometimes
+# emits inside a token) maps back to plain ASCII.
+_FULLWIDTH_ASCII = {
+    code: code - 0xFEE0
+    for code in range(0xFF01, 0xFF5F)
+}
+
+
+def repair_placeholders(text):
+    """
+    Repair cosmetic damage a model can do to ZXQ…QXZ tokens.
+
+    Models occasionally emit full-width digits, lowercase tokens,
+    zero-width spaces or a space inside the token. None of that
+    changes the meaning, so normalise it instead of retrying.
+    """
+
+    text = text.translate(_FULLWIDTH_ASCII)
+    text = text.replace("\u200b", "")
+
+    return re.sub(
+        r"zxq\s*([a-z0-9_]+)\s*qxz",
+        lambda match: "ZXQ" + match.group(1).upper() + "QXZ",
+        text,
+        flags=re.IGNORECASE,
+    )
+
+
 def clean_translation(content):
     """
     Remove whitespace and accidental wrapping the model may add.
@@ -229,7 +257,7 @@ def clean_translation(content):
         if cleaned.startswith("zh"):
             cleaned = cleaned[2:].strip()
 
-    return cleaned
+    return repair_placeholders(cleaned)
 
 
 def verify_placeholders(source, translated):
