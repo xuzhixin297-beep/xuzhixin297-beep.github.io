@@ -426,12 +426,35 @@ def build_block_unit(source, span):
         return None
 
     text_bits = []
+    glued_before = set()
+    glued_after = set()
 
-    for kind, value in pieces:
+    for position, (kind, value) in enumerate(pieces):
         if kind == "text":
             text_bits.append(html.unescape(value))
-        else:
-            text_bits.append(f"ZXQ{value}QXZ")
+            continue
+
+        previous_char = text_bits[-1][-1:] if text_bits else ""
+        following_char = ""
+
+        if position + 1 < len(pieces) and pieces[position + 1][0] == "text":
+            following_char = html.unescape(pieces[position + 1][1])[:1]
+
+        token = f"ZXQ{value}QXZ"
+
+        # A token glued to a word confuses the model (it treats the
+        # token as part of the word and drops it). Separate them for
+        # the translation; restore_block_unit removes the added
+        # spaces again.
+        if previous_char.isalnum():
+            glued_before.add(value)
+            token = " " + token
+
+        if following_char.isalnum():
+            glued_after.add(value)
+            token = token + " "
+
+        text_bits.append(token)
 
     text = "".join(text_bits)
 
@@ -448,6 +471,8 @@ def build_block_unit(source, span):
         "tag": "block:" + span["tag"],
         "text": text,
         "restore": restore,
+        "glued_before": glued_before,
+        "glued_after": glued_after,
     }
 
 
@@ -461,15 +486,20 @@ def restore_block_unit(unit, translated):
     """
 
     restore = unit["restore"]
+    glued_before = unit.get("glued_before", set())
+    glued_after = unit.get("glued_after", set())
     seen = set()
     output = []
     position = 0
+    strip_leading = False
 
     for match in UNIT_TOKEN_RE.finditer(translated):
 
-        output.append(
-            html.escape(translated[position:match.start()], quote=False)
-        )
+        segment = translated[position:match.start()]
+
+        if strip_leading:
+            segment = segment.lstrip()
+            strip_leading = False
 
         index = int(match.group(1))
 
@@ -478,15 +508,25 @@ def restore_block_unit(unit, translated):
                 f"block placeholder {index} mismatched"
             )
 
+        if index in glued_before:
+            segment = segment.rstrip()
+
+        output.append(html.escape(segment, quote=False))
         seen.add(index)
         output.append(restore[index])
         position = match.end()
+        strip_leading = index in glued_after
 
     if len(seen) != len(restore):
         raise ValueError("block placeholders lost")
 
+    tail = translated[position:]
+
+    if strip_leading:
+        tail = tail.lstrip()
+
     output.append(
-        html.escape(translated[position:], quote=False)
+        html.escape(tail, quote=False)
     )
 
     return "".join(output)
