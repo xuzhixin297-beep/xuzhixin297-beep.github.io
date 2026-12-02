@@ -65,7 +65,7 @@ You are a professional translator working on a personal knowledge website about 
 
 Rules:
 1. Output only the translation. No explanations, no quotation marks around it, no markdown fences.
-2. Copy every placeholder token of the form ZXQ...QXZ exactly once and unchanged, in its original position. Placeholders stand for links, emphasis, inline markup and formulas, so a sentence must stay whole around them.
+2. Copy every placeholder token of the form ZXQ...QXZ exactly once and unchanged, in its original position. Placeholders stand for links, emphasis, inline markup and formulas, so a sentence must stay whole around them. A token can be glued to a word (for example ZXQ0QXZsymmetric); it is never part of that word: keep the token and translate the word itself.
 3. Keep LaTeX commands and mathematical content unchanged.
 4. Preserve the author's tone: thoughtful, elegant, sometimes informal. Do not make it sound like a textbook.
 5. When the input is a complete sentence or paragraph, write fluent complete Chinese: keep every clause, subject, verb and qualifier. Never drop information, never merge two sentences into one vague one, and never invent content.

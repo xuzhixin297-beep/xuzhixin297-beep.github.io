@@ -435,7 +435,11 @@ def build_block_unit(source, span):
 
     text = "".join(text_bits)
 
-    if not re.search(r"[A-Za-z]", text):
+    # A block that is nothing but formulas and punctuation has no
+    # prose to translate; the per-node pass keeps it as it is.
+    plain_text = UNIT_TOKEN_RE.sub("", text)
+
+    if not re.search(r"[A-Za-z]", plain_text):
         return None
 
     return {
@@ -486,6 +490,53 @@ def restore_block_unit(unit, translated):
     )
 
     return "".join(output)
+
+
+SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+
+
+def translate_block_in_sentences(unit, cache, overrides, context=""):
+    """
+    Translate a block one sentence at a time.
+
+    Used only when the whole block loses a token: shorter inputs with
+    fewer tokens are far more reliable, and the restored markup still
+    keeps formulas and links inside complete sentences.
+    """
+
+    pieces = SENTENCE_SPLIT_RE.split(unit["text"])
+
+    if len(pieces) < 2:
+        return None
+
+    translated_parts = []
+
+    for piece in pieces:
+        piece = piece.strip()
+
+        if not piece:
+            continue
+
+        try:
+            translated_parts.append(
+                translate_cached(
+                    cache,
+                    overrides,
+                    piece,
+                    unit["tag"],
+                    context=context,
+                )
+            )
+        except RuntimeError:
+            return None
+
+    if not translated_parts:
+        return None
+
+    try:
+        return restore_block_unit(unit, " ".join(translated_parts))
+    except ValueError:
+        return None
 
 
 # =========================
@@ -963,9 +1014,20 @@ def translate_html(source, cache, overrides, page_context=""):
 
         overridden = get_override(overrides, text, tag)
 
+        translated_html = None
+
         if overridden is not None:
-            translated = overridden
             print(f"[OVERRIDE] {text}")
+
+            try:
+                translated_html = restore_block_unit(unit, overridden)
+            except ValueError as error:
+                print(
+                    f"[WARN] Block rejected ({error}): "
+                    f"{text[:60]!r}"
+                )
+                continue
+
         else:
             try:
                 translated = translate_cached(
@@ -975,26 +1037,28 @@ def translate_html(source, cache, overrides, page_context=""):
                     tag,
                     context=context,
                 )
-            except RuntimeError as error:
-                # Leave this block to the per-node pass below so the
-                # paragraph still gets Chinese text.
-                print(
-                    f"[WARN] Block translation failed ({error}); "
-                    f"falling back to per-node translation."
-                )
-                continue
 
-        try:
-            translated_html = restore_block_unit(
-                unit,
-                translated,
-            )
-        except ValueError as error:
-            print(
-                f"[WARN] Block rejected ({error}): "
-                f"{text[:60]!r}"
-            )
-            continue
+                translated_html = restore_block_unit(
+                    unit,
+                    translated,
+                )
+            except (RuntimeError, ValueError) as error:
+                # One long block can lose a token. Sentences with
+                # fewer tokens are far more reliable, so try those
+                # before giving up on the paragraph.
+                translated_html = translate_block_in_sentences(
+                    unit,
+                    cache,
+                    overrides,
+                    context=context,
+                )
+
+                if translated_html is None:
+                    print(
+                        f"[WARN] Block translation failed ({error}); "
+                        f"falling back to per-node translation."
+                    )
+                    continue
 
         replacements.append((
             unit["start"],
