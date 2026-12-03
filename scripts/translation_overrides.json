@@ -44,5 +44,15 @@
   "en|zh-CN|p|Conduction, convection, and radiation: the three ways heat gets from here to there, and why a thermos flask defeats all of them.": "传导、对流与辐射：热量从一处到另一处的三条路，以及保温瓶如何把它们同时挡住。",
   "en|zh-CN|p|Isothermal, adiabatic, isobaric, cyclic: the standard paths a gas can take, and what each one does to temperature, work, and entropy.": "等温、绝热、等压、循环：气体能走的标准路径，以及每条路径如何改变温度、功与熵。",
   "en|zh-CN|p|Vectors, transformations, eigenvalues, and inner products: the language that every other branch of mathematics borrows.": "向量、变换、特征值与内积：数学其他所有分支都在借用的一套语言。",
-  "en|zh-CN|p|Differentiable once, analytic forever: what happens to calculus when the step h is allowed to be complex.": "一次可导，处处解析：当步长 h 允许取复数时，微积分会发生什么？"
+  "en|zh-CN|p|Differentiable once, analytic forever: what happens to calculus when the step h is allowed to be complex.": "一次可导，处处解析：当步长 h 允许取复数时，微积分会发生什么？",
+  "en|zh-CN|p|Limits, derivatives, integrals, and series: the calculus of one variable, built on the single idea that you can get arbitrarily close.": "极限、导数、积分与级数：单变量微积分，建立在「可以任意接近」这一条想法上。",
+  "en|zh-CN|p|Functions of several variables: gradients, multiple integrals, vector fields, and the theorems that unify them.": "多变量函数：梯度、重积分、向量场，以及把它们统一起来的定理。",
+  "en|zh-CN|p|The formal machinery behind 'approaching': sequences, epsilon-delta, and the topology of the real line.": "「趋近」背后的形式化机器：数列、ε–δ 语言，以及实直线的拓扑。",
+  "en|zh-CN|p|The derivative as a limit, the rules that compute it, and what it tells you about the shape of a function.": "把导数定义为极限，用规则去计算它，并读懂它对函数形状说了什么。",
+  "en|zh-CN|p|Riemann sums, the fundamental theorem, and the craft of finding antiderivatives.": "黎曼和、微积分基本定理，以及寻找原函数的技艺。",
+  "en|zh-CN|p|Infinite sums and the tests that decide whether they converge.": "无穷和，以及判断它是否收敛的各种判别法。",
+  "en|zh-CN|p|Derivatives in several directions at once, and the linear approximation they encode.": "同时沿多个方向求导，以及它们所编码的线性近似。",
+  "en|zh-CN|p|Integrating over areas and volumes, and the Jacobian that makes a change of variables work.": "在面积与体积上积分，以及让换元法成立的那个雅可比行列式。",
+  "en|zh-CN|p|Line and surface integrals, divergence and curl, and the theorems that connect them.": "线积分与曲面积分、散度与旋度，以及把它们联系起来的定理。",
+  "en|zh-CN|p|The coordinate-free language that makes the integral theorems one theorem.": "坐标无关的语言，让那些积分定理变成同一个定理。"
 }
