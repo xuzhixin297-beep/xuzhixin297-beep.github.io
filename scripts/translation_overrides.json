@@ -42,5 +42,7 @@
   "en|zh-CN|p|Four laws that constrain everything: energy is conserved, entropy increases, absolute zero is unreachable, and temperature is well defined.": "约束一切过程的四条定律：能量守恒、熵只增不减、绝对零度无法抵达，以及温度本身需要一个严格定义。",
   "en|zh-CN|p|Internal energy, enthalpy, entropy, and the free energies: the state functions that tell you what a system can actually do.": "内能、焓、熵与自由能：这些状态函数决定了系统究竟能做什么。",
   "en|zh-CN|p|Conduction, convection, and radiation: the three ways heat gets from here to there, and why a thermos flask defeats all of them.": "传导、对流与辐射：热量从一处到另一处的三条路，以及保温瓶如何把它们同时挡住。",
-  "en|zh-CN|p|Isothermal, adiabatic, isobaric, cyclic: the standard paths a gas can take, and what each one does to temperature, work, and entropy.": "等温、绝热、等压、循环：气体能走的标准路径，以及每条路径如何改变温度、功与熵。"
+  "en|zh-CN|p|Isothermal, adiabatic, isobaric, cyclic: the standard paths a gas can take, and what each one does to temperature, work, and entropy.": "等温、绝热、等压、循环：气体能走的标准路径，以及每条路径如何改变温度、功与熵。",
+  "en|zh-CN|p|Vectors, transformations, eigenvalues, and inner products: the language that every other branch of mathematics borrows.": "向量、变换、特征值与内积：数学其他所有分支都在借用的一套语言。",
+  "en|zh-CN|p|Differentiable once, analytic forever: what happens to calculus when the step h is allowed to be complex.": "一次可导，处处解析：当步长 h 允许取复数时，微积分会发生什么？"
 }
