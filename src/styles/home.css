@@ -1277,6 +1277,15 @@ nav a:focus-visible::after {
     margin-bottom: 0.35em;
 }
 
+/* Images inside content */
+.markdown-content img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 1.4em auto;
+    border-radius: 10px;
+}
+
 /* Homepage introduction */
 .hero .intro.markdown-content {
     max-width: 700px;
