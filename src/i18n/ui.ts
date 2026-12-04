@@ -35,6 +35,10 @@ const ui = {
 
         settings: 'Settings',
 
+        login: 'Log in',
+        register: 'Register',
+        signOut: 'Sign out',
+
         footer: 'Built with curiosity. Powered by learning.',
     },
 
@@ -70,6 +74,10 @@ const ui = {
         specialThanks: '特别鸣谢',
 
         settings: '设置',
+
+        login: '登录',
+        register: '注册',
+        signOut: '退出登录',
 
         footer: '以好奇心为起点，以学习为动力。',
     },

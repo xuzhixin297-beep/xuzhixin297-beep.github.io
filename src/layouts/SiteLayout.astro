@@ -114,6 +114,17 @@ const {
 
                 <a href={specialThanksHref} class="nav-trigger">{t.specialThanks}</a>
 
+                <div class="nav-auth">
+                  <span class="auth-anon" data-auth-anon>
+                    <a href="/login/" class="auth-link">{t.login}</a>
+                    <a href="/register/" class="auth-link auth-link-primary">{t.register}</a>
+                  </span>
+                  <span class="auth-user" data-auth-user hidden>
+                    <span class="auth-user-email" data-auth-user-email></span>
+                    <button type="button" class="auth-logout" data-auth-logout>{t.signOut}</button>
+                  </span>
+                </div>
+
                 <a href="/settings/" class="settings-link" aria-label="Settings">
                   <span aria-hidden="true">⚙</span>
                   <span>{t.settings}</span>
@@ -130,5 +141,6 @@ const {
         </footer>
 
         <script src="../scripts/title-animation.js"></script>
+        <script src="../scripts/auth-nav.js"></script>
     </body>
 </html>

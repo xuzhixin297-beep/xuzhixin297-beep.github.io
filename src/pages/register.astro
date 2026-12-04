@@ -1,0 +1,105 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+---
+
+<SiteLayout title="Create account — Antemundane sprǣc">
+    <main class="auth-page">
+        <section class="auth-card">
+            <header class="auth-header">
+                <h1>Create your account</h1>
+                <p>Join the exploration of physics, mathematics, and philosophy.</p>
+            </header>
+
+            <form id="register-form" class="auth-form" novalidate>
+                <label for="email">Email</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    autocomplete="email"
+                    required
+                    placeholder="you@example.com"
+                />
+
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    autocomplete="new-password"
+                    required
+                    minlength="6"
+                    placeholder="At least 6 characters"
+                />
+
+                <label for="confirm-password">Confirm password</label>
+                <input
+                    type="password"
+                    id="confirm-password"
+                    name="confirm-password"
+                    autocomplete="new-password"
+                    required
+                    minlength="6"
+                    placeholder="Repeat your password"
+                />
+
+                <p id="auth-error" class="auth-error" hidden></p>
+                <p id="auth-success" class="auth-success" hidden></p>
+
+                <button type="submit" class="auth-submit">Create account</button>
+            </form>
+
+            <p class="auth-switch">
+                Already have an account? <a href="/login/">Log in</a>
+            </p>
+        </section>
+    </main>
+</SiteLayout>
+
+<script>
+    import { supabase } from "../lib/supabase.js";
+
+    const form = document.getElementById("register-form");
+    const errorEl = document.getElementById("auth-error");
+    const successEl = document.getElementById("auth-success");
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        errorEl.hidden = true;
+        successEl.hidden = true;
+
+        if (!supabase) {
+            errorEl.textContent = "Supabase is not configured yet.";
+            errorEl.hidden = false;
+            return;
+        }
+
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const confirm = document.getElementById("confirm-password").value;
+
+        if (password !== confirm) {
+            errorEl.textContent = "Passwords do not match.";
+            errorEl.hidden = false;
+            return;
+        }
+
+        const { data, error } = await supabase.auth.signUp({ email, password });
+
+        if (error) {
+            errorEl.textContent = error.message;
+            errorEl.hidden = false;
+            return;
+        }
+
+        if (data.user && !data.session) {
+            // 邮箱验证已开启：提示用户去收邮件确认
+            successEl.textContent =
+                "Account created! Check your email to confirm your address.";
+            successEl.hidden = false;
+        } else {
+            // 邮箱验证未开启：注册即登录，直接回首页
+            window.location.href = "/";
+        }
+    });
+</script>
