@@ -15,7 +15,7 @@ philosophical inquiry, and the connections between them.
 ## Website
 ## 网址
 
-https://xuzhixin297-beep.github.io/
+https://anteimudane.com/
 
 ## Built With
 ## 使用工具：
