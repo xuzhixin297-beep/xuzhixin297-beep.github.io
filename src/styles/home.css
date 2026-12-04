@@ -242,6 +242,7 @@
       font-weight: 500;
       text-decoration: none;
       cursor: pointer;
+      padding-bottom: 6px; /* align text with nav links' underline offset */
       transition: color 0.2s ease;
   }
 
@@ -255,6 +256,7 @@
       border-radius: 8px;
       background: var(--button-background);
       color: var(--button-text);
+      transform: translateY(-3px); /* shift pill up 3px (= half nav's 6px padding-bottom) so its text aligns */
       transition: border-color 0.2s ease, color 0.2s ease;
   }
 
@@ -267,6 +269,7 @@
       display: inline-flex;
       align-items: center;
       gap: 10px;
+      padding-bottom: 6px; /* align text with nav links */
   }
 
   .auth-user-email {
