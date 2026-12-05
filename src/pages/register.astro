@@ -95,6 +95,9 @@ import SiteLayout from "../layouts/SiteLayout.astro";
             return;
         }
 
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn.disabled) return;
+        submitBtn.disabled = true;
         let data;
         try {
             data = await registerAccount(supabase, { email, password,
@@ -104,6 +107,8 @@ import SiteLayout from "../layouts/SiteLayout.astro";
             errorEl.textContent = error.message;
             errorEl.hidden = false;
             return;
+        } finally {
+            submitBtn.disabled = false;
         }
         if (data.user && !data.session) {
             // 邮箱验证已开启：提示用户去收邮件确认
