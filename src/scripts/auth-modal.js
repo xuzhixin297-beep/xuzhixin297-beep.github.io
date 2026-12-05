@@ -1,3 +1,4 @@
+import { registerAccount } from "../lib/signup.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 
 const anonEl = document.querySelector("[data-auth-anon]");
@@ -107,7 +108,7 @@ function createAndShowModal() {
       overlay.querySelectorAll('.auth-tab-content').forEach(c => c.classList.remove('active'));
       
       e.target.classList.add('active');
-      overlay.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+      overlay.querySelector(`.auth-tab-content[data-tab="${tab}"]`).classList.add('active');
     });
   });
 
@@ -147,6 +148,7 @@ async function handleSignup(overlay) {
   const loadingEl = overlay.querySelector('#signup-loading');
   const submitBtn = overlay.querySelector('#signup-form button[type="submit"]');
 
+  errorEl.className = 'auth-error';
   errorEl.style.display = 'none';
   loadingEl.style.display = 'block';
   submitBtn.disabled = true;
@@ -163,38 +165,12 @@ async function handleSignup(overlay) {
       throw new Error('Display name must be 32 characters or less');
     }
 
-    // 创建账户
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password
-    });
-
-    if (error) {
-      // 检查是否是 "User already registered" 错误
-      if (error.message && (error.message.includes('already registered') || error.message.includes('User already exists'))) {
-        throw new Error('This email is already registered. Please log in or use a different email.');
-      }
-      throw error;
+    const data = await registerAccount(supabase, { email, password, displayName, language: langPref });
+    if (data.session) {
+      window.location.reload();
+      return;
     }
-
     if (data.user) {
-      // 创建 profile 记录并设置显示名称和语言偏好
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .upsert({
-          id: data.user.id,
-          email: data.user.email,
-          display_name: displayName,
-          language_preference: langPref,
-          avatar_url: null,
-          role: 'user'
-        }, { onConflict: 'id' });
-
-      if (profileError) {
-        console.error('Profile creation error:', profileError);
-        // 继续，profile 会在首次访问时创建
-      }
-
       // 显示确认消息
       errorEl.textContent = 'Account created! Please check your email to confirm.';
       errorEl.className = 'auth-success';
@@ -220,6 +196,7 @@ async function handleLogin(overlay) {
   const loadingEl = overlay.querySelector('#login-loading');
   const submitBtn = overlay.querySelector('#login-form button[type="submit"]');
 
+  errorEl.className = 'auth-error';
   errorEl.style.display = 'none';
   loadingEl.style.display = 'block';
   submitBtn.disabled = true;

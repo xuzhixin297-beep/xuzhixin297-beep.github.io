@@ -24,7 +24,17 @@ async function initProfile() {
     return;
   }
 
-  const profile = await getUserProfile();
+  let profile;
+  try {
+    profile = await getUserProfile();
+  } catch (error) {
+    displayNameInput.disabled = true;
+    languagePrefSelect.disabled = true;
+    avatarBtn.disabled = true;
+    saveBtn.disabled = true;
+    showSaveStatus('Unable to load account details. Please reload or sign in again. ' + error.message, 'error');
+    return;
+  }
   if (!profile) {
     displayNameInput.placeholder = "Not logged in";
     displayNameInput.disabled = true;

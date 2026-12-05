@@ -43,6 +43,16 @@ import SiteLayout from "../layouts/SiteLayout.astro";
                     placeholder="Repeat your password"
                 />
 
+                <label for="register-name">Display name</label>
+                <input id="register-name" maxlength="32" autocomplete="nickname" />
+                <label for="register-language">Language preference</label>
+                <select id="register-language">
+                    <option value="en">English</option>
+                    <option value="zh-cn">中文 (简体)</option>
+                    <option value="zh-tw">中文 (繁体)</option>
+                    <option value="ja">日本語</option>
+                    <option value="ko">한국어</option>
+                </select>
                 <p id="auth-error" class="auth-error" hidden></p>
                 <p id="auth-success" class="auth-success" hidden></p>
 
@@ -57,6 +67,7 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 </SiteLayout>
 
 <script>
+    import { registerAccount } from "../lib/signup.js";
     import { supabase } from "../lib/supabase.js";
 
     const form = document.getElementById("register-form");
@@ -84,14 +95,16 @@ import SiteLayout from "../layouts/SiteLayout.astro";
             return;
         }
 
-        const { data, error } = await supabase.auth.signUp({ email, password });
-
-        if (error) {
+        let data;
+        try {
+            data = await registerAccount(supabase, { email, password,
+                displayName: document.getElementById('register-name').value,
+                language: document.getElementById('register-language').value });
+        } catch (error) {
             errorEl.textContent = error.message;
             errorEl.hidden = false;
             return;
         }
-
         if (data.user && !data.session) {
             // 邮箱验证已开启：提示用户去收邮件确认
             successEl.textContent =

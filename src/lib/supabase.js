@@ -27,66 +27,30 @@ export const supabase =
 
 export const isSupabaseConfigured = Boolean(supabase);
 
-// Get current user's profile (display_name, avatar_url, role, email, language_preference)
-// If profile doesn't exist, create a default one automatically
+// Auth metadata owns editable account preferences; profiles retains server-managed roles.
 export async function getUserProfile() {
   if (!supabase) return null;
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
   if (!user) return null;
-  
-  let { data, error } = await supabase
-    .from('profiles')
-    .select('id, email, display_name, avatar_url, role, language_preference')
-    .eq('id', user.id)
-    .single();
-  
-  // If profile doesn't exist (404), create it automatically
-  if (error && error.code === 'PGRST116') {
-    const { data: newProfile, error: insertError } = await supabase
-      .from('profiles')
-      .insert({
-        id: user.id,
-        email: user.email,
-        display_name: null,
-        avatar_url: null,
-        role: 'user',
-        language_preference: 'en'
-      })
-      .select('id, email, display_name, avatar_url, role, language_preference')
-      .single();
-    
-    if (insertError) {
-      console.error('Failed to create user profile:', insertError);
-      return null;
-    }
-    return newProfile;
-  }
-  
-  if (error) {
-    console.error('getUserProfile error:', error);
-    return null;
-  }
-  return data;
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  // Account preferences remain available even if the optional role/profile table is unavailable.
+  if (error) console.error('Profile table unavailable:', error);
+  return { ...data, id: user.id, email: user.email,
+    display_name: user.user_metadata?.display_name ?? data?.display_name ?? '',
+    avatar_url: user.user_metadata?.avatar_url ?? data?.avatar_url ?? null,
+    language_preference: user.user_metadata?.language_preference ?? data?.language_preference ?? 'en' };
 }
 
-// Update user's display_name, avatar_url, and/or language_preference
 export async function updateUserProfile(updates) {
   if (!supabase) return null;
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-  
-  const { data, error } = await supabase
-    .from('profiles')
-    .update(updates)
-    .eq('id', user.id)
-    .select('display_name, avatar_url, language_preference')
-    .single();
-  
-  if (error) {
-    console.error('updateUserProfile error:', error);
-    return null;
+  const allowed = {};
+  for (const key of ['display_name', 'avatar_url', 'language_preference']) {
+    if (Object.hasOwn(updates, key)) allowed[key] = updates[key];
   }
-  return data;
+  const { data, error } = await supabase.auth.updateUser({ data: allowed });
+  if (error) throw error;
+  return data.user?.user_metadata ?? null;
 }
 
 // Upload avatar to Supabase Storage
