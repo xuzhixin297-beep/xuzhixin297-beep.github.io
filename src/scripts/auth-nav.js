@@ -1,17 +1,40 @@
-import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
+import { supabase, isSupabaseConfigured, getUserProfile } from "../lib/supabase.js";
 
 const anonEl = document.querySelector("[data-auth-anon]");
 const userEl = document.querySelector("[data-auth-user]");
-const emailEl = document.querySelector("[data-auth-user-email]");
+const avatarImg = document.querySelector("[data-auth-avatar]");
+const nameSpan = document.querySelector("[data-auth-name]");
+const userLink = document.querySelector("[data-auth-user-link]");
 const logoutBtn = document.querySelector("[data-auth-logout]");
 
-function render(user) {
+async function render(user) {
     if (!anonEl || !userEl) return;
 
     if (user) {
         anonEl.hidden = true;
         userEl.hidden = false;
-        if (emailEl) emailEl.textContent = user.email || "";
+        
+        // Load user profile (display_name, avatar_url)
+        const profile = await getUserProfile();
+        if (profile) {
+            if (avatarImg) {
+                if (profile.avatar_url) {
+                    avatarImg.src = profile.avatar_url;
+                    avatarImg.style.display = "block";
+                } else {
+                    avatarImg.style.display = "none";
+                }
+            }
+            if (nameSpan) {
+                nameSpan.textContent = profile.display_name || user.email || "User";
+            }
+        }
+        
+        // Make profile clickable - navigate to settings
+        if (userLink) {
+            userLink.href = "/settings";
+            userLink.style.cursor = "pointer";
+        }
     } else {
         anonEl.hidden = false;
         userEl.hidden = true;

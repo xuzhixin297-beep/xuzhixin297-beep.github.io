@@ -120,7 +120,10 @@ const {
                     <a href="/register/" class="auth-link auth-link-primary">{t.register}</a>
                   </span>
                   <span class="auth-user" data-auth-user hidden>
-                    <span class="auth-user-email" data-auth-user-email></span>
+                    <a href="/settings/" class="auth-user-link" data-auth-user-link>
+                      <img class="auth-avatar" data-auth-avatar alt="Avatar" style="display: none;" />
+                      <span class="auth-name" data-auth-name>User</span>
+                    </a>
                     <button type="button" class="auth-logout" data-auth-logout>{t.signOut}</button>
                   </span>
                 </div>
