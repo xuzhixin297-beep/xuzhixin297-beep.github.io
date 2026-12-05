@@ -1,21 +1,45 @@
 import { registerAccount } from "../lib/signup.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 
-const anonEl = document.querySelector("[data-auth-anon]");
+let authRevision = 0;
+let opening = false;
+let signedIn = false;
 
-// 创建并显示认证弹窗
-export function showAuthModal() {
-  if (!isSupabaseConfigured || !supabase) return;
-  
-  // 检查是否已登录
-  supabase.auth.getUser().then(({ data }) => {
+function closeAuthModal(overlay = document.getElementById('auth-modal-overlay')) {
+  authRevision += 1;
+  opening = false;
+  overlay?.remove();
+}
+
+// A session event invalidates any older in-flight opening check.
+if (isSupabaseConfigured && supabase) {
+  supabase.auth.onAuthStateChange((_event, session) => {
+    signedIn = Boolean(session?.user);
+    if (signedIn) closeAuthModal();
+  });
+}
+
+export async function showAuthModal() {
+  if (!isSupabaseConfigured || !supabase || signedIn || opening ||
+      document.getElementById('auth-modal-overlay')) return;
+  opening = true;
+  const revision = authRevision;
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (revision !== authRevision || signedIn) return;
     if (data?.user) {
-      // 已登录，不显示弹窗
+      signedIn = true;
+      closeAuthModal();
       return;
     }
-    // 未登录，显示弹窗
+    // Missing sessions are expected for visitors; network failures should not open a modal.
+    if (error && error.name !== 'AuthSessionMissingError') return;
     createAndShowModal();
-  });
+  } catch (error) {
+    console.error('Unable to check authentication:', error);
+  } finally {
+    if (revision === authRevision) opening = false;
+  }
 }
 
 function createAndShowModal() {
@@ -114,13 +138,13 @@ function createAndShowModal() {
 
   // 关闭按钮
   overlay.querySelector('.auth-modal-close').addEventListener('click', () => {
-    overlay.remove();
+    closeAuthModal(overlay);
   });
 
   // 点击外部区域关闭
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) {
-      overlay.remove();
+      closeAuthModal(overlay);
     }
   });
 
@@ -140,6 +164,8 @@ function createAndShowModal() {
 }
 
 async function handleSignup(overlay) {
+  if (overlay.dataset.submitting === 'true') return;
+  overlay.dataset.submitting = 'true';
   const email = overlay.querySelector('#signup-email').value.trim();
   const password = overlay.querySelector('#signup-password').value;
   const displayName = overlay.querySelector('#signup-name').value.trim();
@@ -167,7 +193,8 @@ async function handleSignup(overlay) {
 
     const data = await registerAccount(supabase, { email, password, displayName, language: langPref });
     if (data.session) {
-      window.location.reload();
+      signedIn = true;
+      closeAuthModal(overlay);
       return;
     }
     if (data.user) {
@@ -177,19 +204,22 @@ async function handleSignup(overlay) {
       errorEl.style.display = 'block';
       
       setTimeout(() => {
-        overlay.remove();
+        closeAuthModal(overlay);
       }, 2000);
     }
   } catch (err) {
     errorEl.textContent = err.message;
     errorEl.style.display = 'block';
   } finally {
+    overlay.dataset.submitting = 'false';
     loadingEl.style.display = 'none';
     submitBtn.disabled = false;
   }
 }
 
 async function handleLogin(overlay) {
+  if (overlay.dataset.submitting === 'true') return;
+  overlay.dataset.submitting = 'true';
   const email = overlay.querySelector('#login-email').value.trim();
   const password = overlay.querySelector('#login-password').value;
   const errorEl = overlay.querySelector('#login-error');
@@ -214,13 +244,14 @@ async function handleLogin(overlay) {
     if (error) throw error;
 
     if (data.user) {
-      overlay.remove();
-      window.location.reload();
+      signedIn = true;
+      closeAuthModal(overlay);
     }
   } catch (err) {
     errorEl.textContent = err.message;
     errorEl.style.display = 'block';
   } finally {
+    overlay.dataset.submitting = 'false';
     loadingEl.style.display = 'none';
     submitBtn.disabled = false;
   }
