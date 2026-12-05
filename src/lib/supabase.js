@@ -27,7 +27,7 @@ export const supabase =
 
 export const isSupabaseConfigured = Boolean(supabase);
 
-// Get current user's profile (display_name, avatar_url, role, email)
+// Get current user's profile (display_name, avatar_url, role, email, language_preference)
 // If profile doesn't exist, create a default one automatically
 export async function getUserProfile() {
   if (!supabase) return null;
@@ -36,7 +36,7 @@ export async function getUserProfile() {
   
   let { data, error } = await supabase
     .from('profiles')
-    .select('id, email, display_name, avatar_url, role')
+    .select('id, email, display_name, avatar_url, role, language_preference')
     .eq('id', user.id)
     .single();
   
@@ -49,9 +49,10 @@ export async function getUserProfile() {
         email: user.email,
         display_name: null,
         avatar_url: null,
-        role: 'user'
+        role: 'user',
+        language_preference: 'en'
       })
-      .select('id, email, display_name, avatar_url, role')
+      .select('id, email, display_name, avatar_url, role, language_preference')
       .single();
     
     if (insertError) {
@@ -68,7 +69,7 @@ export async function getUserProfile() {
   return data;
 }
 
-// Update user's display_name and/or avatar_url
+// Update user's display_name, avatar_url, and/or language_preference
 export async function updateUserProfile(updates) {
   if (!supabase) return null;
   const { data: { user } } = await supabase.auth.getUser();
@@ -78,7 +79,7 @@ export async function updateUserProfile(updates) {
     .from('profiles')
     .update(updates)
     .eq('id', user.id)
-    .select('display_name, avatar_url')
+    .select('display_name, avatar_url, language_preference')
     .single();
   
   if (error) {

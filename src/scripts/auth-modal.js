@@ -58,6 +58,17 @@ function createAndShowModal() {
             <input type="text" id="signup-name" placeholder="Your Name" maxlength="32" required />
           </div>
           
+          <div class="auth-form-group">
+            <label for="signup-lang">Language Preference</label>
+            <select id="signup-lang" required style="padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--page-background); color: var(--text-color); font-size: 14px;">
+              <option value="en">English</option>
+              <option value="zh-cn">中文 (简体)</option>
+              <option value="zh-tw">中文 (繁体)</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+            </select>
+          </div>
+          
           <button type="submit" class="auth-modal-btn primary">Create Account</button>
           <div id="signup-error" class="auth-error" style="display: none;"></div>
           <div id="signup-loading" class="auth-loading" style="display: none;">Creating account...</div>
@@ -131,6 +142,7 @@ async function handleSignup(overlay) {
   const email = overlay.querySelector('#signup-email').value.trim();
   const password = overlay.querySelector('#signup-password').value;
   const displayName = overlay.querySelector('#signup-name').value.trim();
+  const langPref = overlay.querySelector('#signup-lang').value;
   const errorEl = overlay.querySelector('#signup-error');
   const loadingEl = overlay.querySelector('#signup-loading');
   const submitBtn = overlay.querySelector('#signup-form button[type="submit"]');
@@ -157,16 +169,23 @@ async function handleSignup(overlay) {
       password
     });
 
-    if (error) throw error;
+    if (error) {
+      // 检查是否是 "User already registered" 错误
+      if (error.message && (error.message.includes('already registered') || error.message.includes('User already exists'))) {
+        throw new Error('This email is already registered. Please log in or use a different email.');
+      }
+      throw error;
+    }
 
     if (data.user) {
-      // 创建 profile 记录并设置显示名称
+      // 创建 profile 记录并设置显示名称和语言偏好
       const { error: profileError } = await supabase
         .from('profiles')
         .upsert({
           id: data.user.id,
           email: data.user.email,
           display_name: displayName,
+          language_preference: langPref,
           avatar_url: null,
           role: 'user'
         }, { onConflict: 'id' });

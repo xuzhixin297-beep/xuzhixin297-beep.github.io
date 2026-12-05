@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured, getUserProfile, updateUserProfile, uploadAvatarToStorage } from "../lib/supabase.js";
 
 const displayNameInput = document.getElementById("display-name");
+const languagePrefSelect = document.getElementById("language-preference");
 const avatarUpload = document.getElementById("avatar-upload");
 const avatarBtn = document.getElementById("avatar-btn");
 const avatarPreview = document.getElementById("avatar-preview");
@@ -17,6 +18,7 @@ let originalProfile = null;
 async function initProfile() {
   if (!isSupabaseConfigured || !supabase) {
     displayNameInput.disabled = true;
+    languagePrefSelect.disabled = true;
     avatarBtn.disabled = true;
     saveBtn.disabled = true;
     return;
@@ -26,6 +28,7 @@ async function initProfile() {
   if (!profile) {
     displayNameInput.placeholder = "Not logged in";
     displayNameInput.disabled = true;
+    languagePrefSelect.disabled = true;
     avatarBtn.disabled = true;
     saveBtn.disabled = true;
     return;
@@ -33,6 +36,7 @@ async function initProfile() {
 
   originalProfile = profile;
   displayNameInput.value = profile.display_name || "";
+  languagePrefSelect.value = profile.language_preference || "en";
 
   if (profile.avatar_url) {
     avatarPreview.src = profile.avatar_url;
@@ -73,9 +77,13 @@ avatarUpload.addEventListener("change", (e) => {
   reader.readAsDataURL(file);
 });
 
-// Display name change listener
+// Display name and language preference change listeners
 displayNameInput.addEventListener("input", () => {
   hideNameError();
+  enableSaveBtn();
+});
+
+languagePrefSelect.addEventListener("change", () => {
   enableSaveBtn();
 });
 
@@ -101,6 +109,12 @@ saveBtn.addEventListener("click", async () => {
     // Update display_name if changed
     if (newName !== (originalProfile?.display_name || "")) {
       updates.display_name = newName || null;
+    }
+
+    // Update language_preference if changed
+    const newLangPref = languagePrefSelect.value;
+    if (newLangPref !== (originalProfile?.language_preference || "en")) {
+      updates.language_preference = newLangPref;
     }
 
     // Upload avatar if changed

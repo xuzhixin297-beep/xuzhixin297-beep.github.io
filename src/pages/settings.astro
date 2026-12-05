@@ -5,8 +5,8 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 <SiteLayout title="Settings">
     <main class="settings-page">
       <header class="settings-header">      
-        <h1>Settings</h1>
-        <p>Customize your experience on Antemundane sprǣc.</p>
+         <h1>Settings</h1>
+         <p>Customize your experience on Antemundane sprǣc.</p>
       </header>
 
         
@@ -76,6 +76,17 @@ import SiteLayout from "../layouts/SiteLayout.astro";
                 maxlength="32"
               />
               <small id="name-error" class="error-text" style="display: none;"></small>
+            </div>
+
+            <div class="form-group">
+              <label for="language-preference">Language Preference</label>
+              <select id="language-preference">
+                <option value="en">English</option>
+                <option value="zh-cn">简体中文 (Simplified Chinese)</option>
+                <option value="zh-tw">繁體中文 (Traditional Chinese)</option>
+                <option value="ja">日本語 (Japanese)</option>
+                <option value="ko">한국어 (Korean)</option>
+              </select>
             </div>
 
             <div class="form-group avatar-group">
