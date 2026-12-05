@@ -7998,5 +7998,6 @@
   "deepseek-v1|en|zh-CN|option|日本語 (Japanese)": "日语",
   "deepseek-v1|en|zh-CN|option|한국어 (Korean)": "韩语",
   "deepseek-v1|en|zh-CN|label|Language preference": "语言偏好",
-  "deepseek-v1|en|zh-CN|label|Display name": "显示名称"
+  "deepseek-v1|en|zh-CN|label|Display name": "显示名称",
+  "deepseek-v1|en|zh-CN|block:p|The change of variables formula is a special case of the general Stokes theorem for differential forms, where the Jacobian determinant appears as the factor relating the pullback of a volume form to the original. In the language of differential geometry, an ZXQ0QXZ-form on an ZXQ1QXZ-dimensional manifold is a density that can be integrated, and a map pulls it back with the determinant factor built in. This is the deepest reason the determinant appears: it is the local volume scaling of the linear approximation, and integration is the accumulation of local volumes.": "变量替换公式是微分形式的一般斯托克斯定理的特例,其中雅可比行列式作为因子出现,将体积形式的拉回与原形式联系起来。用微分几何的语言来说,ZXQ1QXZ 维流形上的 ZXQ0QXZ-形式是一种可积的密度,而映射在拉回它时已经内置了行列式因子。这就是行列式出现的最深层原因:它是线性逼近的局部体积缩放,而积分正是局部体积的累积。"
 }
