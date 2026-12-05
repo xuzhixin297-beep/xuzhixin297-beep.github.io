@@ -50,47 +50,25 @@ export async function updateUserProfile(updates) {
   }
   const { data, error } = await supabase.auth.updateUser({ data: allowed });
   if (error) throw error;
-  return data.user?.user_metadata ?? null;
+  if (!data.user) throw new Error('Account update returned no user. Please sign in again.');
+  for (const [key, value] of Object.entries(allowed)) {
+    if (data.user.user_metadata?.[key] !== value) throw new Error('Account update could not be verified. Please retry.');
+  }
+  return data.user.user_metadata;
 }
 
-// Upload avatar to Supabase Storage
+// Store a bounded thumbnail with the account so avatar saving requires no bucket setup.
 export async function uploadAvatarToStorage(file, userId) {
-  if (!supabase) return null;
-  
-  try {
-    // Convert to WebP and get blob
-    const canvas = await fileToWebP(file);
-    const blob = await canvasToBlob(canvas);
-    
-    // Generate unique filename
-    const ext = 'webp';
-    const fileName = `${userId}-${Date.now()}.${ext}`;
-    const filePath = `avatars/${fileName}`;
-    
-    // Upload to Supabase Storage (bucket: "avatars")
-    const { data, error } = await supabase.storage
-      .from('avatars')
-      .upload(filePath, blob, {
-        cacheControl: '3600',
-        upsert: false,
-        contentType: 'image/webp'
-      });
-    
-    if (error) {
-      console.error('Avatar upload error:', error);
-      return null;
-    }
-    
-    // Get public URL for the uploaded file
-    const { data: { publicUrl } } = supabase.storage
-      .from('avatars')
-      .getPublicUrl(filePath);
-    
-    return publicUrl;
-  } catch (err) {
-    console.error('uploadAvatarToStorage error:', err);
-    return null;
-  }
+  if (!supabase || !userId) throw new Error('Please sign in before saving your avatar.');
+  const canvas = await fileToWebP(file);
+  const blob = await canvasToBlob(canvas);
+  if (blob.size > 24 * 1024) throw new Error('Avatar is too detailed. Please choose a simpler image.');
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Unable to read avatar image.'));
+    reader.readAsDataURL(blob);
+  });
 }
 
 // Helper: Convert image file to WebP using Canvas API
@@ -101,10 +79,11 @@ async function fileToWebP(file) {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
+        const scale = Math.min(1, 128 / Math.max(img.width, img.height));
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
         const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         resolve(canvas);
       };
       img.onerror = reject;

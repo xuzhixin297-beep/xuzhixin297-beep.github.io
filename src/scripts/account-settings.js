@@ -131,7 +131,7 @@ saveBtn.addEventListener("click", async () => {
     if (currentAvatarFile) {
       const avatarUrl = await uploadAvatar(currentAvatarFile);
       if (!avatarUrl) {
-        showSaveStatus("", "");
+        showSaveStatus("Avatar upload failed. Your changes have not been saved. Please retry.", "error");
         enableSaveBtn();
         return;
       }
@@ -154,7 +154,8 @@ saveBtn.addEventListener("click", async () => {
     }
 
     // Update original profile
-    originalProfile = { ...originalProfile, ...updates };
+    originalProfile = { ...originalProfile, ...result };
+    if (result.avatar_url) avatarPreview.src = result.avatar_url;
     currentAvatarFile = null;
 
     showSaveStatus("Profile saved successfully!", "success");
@@ -163,7 +164,7 @@ saveBtn.addEventListener("click", async () => {
     }, 3000);
   } catch (err) {
     console.error("Save error:", err);
-    showSaveStatus("An error occurred", "error");
+    showSaveStatus(err.message || "Unable to save account details. Please retry.", "error");
   }
 
   enableSaveBtn();

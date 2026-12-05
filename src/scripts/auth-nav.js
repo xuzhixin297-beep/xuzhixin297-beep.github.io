@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured, getUserProfile } from "../lib/supabase.js";
+import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 
 const anonEl = document.querySelector("[data-auth-anon]");
 const userEl = document.querySelector("[data-auth-user]");
@@ -7,7 +7,7 @@ const nameSpan = document.querySelector("[data-auth-name]");
 const userLink = document.querySelector("[data-auth-user-link]");
 const logoutBtn = document.querySelector("[data-auth-logout]");
 
-async function render(user) {
+function render(user) {
     if (!anonEl || !userEl) return;
 
     if (user) {
@@ -15,7 +15,7 @@ async function render(user) {
         userEl.hidden = false;
         
         // Load user profile (display_name, avatar_url)
-        const profile = await getUserProfile();
+        const profile = user.user_metadata || {};
         if (profile) {
             if (avatarImg) {
                 if (profile.avatar_url) {
