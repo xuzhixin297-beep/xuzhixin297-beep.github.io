@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured, getUserProfile, updateUserProfile } from "../lib/supabase.js";
+import { supabase, isSupabaseConfigured, getUserProfile, updateUserProfile, uploadAvatarToStorage } from "../lib/supabase.js";
 
 const displayNameInput = document.getElementById("display-name");
 const avatarUpload = document.getElementById("avatar-upload");
@@ -145,23 +145,23 @@ saveBtn.addEventListener("click", async () => {
   enableSaveBtn();
 });
 
-// Upload avatar to public/images/avatars/
+// Upload avatar to Supabase Storage
 async function uploadAvatar(file) {
   if (!supabase) return null;
 
-  const fileName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}.webp`;
-  const filePath = `avatars/${fileName}`;
+  try {
+    // Get current user
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return null;
 
-  // Note: This requires a server endpoint to handle avatar upload
-  // For now, convert to data URL and store in profile
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      // Store the data URL for now (note: in production, upload to storage)
-      resolve(e.target.result);
-    };
-    reader.readAsDataURL(file);
-  });
+    // Upload to Supabase Storage
+    const avatarUrl = await uploadAvatarToStorage(file, user.id);
+    return avatarUrl;
+  } catch (err) {
+    console.error("uploadAvatar error:", err);
+    showAvatarError("Failed to upload avatar");
+    return null;
+  }
 }
 
 function showNameError(msg) {

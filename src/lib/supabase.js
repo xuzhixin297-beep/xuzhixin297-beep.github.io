@@ -65,3 +65,75 @@ export async function updateUserProfile(updates) {
   }
   return data;
 }
+
+// Upload avatar to Supabase Storage
+export async function uploadAvatarToStorage(file, userId) {
+  if (!supabase) return null;
+  
+  try {
+    // Convert to WebP and get blob
+    const canvas = await fileToWebP(file);
+    const blob = await canvasToBlob(canvas);
+    
+    // Generate unique filename
+    const ext = 'webp';
+    const fileName = `${userId}-${Date.now()}.${ext}`;
+    const filePath = `avatars/${fileName}`;
+    
+    // Upload to Supabase Storage (bucket: "avatars")
+    const { data, error } = await supabase.storage
+      .from('avatars')
+      .upload(filePath, blob, {
+        cacheControl: '3600',
+        upsert: false,
+        contentType: 'image/webp'
+      });
+    
+    if (error) {
+      console.error('Avatar upload error:', error);
+      return null;
+    }
+    
+    // Get public URL for the uploaded file
+    const { data: { publicUrl } } = supabase.storage
+      .from('avatars')
+      .getPublicUrl(filePath);
+    
+    return publicUrl;
+  } catch (err) {
+    console.error('uploadAvatarToStorage error:', err);
+    return null;
+  }
+}
+
+// Helper: Convert image file to WebP using Canvas API
+async function fileToWebP(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas);
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// Helper: Convert Canvas to Blob
+async function canvasToBlob(canvas) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error('Failed to convert canvas to blob'));
+    }, 'image/webp', 0.8);
+  });
+}
