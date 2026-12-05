@@ -28,16 +28,38 @@ export const supabase =
 export const isSupabaseConfigured = Boolean(supabase);
 
 // Get current user's profile (display_name, avatar_url, role, email)
+// If profile doesn't exist, create a default one automatically
 export async function getUserProfile() {
   if (!supabase) return null;
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('profiles')
     .select('id, email, display_name, avatar_url, role')
     .eq('id', user.id)
     .single();
+  
+  // If profile doesn't exist (404), create it automatically
+  if (error && error.code === 'PGRST116') {
+    const { data: newProfile, error: insertError } = await supabase
+      .from('profiles')
+      .insert({
+        id: user.id,
+        email: user.email,
+        display_name: null,
+        avatar_url: null,
+        role: 'user'
+      })
+      .select('id, email, display_name, avatar_url, role')
+      .single();
+    
+    if (insertError) {
+      console.error('Failed to create user profile:', insertError);
+      return null;
+    }
+    return newProfile;
+  }
   
   if (error) {
     console.error('getUserProfile error:', error);
