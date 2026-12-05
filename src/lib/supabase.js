@@ -26,3 +26,42 @@ export const supabase =
         : createClient(supabaseUrl, supabaseAnonKey);
 
 export const isSupabaseConfigured = Boolean(supabase);
+
+// Get current user's profile (display_name, avatar_url, role, email)
+export async function getUserProfile() {
+  if (!supabase) return null;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, email, display_name, avatar_url, role')
+    .eq('id', user.id)
+    .single();
+  
+  if (error) {
+    console.error('getUserProfile error:', error);
+    return null;
+  }
+  return data;
+}
+
+// Update user's display_name and/or avatar_url
+export async function updateUserProfile(updates) {
+  if (!supabase) return null;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  
+  const { data, error } = await supabase
+    .from('profiles')
+    .update(updates)
+    .eq('id', user.id)
+    .select('display_name, avatar_url')
+    .single();
+  
+  if (error) {
+    console.error('updateUserProfile error:', error);
+    return null;
+  }
+  return data;
+}
