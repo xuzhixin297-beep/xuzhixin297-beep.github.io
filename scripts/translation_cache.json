@@ -7996,5 +7996,7 @@
   "deepseek-v1|en|zh-CN|option|繁體中文 (Traditional Chinese)": "繁體中文(繁體中文)",
   "deepseek-v1|en|zh-CN|option|简体中文 (Simplified Chinese)": "简体中文",
   "deepseek-v1|en|zh-CN|option|日本語 (Japanese)": "日语",
-  "deepseek-v1|en|zh-CN|option|한국어 (Korean)": "韩语"
+  "deepseek-v1|en|zh-CN|option|한국어 (Korean)": "韩语",
+  "deepseek-v1|en|zh-CN|label|Language preference": "语言偏好",
+  "deepseek-v1|en|zh-CN|label|Display name": "显示名称"
 }
