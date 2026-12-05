@@ -7940,5 +7940,15 @@
   "deepseek-v1|en|zh-CN|block:p|The change of variables formula is a special case of the general Stokes theorem for differential forms, where the Jacobian determinant appears as the factor relating the pullback of a volume form to the original.": "变量替换公式是微分形式的一般斯托克斯定理的一个特例,其中雅可比行列式作为因子出现,将体积形式的拉回与原体积形式联系起来。",
   "deepseek-v1|en|zh-CN|p|The change of variables formula is a special case of the general Stokes theorem for differential forms, where the Jacobian determinant appears as the factor relating the pullback of a volume form to the original. In the language of differential geometry, an": "变量替换公式是微分形式的一般斯托克斯定理的一个特例,其中雅可比行列式作为因子出现,将体积形式拉回到原形式。用微分几何的语言来说,一个",
   "deepseek-v1|en|zh-CN|p|-form on an": "在……上的形式",
-  "deepseek-v1|en|zh-CN|p|-dimensional manifold is a density that can be integrated, and a map pulls it back with the determinant factor built in. This is the deepest reason the determinant appears: it is the local volume scaling of the linear approximation, and integration is the accumulation of local volumes.": "维流形上的一种可积密度,而映射在拉回它时,行列式因子已经内置其中。这正是行列式出现的最深层原因:它是线性近似的局部体积缩放,而积分正是局部体积的累积。"
+  "deepseek-v1|en|zh-CN|p|-dimensional manifold is a density that can be integrated, and a map pulls it back with the determinant factor built in. This is the deepest reason the determinant appears: it is the local volume scaling of the linear approximation, and integration is the accumulation of local volumes.": "维流形上的一种可积密度,而映射在拉回它时,行列式因子已经内置其中。这正是行列式出现的最深层原因:它是线性近似的局部体积缩放,而积分正是局部体积的累积。",
+  "deepseek-v1|en|zh-CN|h2|Account": "账户",
+  "deepseek-v1|en|zh-CN|span|User": "探索思想",
+  "deepseek-v1|en|zh-CN|alt|Avatar": "头像",
+  "deepseek-v1|en|zh-CN|label|Display Name": "显示名称",
+  "deepseek-v1|en|zh-CN|p|Manage your profile information.": "管理你的个人资料信息。",
+  "deepseek-v1|en|zh-CN|placeholder|Enter your display name": "输入你的显示名称",
+  "deepseek-v1|en|zh-CN|label|Profile Picture": "头像",
+  "deepseek-v1|en|zh-CN|alt|Avatar preview": "头像预览",
+  "deepseek-v1|en|zh-CN|button|Choose Image": "选择图片",
+  "deepseek-v1|en|zh-CN|button|Save Changes": "保存更改"
 }
