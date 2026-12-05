@@ -1299,10 +1299,11 @@ nav a:focus-visible::after {
     padding: 24px 28px 28px;
 }
 
-/* Special Thanks cards: title/intro sit flush with the card's left/right edges. */
+/* Special Thanks cards: title/intro sit close to the card's left/right edges
+   with a small breathing room (original side padding was 28px, too wide). */
 .special-thanks-card > .subject-branch-body {
-    padding-left: 0;
-    padding-right: 0;
+    padding-left: 16px;
+    padding-right: 16px;
 }
 
 .branch-number {
