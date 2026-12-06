@@ -112,8 +112,15 @@ jobs:
             echo "Translation cache unchanged. Nothing to commit."
           else
             git commit -m "Update translation cache [skip ci]"
-            git pull --rebase origin main
-            git push origin HEAD:main
+
+            # Translators leave generated files behind, so a plain rebase
+            # refuses to run. Retry the push with an auto-stashing rebase.
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then
+                break
+              fi
+              git -c rebase.autoStash=true pull --rebase origin main
+            done
           fi
 
       - name: Configure GitHub Pages
