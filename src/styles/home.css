@@ -1,3 +1,8 @@
+/* The hidden attribute must beat component display rules: several forum
+   banners and buttons are toggled with el.hidden from JavaScript. */
+[hidden] {
+    display: none !important;
+}
   :root {
     /* Backgrounds */
     --page-background: #171c23;
