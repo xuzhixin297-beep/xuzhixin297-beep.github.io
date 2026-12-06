@@ -222,7 +222,11 @@ def main():
             continue
 
         if title or body:
-            posts_out[post["id"]] = {"title": title, "body": body}
+            posts_out[post["id"]] = {
+                "title": title,
+                "body": body,
+                "updated_at": post.get("updated_at"),
+            }
 
     comments_out = {}
 

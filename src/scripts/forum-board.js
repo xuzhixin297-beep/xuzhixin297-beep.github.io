@@ -10,7 +10,7 @@ import {
     forumBase,
     ForumError,
 } from "../lib/forum.js";
-import { t, moreLabel, emptyBoard, href } from "../lib/forum-i18n.js";
+import { t, moreLabel, emptyBoard, href, localizeTree } from "../lib/forum-i18n.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 
 const board = document.querySelector("[data-forum-board]");
@@ -253,6 +253,13 @@ if (board && listEl) {
     }
 
     moreBtn?.addEventListener("click", () => load({ append: true }));
+    localizeTree(board);
+    // The view counter lives behind an optional migration; hide its sort
+    // until the first list call proves the column exists.
+    if (hasViewCounter() === false) {
+        const viewsButton = board.querySelector('[data-sort="views"]');
+        if (viewsButton) viewsButton.hidden = true;
+    }
     bindSort();
     bindSearch();
 
@@ -264,5 +271,8 @@ if (board && listEl) {
     }
 
     refreshUser();
-    load();
+    load().then(() => {
+        const views = board.querySelector('[data-sort="views"]');
+        if (views && hasViewCounter() === false) views.hidden = true;
+    });
 }

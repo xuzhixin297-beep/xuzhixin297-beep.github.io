@@ -71,37 +71,75 @@ export function forumBase(subject) {
 // ---------------------------------------------------------------
 // Posts
 // ---------------------------------------------------------------
+const LIST_COLUMNS =
+    "id,subject,author_id,author_name,author_avatar,title,body,drawing_svg,like_count,heart_count,comment_count,view_count,created_at,updated_at";
+const LIST_COLUMNS_NO_VIEWS =
+    "id,subject,author_id,author_name,author_avatar,title,body,drawing_svg,like_count,heart_count,comment_count,created_at,updated_at";
+
+// The view counter needs a column that only exists once the optional
+// migration has been applied; probe once instead of failing every list.
+let viewCounterAvailable = null;
+
+const SORT_ORDERS = {
+    new: [{ column: "created_at", ascending: false }],
+    liked: [{ column: "like_count", ascending: false }, { column: "created_at", ascending: false }],
+    comments: [{ column: "comment_count", ascending: false }, { column: "created_at", ascending: false }],
+    latest: [{ column: "updated_at", ascending: false }, { column: "created_at", ascending: false }],
+    views: [{ column: "view_count", ascending: false }, { column: "created_at", ascending: false }],
+};
+
 export async function listPosts(subject, { sort = "new", limit = 12, offset = 0, search = "" } = {}) {
-    const order =
-        sort === "liked"
-            ? [{ column: "like_count", ascending: false }, { column: "created_at", ascending: false }]
-            : [{ column: "created_at", ascending: false }];
-
-    let query = client()
-        .from("forum_posts")
-        .select(
-            "id,subject,author_id,author_name,author_avatar,title,body,drawing_svg,like_count,heart_count,comment_count,created_at",
-            { count: "exact" }
-        )
-        .eq("subject", subject)
-        .eq("is_hidden", false);
-
-    // PostgREST splits or() on commas, so strip the characters that would
-    // break the filter instead of trying to escape them.
     const term = String(search || "").replace(/[,()\\%_]/g, " ").trim();
-    if (term) {
-        query = query.or(`title.ilike.*${term}*,body.ilike.*${term}*`);
+    const order = SORT_ORDERS[sort] ?? SORT_ORDERS.new;
+
+    async function run(columns, rules) {
+        let query = client()
+            .from("forum_posts")
+            .select(columns, { count: "exact" })
+            .eq("subject", subject)
+            .eq("is_hidden", false);
+        if (term) {
+            // PostgREST splits or() on commas, so strip the characters that
+            // would break the filter instead of trying to escape them.
+            query = query.or(`title.ilike.*${term}*,body.ilike.*${term}*`);
+        }
+        for (const rule of rules) {
+            query = query.order(rule.column, { ascending: rule.ascending });
+        }
+        return query.range(offset, offset + limit - 1);
     }
 
-    for (const rule of order) {
-        query = query.order(rule.column, { ascending: rule.ascending });
+    let { data, error, count } = await run(
+        viewCounterAvailable === false ? LIST_COLUMNS_NO_VIEWS : LIST_COLUMNS,
+        order
+    );
+    if (error && (error.code === "42703" || /column .*view_count.* does not exist/i.test(error.message || ""))) {
+        viewCounterAvailable = false;
+        const fallbackSort = sort === "views" ? "new" : sort;
+        ({ data, error, count } = await run(LIST_COLUMNS_NO_VIEWS, SORT_ORDERS[fallbackSort] ?? SORT_ORDERS.new));
+    } else if (!error) {
+        viewCounterAvailable = true;
     }
-
-    const { data, error, count } = await query.range(offset, offset + limit - 1);
     if (error) throw wrap(error, "Unable to load discussions.");
     return { posts: data ?? [], total: count ?? 0 };
 }
 
+export function hasViewCounter() {
+    return viewCounterAvailable !== false;
+}
+
+export async function registerView(postId) {
+    if (viewCounterAvailable === false) return false;
+    const { error } = await client().rpc("forum_register_view", { target: postId });
+    if (error) {
+        if (error.code === "42883" || /could not find the function|does not exist/i.test(error.message || "")) {
+            viewCounterAvailable = false;
+        }
+        return false;
+    }
+    viewCounterAvailable = true;
+    return true;
+}
 export async function getPost(postId) {
     const { data, error } = await client()
         .from("forum_posts")
@@ -185,7 +223,7 @@ export async function listSavedPosts(subject, { limit = 12 } = {}) {
     const { data, error } = await client()
         .from("forum_posts")
         .select(
-            "id,subject,author_id,author_name,author_avatar,title,body,drawing_svg,like_count,heart_count,comment_count,created_at"
+            "id,subject,author_id,author_name,author_avatar,title,body,drawing_svg,like_count,heart_count,comment_count,view_count,created_at,updated_at"
         )
         .in("id", ids)
         .eq("subject", subject)
@@ -350,6 +388,13 @@ export function localizedPost(post, translations) {
 
     const entry = translations.posts?.[post.id];
     if (!entry) return post;
+
+    // A translation generated before the author's latest edit would show
+    // outdated text, which looks like the edit never saved. Only use it when
+    // it was produced from the current revision.
+    if (entry.updated_at && post.updated_at && entry.updated_at !== post.updated_at) {
+        return post;
+    }
 
     return {
         ...post,

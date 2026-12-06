@@ -14,6 +14,7 @@ import {
     loadForumTranslations,
     localizedPost,
     localizedComment,
+    registerView,
     initials,
     getCurrentUser,
     forumBase,
@@ -400,6 +401,18 @@ if (root && article && commentsEl) {
             const translations = await loadForumTranslations();
             state.translations = translations;
             state.post = localizedPost(post, translations);
+
+            // One view per discussion per browser session keeps the counter
+            // meaningful without a server-side identity.
+            try {
+                const seenKey = "forum-viewed:" + postId;
+                if (!sessionStorage.getItem(seenKey)) {
+                    sessionStorage.setItem(seenKey, "1");
+                    registerView(postId);
+                }
+            } catch (error) {
+                // Private mode can block sessionStorage; counting is optional.
+            }
 
             if (state.user) {
                 const [liked, hearted] = await Promise.all([

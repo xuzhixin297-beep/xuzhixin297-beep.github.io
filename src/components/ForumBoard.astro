@@ -33,8 +33,11 @@ const base = `/${subject}/forum/`;
             <h2>Discussions</h2>
 
             <div class="forum-sort" role="group" aria-label="Sort discussions">
-                <button type="button" data-sort="new" aria-pressed="true">Newest</button>
-                <button type="button" data-sort="liked" aria-pressed="false">Most liked</button>
+                <button type="button" data-sort="new" aria-pressed="true"><span data-i18n="Newest">Newest</span></button>
+                <button type="button" data-sort="liked" aria-pressed="false"><span data-i18n="Most liked">Most liked</span></button>
+                <button type="button" data-sort="comments" aria-pressed="false"><span data-i18n="Most commented">Most commented</span></button>
+                <button type="button" data-sort="views" data-requires-views aria-pressed="false"><span data-i18n="Most viewed">Most viewed</span></button>
+                <button type="button" data-sort="latest" aria-pressed="false"><span data-i18n="Recently edited">Recently edited</span></button>
             </div>
 
             <form class="forum-search" data-forum-search role="search">

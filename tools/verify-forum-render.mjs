@@ -24,12 +24,30 @@ try {
   await server.close();
 }
 
-const { renderMarkdown, sanitizeSvg, plainExcerpt, initials, formatDate, FORUM_SUBJECTS } = forum;
+const { renderMarkdown, sanitizeSvg, plainExcerpt, initials, formatDate, FORUM_SUBJECTS, localizedPost, localizedComment } = forum;
+
+const stale = localizedPost(
+  { id: "p1", title: "Fresh title", body: "Fresh body", updated_at: "2026-12-06T13:36:13+00:00" },
+  { posts: { p1: { title: "旧标题", body: "旧正文", updated_at: "2026-12-06T13:25:32+00:00" } } }
+);
+const fresh = localizedPost(
+  { id: "p2", title: "Hello", body: "Body", updated_at: "2026-12-06T13:36:13+00:00" },
+  { posts: { p2: { title: "你好", body: "正文", updated_at: "2026-12-06T13:36:13+00:00" } } }
+);
+const legacy = localizedPost(
+  { id: "p3", title: "Legacy", body: "Body", updated_at: "2026-12-06T13:36:13+00:00" },
+  { posts: { p3: { title: "旧版译文", body: "旧版" } } }
+);
+const comment = localizedComment({ id: "c1", body: "Nice" }, { comments: { c1: { body: "不错" } } });
 
 const results = [];
 const check = (name, ok, detail = "") => results.push({ name, ok, detail });
 
 const md = renderMarkdown("Energy is $E = mc^2$ here\nnext line\n\n$$\\int_0^1 x^2\\,dx = \\tfrac13$$\n\n**bold** and *italic*");
+check("stale translation ignored", stale.title === "Fresh title" && stale.body === "Fresh body");
+check("matching translation applied", fresh.title === "你好" && fresh.translated === true);
+check("translation without revision kept", legacy.title === "旧版译文");
+check("comment translation applied", comment.body === "不错");
 check("inline math rendered", md.includes('class="katex"') && !md.includes("$E = mc^2$"), md.slice(0, 120));
 check("display math rendered", /katex-display/.test(md));
 check("bold rendered", md.includes("<strong>bold</strong>"));
