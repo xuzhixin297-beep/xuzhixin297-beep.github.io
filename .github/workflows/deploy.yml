@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # Re-translate forum discussions that were posted since the last run.
+    - cron: "17 * * * *"
 
 permissions:
   contents: write
@@ -68,6 +71,16 @@ jobs:
         run: |
           python scripts/markdown_translator.py
 
+      - name: Translate forum discussions
+        env:
+          PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
+          ZH_API_BASE: https://api.deepseek.com
+          ZH_API_KEY: ${{ secrets.ZH_API_KEY }}
+          ZH_MODEL: deepseek-chat
+        run: |
+          python scripts/forum_translator.py
+
       - name: Install Node dependencies
         run: npm ci
 
@@ -96,6 +109,21 @@ jobs:
             echo "Translation cache unchanged. Nothing to commit."
           else
             git commit -m "Update translation cache [skip ci]"
+            git push origin HEAD:main
+          fi
+
+      - name: Save forum translations to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add public/forum-translations.json scripts/forum_translation_cache.json
+
+          if git diff --cached --quiet -- public/forum-translations.json scripts/forum_translation_cache.json; then
+            echo "Forum translations unchanged. Nothing to commit."
+          else
+            # No [skip ci]: the deployed site must serve the new file.
+            git commit -m "Update forum translations"
             git push origin HEAD:main
           fi
 

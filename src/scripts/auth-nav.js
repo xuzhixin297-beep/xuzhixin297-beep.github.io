@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
+import { localeFromPathname, localizePath } from "./locale-preference.js";
 
 const anonEl = document.querySelector("[data-auth-anon]");
 const userEl = document.querySelector("[data-auth-user]");
@@ -32,7 +33,7 @@ function render(user) {
         
         // Make profile clickable - navigate to settings
         if (userLink) {
-            userLink.href = "/settings";
+            userLink.href = localizePath("/settings/", localeFromPathname(window.location.pathname));
             userLink.style.cursor = "pointer";
         }
     } else {

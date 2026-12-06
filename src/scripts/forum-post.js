@@ -11,6 +11,9 @@ import {
     renderMarkdown,
     sanitizeSvg,
     formatDate,
+    loadForumTranslations,
+    localizedPost,
+    localizedComment,
     initials,
     getCurrentUser,
     forumBase,
@@ -89,6 +92,7 @@ if (root && article && commentsEl) {
                     <span aria-hidden="true">·</span>
                     <time datetime="${escapeHtml(post.created_at)}">${escapeHtml(formatDate(post.created_at))}</time>
                     ${post.drawing_svg ? `<span aria-hidden="true">·</span><span>${t("includes a drawing")}</span>` : ""}
+                    ${post.translated ? `<span class="forum-translation-tag">${t("Machine translation")}</span>` : ""}
                 </div>
             </header>
 
@@ -392,7 +396,9 @@ if (root && article && commentsEl) {
                 return;
             }
 
-            state.post = post;
+            const translations = await loadForumTranslations();
+            state.translations = translations;
+            state.post = localizedPost(post, translations);
 
             if (state.user) {
                 const [liked, hearted] = await Promise.all([
@@ -405,7 +411,9 @@ if (root && article && commentsEl) {
 
             renderPost();
 
-            state.comments = await listComments(postId);
+            state.comments = (await listComments(postId)).map((comment) =>
+                localizedComment(comment, state.translations)
+            );
             renderComments();
         } catch (error) {
             console.error(error);

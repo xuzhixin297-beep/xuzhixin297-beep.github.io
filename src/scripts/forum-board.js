@@ -3,6 +3,8 @@ import {
     listPosts,
     getCurrentUser,
     plainExcerpt,
+    loadForumTranslations,
+    localizedPost,
     formatDate,
     initials,
     forumBase,
@@ -32,6 +34,7 @@ if (board && listEl) {
         total: 0,
         loading: false,
         user: null,
+        translations: null,
     };
 
     const ICONS = {
@@ -77,7 +80,8 @@ if (board && listEl) {
         return `<span class="${klass}" aria-hidden="true">${escapeHtml(initials(post.author_name))}</span>`;
     }
 
-    function cardMarkup(post) {
+    function cardMarkup(rawPost) {
+        const post = localizedPost(rawPost, state.translations);
         const excerpt = plainExcerpt(post.body, 230);
         const href = `${base}post/?id=${encodeURIComponent(post.id)}`;
         const drawingChip = post.drawing_svg
@@ -134,6 +138,7 @@ if (board && listEl) {
             });
 
             state.total = total;
+            state.translations = await loadForumTranslations();
 
             if (!append) listEl.innerHTML = "";
 

@@ -1,6 +1,6 @@
 import { createPost, getCurrentUser, renderMarkdown, sanitizeSvg, forumBase, ForumError } from "../lib/forum.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
-import { t } from "../lib/forum-i18n.js";
+import { t, localizeTree, wordLabel } from "../lib/forum-i18n.js";
 
 const page = document.querySelector("[data-forum-compose]");
 const form = document.querySelector("[data-composer]");
@@ -10,7 +10,9 @@ if (page && form) {
     const base = forumBase(subject);
 
     const titleInput = form.querySelector("[data-title]");
-    const bodyInput = form.querySelector("[data-body]");
+    localizeTree(form);
+
+const bodyInput = form.querySelector("[data-body]");
     const preview = form.querySelector("[data-preview]");
     const counter = form.querySelector("[data-counter]");
     const statusEl = form.querySelector("[data-composer-status]");
@@ -194,7 +196,7 @@ if (page && form) {
         const cjk = (text.match(/[\u3400-\u9fff\uf900-\ufaff]/g) || []).length;
         const latin = (text.replace(/[\u3400-\u9fff\uf900-\ufaff]/g, " ").match(/[A-Za-z0-9'’-]+/g) || []).length;
         const total = cjk + latin;
-        counter.textContent = `${total} ${total === 1 ? "word" : "words"}${cjk ? ` · ${text.length} characters` : ""}`;
+        counter.textContent = wordLabel(total, cjk ? text.length : 0);
     }
 
     let previewTimer = null;

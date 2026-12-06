@@ -77,7 +77,7 @@ const ZH = {
     "Thank you. Your report has been sent to the moderators.": "谢谢，举报已提交给管理员。",
     "Add to the discussion…": "加入讨论…",
     "No comments yet. Add the first one.": "还没有评论，来写第一条吧。",
-    "Comments": "评论",
+    "Machine translation": "机器翻译",
 };
 
 const REASONS_ZH = {
@@ -124,4 +124,42 @@ export function emptyBoard(label) {
         title: "No discussions yet.",
         body: `Be the first to open a ${label.toLowerCase()} conversation.`,
     };
+}
+
+export function wordLabel(total, characters) {
+    if (isChinesePage()) {
+        return `${total} 个词${characters ? ` · ${characters} 个字符` : ""}`;
+    }
+    return `${total} ${total === 1 ? "word" : "words"}${characters ? ` · ${characters} characters` : ""}`;
+}
+
+/**
+ * Translate markup that was authored in English but rendered inside the
+ * browser (toolbars, option lists, dialog labels). Elements opt in with
+ * data-i18n (text content) or data-i18n-title (title + aria-label).
+ */
+export function localizeTree(root) {
+    if (!root || !isChinesePage()) return;
+
+    root.querySelectorAll("[data-i18n]").forEach((element) => {
+        const key = element.dataset.i18n;
+        if (!key) return;
+        element.textContent = t(key);
+    });
+
+    root.querySelectorAll("[data-i18n-title]").forEach((element) => {
+        const key = element.dataset.i18nTitle;
+        if (!key) return;
+        const label = t(key);
+        element.title = label;
+        if (element.hasAttribute("aria-label")) {
+            element.setAttribute("aria-label", label);
+        }
+    });
+
+    root.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+        const key = element.dataset.i18nPlaceholder;
+        if (!key) return;
+        element.placeholder = t(key);
+    });
 }

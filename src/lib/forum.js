@@ -2,6 +2,7 @@ import { marked } from "marked";
 import DOMPurify from "dompurify";
 import katex from "katex";
 import { supabase, isSupabaseConfigured } from "./supabase.js";
+import { isChinesePage } from "./forum-i18n.js";
 
 // One shared forum engine, three isolated boards.
 export const FORUM_SUBJECTS = {
@@ -264,6 +265,47 @@ export async function reportTarget({ targetType, targetId, reason }) {
 // Rendering: Markdown + LaTeX, sanitised.
 // ---------------------------------------------------------------
 const MATH_PATTERN = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|(?<![\\$])\$(?!\$)[^$\n]+?\$)/g;
+
+// ---------------------------------------------------------------------------
+// Machine translations (built by scripts/forum_translator.py during deploy)
+// ---------------------------------------------------------------------------
+
+let translationsPromise = null;
+
+export function loadForumTranslations() {
+    if (!isChinesePage()) return Promise.resolve(null);
+
+    if (!translationsPromise) {
+        translationsPromise = fetch("/forum-translations.json", { cache: "no-cache" })
+            .then((response) => (response.ok ? response.json() : null))
+            .catch(() => null);
+    }
+
+    return translationsPromise;
+}
+
+export function localizedPost(post, translations) {
+    if (!post || !translations) return post;
+
+    const entry = translations.posts?.[post.id];
+    if (!entry) return post;
+
+    return {
+        ...post,
+        title: entry.title || post.title,
+        body: entry.body || post.body,
+        translated: Boolean(entry.title || entry.body),
+    };
+}
+
+export function localizedComment(comment, translations) {
+    if (!comment || !translations) return comment;
+
+    const entry = translations.comments?.[comment.id];
+    if (!entry || !entry.body) return comment;
+
+    return { ...comment, body: entry.body, translated: true };
+}
 
 export function renderMarkdown(source) {
     const text = String(source ?? "");

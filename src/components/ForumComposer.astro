@@ -20,17 +20,17 @@ const tools = [
     { cmd: "sub", label: "x₂", title: "Subscript" },
     { cmd: "separator" },
     { cmd: "quote", label: "❝", title: "Quote" },
-    { cmd: "ul", label: "• List", title: "Bullet list" },
-    { cmd: "ol", label: "1. List", title: "Numbered list" },
+    { cmd: "ul", label: "• List", title: "Bullet list", labelKey: "• List" },
+    { cmd: "ol", label: "1. List", title: "Numbered list", labelKey: "1. List" },
     { cmd: "code", label: "< >", title: "Inline code" },
     { cmd: "codeblock", label: "{ }", title: "Code block" },
-    { cmd: "link", label: "Link", title: "Insert link" },
-    { cmd: "table", label: "Table", title: "Insert table" },
+    { cmd: "link", label: "Link", title: "Insert link", labelKey: "Link" },
+    { cmd: "table", label: "Table", title: "Insert table", labelKey: "Table" },
     { cmd: "hr", label: "―", title: "Horizontal rule" },
-    { cmd: "clear", label: "Clear", title: "Clear formatting" },
+    { cmd: "clear", label: "Clear", title: "Clear formatting", labelKey: "Clear" },
     { cmd: "separator" },
-    { cmd: "formula", label: "∑ inline", title: "Insert inline formula" },
-    { cmd: "formula-block", label: "∑ block", title: "Insert display formula" },
+    { cmd: "formula", label: "∑ inline", title: "Insert inline formula", labelKey: "∑ inline" },
+    { cmd: "formula-block", label: "∑ block", title: "Insert display formula", labelKey: "∑ block" },
 ];
 
 const fonts = [
@@ -90,7 +90,7 @@ const highlights = [
         <span>Your post</span>
 
         <div class="editor" data-editor>
-            <div class="editor-toolbar" role="toolbar" aria-label="Formatting">
+            <div class="editor-toolbar" role="toolbar" aria-label="Formatting" data-i18n-title="Formatting">
                 {tools.map((tool) =>
                     tool.cmd === "separator" ? (
                         <span class="editor-separator" aria-hidden="true"></span>
@@ -100,40 +100,41 @@ const highlights = [
                             class:list={["editor-tool", tool.cmd.startsWith("formula") && "editor-tool--accent"]}
                             data-cmd={tool.cmd}
                             title={tool.title}
+                            data-i18n-title={tool.title}
                         >
-                            {tool.label}
+                            {tool.labelKey ? <span data-i18n={tool.labelKey}>{tool.label}</span> : tool.label}
                         </button>
                     )
                 )}
 
                 <span class="editor-separator" aria-hidden="true"></span>
 
-                <select class="editor-select" data-style="font" title="Font family">
-                    <option value="">Font</option>
+                <select class="editor-select" data-style="font" title="Font family" data-i18n-title="Font family">
+                    <option value="" data-i18n="Font">Font</option>
                     {fonts.map(([value, text]) => <option value={value}>{text}</option>)}
                 </select>
 
-                <select class="editor-select" data-style="size" title="Font size">
-                    <option value="">Size</option>
+                <select class="editor-select" data-style="size" title="Font size" data-i18n-title="Font size">
+                    <option value="" data-i18n="Size">Size</option>
                     {sizes.map((size) => <option value={size}>{size.replace("px", " px")}</option>)}
                 </select>
 
-                <select class="editor-select" data-style="color" title="Text colour">
-                    <option value="">Colour</option>
-                    {colours.map(([value, text]) => <option value={value}>{text}</option>)}
+                <select class="editor-select" data-style="color" title="Text colour" data-i18n-title="Text colour">
+                    <option value="" data-i18n="Colour">Colour</option>
+                    {colours.map(([value, text]) => <option value={value} data-i18n={text}>{text}</option>)}
                 </select>
 
-                <select class="editor-select" data-style="highlight" title="Highlight">
-                    <option value="">Highlight</option>
-                    {highlights.map(([value, text]) => <option value={value}>{text}</option>)}
+                <select class="editor-select" data-style="highlight" title="Highlight" data-i18n-title="Highlight">
+                    <option value="" data-i18n="Highlight">Highlight</option>
+                    {highlights.map(([value, text]) => <option value={value} data-i18n={text}>{text}</option>)}
                 </select>
 
-                <select class="editor-select" data-style="align" title="Alignment">
-                    <option value="">Align</option>
-                    <option value="left">Left</option>
-                    <option value="center">Centre</option>
-                    <option value="right">Right</option>
-                    <option value="justify">Justify</option>
+                <select class="editor-select" data-style="align" title="Alignment" data-i18n-title="Alignment">
+                    <option value="" data-i18n="Align">Align</option>
+                    <option value="left" data-i18n="Left">Left</option>
+                    <option value="center" data-i18n="Centre">Centre</option>
+                    <option value="right" data-i18n="Right">Right</option>
+                    <option value="justify" data-i18n="Justify">Justify</option>
                 </select>
             </div>
 
@@ -146,7 +147,7 @@ const highlights = [
 
             <div class="editor-footer">
                 <span data-counter>0 words</span>
-                <span class="forum-hint">Live preview</span>
+                <span class="forum-hint" data-i18n="Live preview">Live preview</span>
             </div>
 
             <div class="editor-preview" data-preview aria-live="polite"></div>
@@ -155,15 +156,15 @@ const highlights = [
 
     <div class="drawing-preview">
         <div class="forum-composer__head">
-            <h3>Drawing</h3>
-            <span class="forum-hint">Sketch a diagram, then insert it into your post.</span>
+            <h3 data-i18n="Drawing">Drawing</h3>
+            <span class="forum-hint" data-i18n="Sketch a diagram, then insert it into your post.">Sketch a diagram, then insert it into your post.</span>
         </div>
 
         <DrawingTool client:only="react" />
 
         <div class="drawing-preview__canvas" data-drawing-preview></div>
 
-        <button type="button" class="forum-button forum-button--ghost forum-button--small" data-drawing-clear hidden>
+        <button type="button" class="forum-button forum-button--ghost forum-button--small" data-drawing-clear hidden data-i18n="Remove drawing">
             Remove drawing
         </button>
     </div>

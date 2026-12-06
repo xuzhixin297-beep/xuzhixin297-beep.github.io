@@ -847,3 +847,13 @@
         margin-left: 18px;
     }
 }
+
+.forum-translation-tag {
+    padding: 1px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.75;
+}

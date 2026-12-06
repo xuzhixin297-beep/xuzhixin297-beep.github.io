@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured, getUserProfile, updateUserProfile, uploadAvatarToStorage } from "../lib/supabase.js";
+import { goToLocale, localeFromPathname, normalizeLocale, storeLocale } from "./locale-preference.js";
 
 const displayNameInput = document.getElementById("display-name");
 const languagePrefSelect = document.getElementById("language-preference");
@@ -157,6 +158,19 @@ saveBtn.addEventListener("click", async () => {
     originalProfile = { ...originalProfile, ...result };
     if (result.avatar_url) avatarPreview.src = result.avatar_url;
     currentAvatarFile = null;
+
+    // The language is a site-wide preference, so moving to the matching
+    // build of this page is part of saving it.
+    const savedLanguage = normalizeLocale(result.language_preference || updates.language_preference);
+
+    if (savedLanguage) {
+      storeLocale(savedLanguage);
+
+      if (savedLanguage !== localeFromPathname(window.location.pathname)) {
+        goToLocale(savedLanguage);
+        return;
+      }
+    }
 
     showSaveStatus("Profile saved successfully!", "success");
     setTimeout(() => {

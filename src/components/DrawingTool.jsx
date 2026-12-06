@@ -42,7 +42,7 @@ export default function DrawingTool() {
     async function save() {
         const api = apiRef.current;
         if (!api) {
-            setError("The drawing board is still loading. Try again in a moment.");
+            setError(t("The drawing board is still loading. Try again in a moment."));
             return;
         }
 
@@ -52,7 +52,7 @@ export default function DrawingTool() {
         try {
             const elements = api.getSceneElements();
             if (!elements || elements.length === 0) {
-                setError("Draw something first, or cancel to keep the post unchanged.");
+                setError(t("Draw something first, or cancel to keep the post unchanged."));
                 setSaving(false);
                 return;
             }
@@ -70,7 +70,7 @@ export default function DrawingTool() {
 
             svg.setAttribute("style", "max-width:100%;height:auto;background:#ffffff");
             svg.setAttribute("role", "img");
-            svg.setAttribute("aria-label", "Hand-drawn diagram attached to this discussion");
+            svg.setAttribute("aria-label", t("Hand-drawn diagram attached to this discussion"));
 
             window.dispatchEvent(
                 new CustomEvent("forum:drawing-saved", {
@@ -85,7 +85,7 @@ export default function DrawingTool() {
             setOpen(false);
         } catch (err) {
             console.error(err);
-            setError("Unable to export the drawing. Please try again.");
+            setError(t("Unable to export the drawing. Please try again."));
         } finally {
             setSaving(false);
         }
@@ -115,15 +115,15 @@ export default function DrawingTool() {
                 className="forum-button forum-button--ghost forum-button--small"
                 onClick={() => openBoard()}
             >
-                {hasDrawing ? "Edit drawing" : "Open drawing board"}
+                {hasDrawing ? t("Edit drawing") : t("Open drawing board")}
             </button>
 
             {open && (
-                <div className="drawing-frame" role="dialog" aria-modal="true" aria-label="Drawing board">
+                <div className="drawing-frame" role="dialog" aria-modal="true" aria-label={t("Drawing board")}>
                     <div className="drawing-frame__bar">
-                        <strong>Drawing board</strong>
+                        <strong>{t("Drawing board")}</strong>
                         <span style={{ fontSize: "0.82rem", opacity: 0.75 }}>
-                            Excalidraw — shapes, arrows, freehand, text and LaTeX
+                            {t("Excalidraw — shapes, arrows, freehand, text and LaTeX")}
                         </span>
                         {error && <span style={{ color: "#b91c1c", fontSize: "0.82rem" }}>{error}</span>}
                         <button
@@ -131,7 +131,7 @@ export default function DrawingTool() {
                             className="forum-button forum-button--ghost forum-button--small"
                             onClick={() => setOpen(false)}
                         >
-                            Cancel
+                            {t("Cancel")}
                         </button>
                         <button
                             type="button"
@@ -139,7 +139,7 @@ export default function DrawingTool() {
                             onClick={save}
                             disabled={saving}
                         >
-                            {saving ? "Exporting…" : "Insert drawing"}
+                            {saving ? t("Exporting…") : t("Insert drawing")}
                         </button>
                     </div>
                     <div className="drawing-frame__body">
