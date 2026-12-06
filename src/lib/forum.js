@@ -71,7 +71,7 @@ export function forumBase(subject) {
 // ---------------------------------------------------------------
 // Posts
 // ---------------------------------------------------------------
-export async function listPosts(subject, { sort = "new", limit = 12, offset = 0 } = {}) {
+export async function listPosts(subject, { sort = "new", limit = 12, offset = 0, search = "" } = {}) {
     const order =
         sort === "liked"
             ? [{ column: "like_count", ascending: false }, { column: "created_at", ascending: false }]
@@ -85,6 +85,13 @@ export async function listPosts(subject, { sort = "new", limit = 12, offset = 0 
         )
         .eq("subject", subject)
         .eq("is_hidden", false);
+
+    // PostgREST splits or() on commas, so strip the characters that would
+    // break the filter instead of trying to escape them.
+    const term = String(search || "").replace(/[,()\\%_]/g, " ").trim();
+    if (term) {
+        query = query.or(`title.ilike.*${term}*,body.ilike.*${term}*`);
+    }
 
     for (const rule of order) {
         query = query.order(rule.column, { ascending: rule.ascending });
@@ -131,9 +138,63 @@ export async function createPost({ subject, title, body, drawingSvg = null }) {
     return data.id;
 }
 
+export async function updatePost(postId, { title, body, drawingSvg = null } = {}) {
+    const user = await getCurrentUser();
+    if (!user) throw new ForumError("Sign in to edit this discussion.");
+
+    const payload = {
+        title: String(title || "").trim(),
+        body: String(body || ""),
+        drawing_svg: drawingSvg || null,
+    };
+
+    if (!payload.title) throw new ForumError("Give your discussion a title.");
+    if (!payload.body.trim() && !payload.drawing_svg) {
+        throw new ForumError("Write something, or attach a drawing.");
+    }
+
+    const { error } = await client()
+        .from("forum_posts")
+        .update(payload)
+        .eq("id", postId)
+        .eq("author_id", user.id);
+    if (error) throw wrap(error, "Unable to save your changes.");
+}
+
 export async function deletePost(postId) {
     const { error } = await client().from("forum_posts").delete().eq("id", postId);
     if (error) throw wrap(error, "Unable to delete this discussion.");
+}
+
+// The list of discussions a member saved with the heart button.
+export async function listSavedPosts(subject, { limit = 12 } = {}) {
+    const user = await getCurrentUser();
+    if (!user) return { posts: [], total: 0 };
+
+    const { data: rows, error: heartError } = await client()
+        .from("forum_hearts")
+        .select("post_id,created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+    if (heartError) throw wrap(heartError, "Unable to load your saved discussions.");
+
+    const ids = (rows ?? []).map((row) => row.post_id);
+    if (ids.length === 0) return { posts: [], total: 0 };
+
+    const { data, error } = await client()
+        .from("forum_posts")
+        .select(
+            "id,subject,author_id,author_name,author_avatar,title,body,drawing_svg,like_count,heart_count,comment_count,created_at"
+        )
+        .in("id", ids)
+        .eq("subject", subject)
+        .eq("is_hidden", false);
+    if (error) throw wrap(error, "Unable to load your saved discussions.");
+
+    const order = new Map(ids.map((id, index) => [id, index]));
+    const posts = (data ?? []).sort((a, b) => order.get(a.id) - order.get(b.id));
+    return { posts, total: posts.length };
 }
 
 // ---------------------------------------------------------------

@@ -1,4 +1,13 @@
-import { createPost, getCurrentUser, renderMarkdown, sanitizeSvg, forumBase, ForumError } from "../lib/forum.js";
+import {
+    createPost,
+    updatePost,
+    getPost,
+    getCurrentUser,
+    renderMarkdown,
+    sanitizeSvg,
+    forumBase,
+    ForumError,
+} from "../lib/forum.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 import { t, localizeTree, wordLabel, href } from "../lib/forum-i18n.js";
 
@@ -8,11 +17,13 @@ const form = document.querySelector("[data-composer]");
 if (page && form) {
     const subject = page.dataset.subject;
     const base = forumBase(subject);
+    const mode = page.dataset.mode === "edit" ? "edit" : "create";
+    const postId = new URLSearchParams(window.location.search).get("id");
 
     const titleInput = form.querySelector("[data-title]");
     localizeTree(form);
 
-const bodyInput = form.querySelector("[data-body]");
+    const bodyInput = form.querySelector("[data-body]");
     const preview = form.querySelector("[data-preview]");
     const counter = form.querySelector("[data-counter]");
     const statusEl = form.querySelector("[data-composer-status]");
@@ -29,6 +40,9 @@ const bodyInput = form.querySelector("[data-body]");
         drawingSvg: "",
         drawingJson: "",
         submitting: false,
+        mode,
+        postId,
+        loaded: mode !== "edit",
     };
 
     function setMessage(text, variant = "error") {
@@ -264,7 +278,7 @@ const bodyInput = form.querySelector("[data-body]");
 
         if (gate) gate.hidden = signedIn;
         if (gateLink) gateLink.href = href(`/login/?next=${encodeURIComponent(location.pathname)}`);
-        if (submitBtn) submitBtn.disabled = !signedIn;
+        if (submitBtn) submitBtn.disabled = !signedIn || !state.loaded;
         if (cancelLink) cancelLink.href = base;
     }
 
@@ -294,10 +308,20 @@ const bodyInput = form.querySelector("[data-body]");
 
         state.submitting = true;
         submitBtn.disabled = true;
-        submitBtn.textContent = t("Publishing…");
+        submitBtn.textContent = state.mode === "edit" ? t("Saving...") : t("Publishing...");
         setMessage("");
 
         try {
+            if (state.mode === "edit") {
+                await updatePost(state.postId, {
+                    title,
+                    body,
+                    drawingSvg: state.drawingSvg,
+                });
+                window.location.href = `${base}post/?id=${encodeURIComponent(state.postId)}`;
+                return;
+            }
+
             const id = await createPost({
                 subject,
                 title,
@@ -308,16 +332,51 @@ const bodyInput = form.querySelector("[data-body]");
             window.location.href = `${base}post/?id=${encodeURIComponent(id)}`;
         } catch (error) {
             console.error(error);
-            setMessage(error instanceof ForumError ? error.message : t("Unable to publish this discussion."));
+            const fallback = state.mode === "edit" ? "Unable to save your changes." : "Unable to publish this discussion.";
+            setMessage(error instanceof ForumError ? error.message : t(fallback));
             state.submitting = false;
             submitBtn.disabled = false;
-            submitBtn.textContent = t("Publish discussion");
+            submitBtn.textContent = state.mode === "edit" ? t("Save changes") : t("Publish discussion");
         }
     });
+
+    async function loadForEdit() {
+        if (state.mode !== "edit") return;
+
+        if (!state.postId) {
+            setMessage(t("This discussion could not be found."));
+            submitBtn.disabled = true;
+            return;
+        }
+
+        try {
+            const post = await getPost(state.postId);
+            if (!post) {
+                setMessage(t("This discussion could not be found."));
+                submitBtn.disabled = true;
+                return;
+            }
+
+            titleInput.value = post.title || "";
+            bodyInput.value = post.body || "";
+            state.drawingSvg = post.drawing_svg || "";
+            state.loaded = true;
+            if (submitBtn) submitBtn.disabled = !state.user;
+
+            updateCounter();
+            refreshPreview();
+            renderDrawing();
+        } catch (error) {
+            console.error(error);
+            setMessage(error instanceof ForumError ? error.message : t("Unable to load this discussion."));
+            submitBtn.disabled = true;
+        }
+    }
 
     updateCounter();
     refreshPreview();
     renderDrawing();
+    loadForEdit();
 
     if (isSupabaseConfigured && supabase) {
         supabase.auth.onAuthStateChange(() => {

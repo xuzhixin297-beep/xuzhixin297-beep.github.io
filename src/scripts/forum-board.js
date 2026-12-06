@@ -20,6 +20,9 @@ const messageEl = board?.querySelector("[data-forum-message]");
 const guestBanner = board?.querySelector("[data-forum-guest]");
 const signinLink = board?.querySelector("[data-forum-signin]");
 const newLink = board?.querySelector("[data-forum-new]");
+const savedLink = board?.querySelector("[data-forum-saved]");
+const searchForm = board?.querySelector("[data-forum-search]");
+const searchInput = board?.querySelector("[data-forum-search] input");
 
 const PAGE_SIZE = 12;
 
@@ -35,6 +38,7 @@ if (board && listEl) {
         loading: false,
         user: null,
         translations: null,
+        search: new URLSearchParams(window.location.search).get("q") || "",
     };
 
     const ICONS = {
@@ -112,6 +116,14 @@ if (board && listEl) {
     }
 
     function emptyMarkup() {
+        if (state.search) {
+            return `
+                <div class="forum-empty">
+                    <strong>${escapeHtml(t("No discussions match your search."))}</strong>
+                    ${escapeHtml(t("Try a different phrase, or clear the search to see every discussion."))}
+                </div>
+            `;
+        }
         const empty = emptyBoard(config.label);
         return `
             <div class="forum-empty">
@@ -135,6 +147,7 @@ if (board && listEl) {
                 sort: state.sort,
                 limit: PAGE_SIZE,
                 offset: state.offset,
+                search: state.search,
             });
 
             state.total = total;
@@ -188,6 +201,7 @@ if (board && listEl) {
 
         const next = encodeURIComponent(`${base}new/`);
         if (signinLink) signinLink.href = href(`/login/?next=${next}`);
+        if (savedLink) savedLink.href = `${base}saved/`;
         if (newLink) {
             newLink.href = state.user ? `${base}new/` : href(`/login/?next=${next}`);
             newLink.textContent = state.user ? t("Start a discussion") : t("Sign in to post");
@@ -206,8 +220,41 @@ if (board && listEl) {
         updateGuestUi();
     }
 
+    function applySearch(term, { push = false } = {}) {
+        state.search = term;
+        state.offset = 0;
+
+        const params = new URLSearchParams(window.location.search);
+        if (term) params.set("q", term);
+        else params.delete("q");
+        const next = `${window.location.pathname}${params.toString() ? `?${params}` : ""}`;
+        window.history[push ? "pushState" : "replaceState"]({}, "", next);
+
+        load();
+    }
+
+    function bindSearch() {
+        if (!searchForm || !searchInput) return;
+
+        searchInput.value = state.search;
+        let timer = 0;
+
+        searchInput.addEventListener("input", () => {
+            clearTimeout(timer);
+            const term = searchInput.value.trim();
+            timer = setTimeout(() => applySearch(term), 320);
+        });
+
+        searchForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            clearTimeout(timer);
+            applySearch(searchInput.value.trim(), { push: true });
+        });
+    }
+
     moreBtn?.addEventListener("click", () => load({ append: true }));
     bindSort();
+    bindSearch();
 
     if (isSupabaseConfigured && supabase) {
         supabase.auth.onAuthStateChange(() => {

@@ -14,7 +14,7 @@ const { subject, label, eyebrow, introduction, description } = Astro.props;
 const base = `/${subject}/forum/`;
 ---
 
-<SiteLayout title={`${label} Forum &mdash; Antemundane sprēc`} description={description}>
+<SiteLayout title={`${label} Forum &mdash; Antemundane sprǣc`} description={description}>
     <div class="forum-shell" data-forum-board data-subject={subject} data-base={base}>
         <section class="forum-hero">
             <p class="eyebrow">{eyebrow}</p>
@@ -37,6 +37,18 @@ const base = `/${subject}/forum/`;
                 <button type="button" data-sort="liked" aria-pressed="false">Most liked</button>
             </div>
 
+            <form class="forum-search" data-forum-search role="search">
+                <input
+                    class="forum-input forum-search__input"
+                    type="search"
+                    name="q"
+                    placeholder="Search titles and posts"
+                    aria-label="Search discussions"
+                    autocomplete="off"
+                />
+            </form>
+
+            <a class="forum-button forum-button--ghost" data-forum-saved href={`${base}saved/`}>Saved</a>
             <a class="forum-button" data-forum-new href={`${base}new/`}>Start a discussion</a>
         </div>
 

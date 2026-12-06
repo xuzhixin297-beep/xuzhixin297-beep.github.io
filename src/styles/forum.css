@@ -857,3 +857,16 @@
     text-transform: uppercase;
     opacity: 0.75;
 }
+
+/* Search on the board toolbar */
+.forum-search {
+    flex: 1 1 220px;
+    min-width: 180px;
+    margin: 0;
+}
+
+.forum-search__input {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+}

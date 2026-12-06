@@ -7,21 +7,24 @@ interface Props {
     subject: "physics" | "mathematics" | "philosophy";
     label: string;
     base: string;
+    mode?: "create" | "edit";
 }
 
-const { subject, label, base } = Astro.props;
+const { subject, label, base, mode = "create" } = Astro.props;
+const editing = mode === "edit";
+const heading = editing ? `Edit discussion &mdash; ${label} Forum` : `New discussion &mdash; ${label} Forum`;
 ---
 
 <SiteLayout
-    title={`New discussion &mdash; ${label} Forum &mdash; Antemundane sprēc`}
-    description={`Start a new discussion in the ${label} forum.`}
+    title={`${heading} &mdash; Antemundane sprǣc`}
+    description={editing ? `Edit your discussion in the ${label} forum.` : `Start a new discussion in the ${label} forum.`}
 >
-    <div class="forum-shell" data-forum-compose data-subject={subject} data-base={base}>
+    <div class="forum-shell" data-forum-compose data-subject={subject} data-base={base} data-mode={mode}>
         <p class="forum-back">
             <a href={base}>&larr; Back to the {label} Forum</a>
         </p>
 
-        <ForumComposer subject={subject} label={label} />
+        <ForumComposer subject={subject} label={label} mode={mode} />
     </div>
 </SiteLayout>
 

@@ -114,7 +114,8 @@ if (root && article && commentsEl) {
 
                 ${
                     isAuthor
-                        ? `<button type="button" class="forum-action forum-action--danger" data-action="delete">${t("Delete")}</button>`
+                        ? `<a class="forum-action" data-action="edit" href="${base}edit/?id=${encodeURIComponent(post.id)}">${t("Edit")}</a>
+                           <button type="button" class="forum-action forum-action--danger" data-action="delete">${t("Delete")}</button>`
                         : `<button type="button" class="forum-action forum-action--danger" data-action="report">${t("Report")}</button>`
                 }
             </div>

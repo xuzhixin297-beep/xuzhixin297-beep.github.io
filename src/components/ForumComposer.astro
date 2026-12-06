@@ -4,9 +4,11 @@ import DrawingTool from "./DrawingTool.jsx";
 interface Props {
     subject: "physics" | "mathematics" | "philosophy";
     label: string;
+    mode?: "create" | "edit";
 }
 
-const { subject, label } = Astro.props;
+const { subject, label, mode = "create" } = Astro.props;
+const editing = mode === "edit";
 
 const tools = [
     { cmd: "h1", label: "H1", title: "Heading 1" },
@@ -61,9 +63,9 @@ const highlights = [
 ];
 ---
 
-<form class="forum-composer" data-composer data-subject={subject} novalidate>
+<form class="forum-composer" data-composer data-subject={subject} data-mode={mode} novalidate>
     <div class="forum-composer__head">
-        <h2>Start a discussion in {label}</h2>
+        <h2>{editing ? "Edit your discussion in" : "Start a discussion in"} {label}</h2>
         <span class="forum-hint" data-composer-status></span>
     </div>
 
@@ -171,6 +173,6 @@ const highlights = [
 
     <div class="editor-actions">
         <a class="forum-button forum-button--ghost" data-composer-cancel href={`/${subject}/forum/`}>Cancel</a>
-        <button type="submit" class="forum-button" data-submit>Publish discussion</button>
+        <button type="submit" class="forum-button" data-submit>{editing ? "Save changes" : "Publish discussion"}</button>
     </div>
 </form>

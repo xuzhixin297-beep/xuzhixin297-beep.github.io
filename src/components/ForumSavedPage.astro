@@ -1,0 +1,44 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import "../styles/forum.css";
+
+interface Props {
+    subject: "physics" | "mathematics" | "philosophy";
+    label: string;
+    base: string;
+}
+
+const { subject, label, base } = Astro.props;
+---
+
+<SiteLayout
+    title={`Saved discussions &mdash; ${label} Forum &mdash; Antemundane sprǣc`}
+    description={`The discussions you saved in the ${label} forum.`}
+>
+    <div class="forum-shell" data-forum-saved-page data-subject={subject} data-base={base}>
+        <p class="forum-back">
+            <a href={base}>&larr; Back to the {label} Forum</a>
+        </p>
+
+        <section class="forum-hero">
+            <p class="eyebrow">SAVED</p>
+            <h1>Your saved discussions</h1>
+            <p>Everything you kept with the heart button in the {label} forum.</p>
+        </section>
+
+        <div class="forum-signin-banner" data-saved-gate hidden>
+            <p>Sign in to see the discussions you saved.</p>
+            <a class="forum-button forum-button--small" data-saved-signin href="/login/">Sign in</a>
+        </div>
+
+        <div data-saved-message aria-live="polite"></div>
+
+        <div class="forum-list" data-saved-list>
+            <p class="forum-loading">Loading discussions&hellip;</p>
+        </div>
+    </div>
+</SiteLayout>
+
+<script>
+    import "../scripts/forum-saved.js";
+</script>
