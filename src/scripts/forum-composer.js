@@ -1,6 +1,6 @@
 import { createPost, getCurrentUser, renderMarkdown, sanitizeSvg, forumBase, ForumError } from "../lib/forum.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
-import { t, localizeTree, wordLabel } from "../lib/forum-i18n.js";
+import { t, localizeTree, wordLabel, href } from "../lib/forum-i18n.js";
 
 const page = document.querySelector("[data-forum-compose]");
 const form = document.querySelector("[data-composer]");
@@ -263,7 +263,7 @@ const bodyInput = form.querySelector("[data-body]");
         const signedIn = Boolean(state.user);
 
         if (gate) gate.hidden = signedIn;
-        if (gateLink) gateLink.href = `/login/?next=${encodeURIComponent(location.pathname)}`;
+        if (gateLink) gateLink.href = href(`/login/?next=${encodeURIComponent(location.pathname)}`);
         if (submitBtn) submitBtn.disabled = !signedIn;
         if (cancelLink) cancelLink.href = base;
     }

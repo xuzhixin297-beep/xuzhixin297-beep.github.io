@@ -96,6 +96,17 @@ export function isChinesePage() {
     );
 }
 
+/**
+ * Prefixes a site path with /zh-cn when the reader is on the Chinese build.
+ * JavaScript-authored links bypass the post-build HTML translator, so they
+ * have to be localised here.
+ */
+export function href(path) {
+    if (!path || !path.startsWith("/")) return path;
+
+    return isChinesePage() ? `/zh-cn${path}` : path;
+}
+
 export function t(text) {
     if (!isChinesePage()) return text;
     return ZH[text] ?? text;

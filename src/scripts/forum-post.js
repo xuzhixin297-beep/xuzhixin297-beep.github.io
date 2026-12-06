@@ -21,7 +21,7 @@ import {
     ForumError,
 } from "../lib/forum.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
-import { t, reasonLabel } from "../lib/forum-i18n.js";
+import { t, reasonLabel, href } from "../lib/forum-i18n.js";
 
 const root = document.querySelector("[data-forum-post]");
 const article = root?.querySelector("[data-post-article]");
@@ -56,7 +56,7 @@ if (root && article && commentsEl) {
 
     function signInLink() {
         const next = encodeURIComponent(location.pathname + location.search);
-        return `/login/?next=${next}`;
+        return href(`/login/?next=${next}`);
     }
 
     function avatarMarkup(person, small = false) {

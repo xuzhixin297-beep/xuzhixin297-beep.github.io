@@ -10,7 +10,7 @@ import {
     forumBase,
     ForumError,
 } from "../lib/forum.js";
-import { t, moreLabel, emptyBoard } from "../lib/forum-i18n.js";
+import { t, moreLabel, emptyBoard, href } from "../lib/forum-i18n.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 
 const board = document.querySelector("[data-forum-board]");
@@ -187,9 +187,9 @@ if (board && listEl) {
         if (guestBanner) guestBanner.hidden = Boolean(state.user);
 
         const next = encodeURIComponent(`${base}new/`);
-        if (signinLink) signinLink.href = `/login/?next=${next}`;
+        if (signinLink) signinLink.href = href(`/login/?next=${next}`);
         if (newLink) {
-            newLink.href = state.user ? `${base}new/` : `/login/?next=${next}`;
+            newLink.href = state.user ? `${base}new/` : href(`/login/?next=${next}`);
             newLink.textContent = state.user ? t("Start a discussion") : t("Sign in to post");
         }
     }
