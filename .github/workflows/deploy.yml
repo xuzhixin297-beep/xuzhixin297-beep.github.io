@@ -109,6 +109,7 @@ jobs:
             echo "Translation cache unchanged. Nothing to commit."
           else
             git commit -m "Update translation cache [skip ci]"
+            git pull --rebase origin main
             git push origin HEAD:main
           fi
 
@@ -117,13 +118,18 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add public/forum-translations.json scripts/forum_translation_cache.json
+          if [ -f public/forum-translations.json ]; then
+            git add public/forum-translations.json
+          fi
+          git add scripts/forum_translation_cache.json
 
-          if git diff --cached --quiet -- public/forum-translations.json scripts/forum_translation_cache.json; then
+          if git diff --cached --quiet; then
             echo "Forum translations unchanged. Nothing to commit."
           else
             # No [skip ci]: the deployed site must serve the new file.
             git commit -m "Update forum translations"
+            # The cache commit above may already have moved main.
+            git pull --rebase origin main
             git push origin HEAD:main
           fi
 
