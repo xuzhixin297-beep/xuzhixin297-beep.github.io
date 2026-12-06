@@ -8,6 +8,7 @@ import {
     formatDate,
     initials,
     forumBase,
+    hasViewCounter,
     ForumError,
 } from "../lib/forum.js";
 import { t, moreLabel, emptyBoard, href, localizeTree } from "../lib/forum-i18n.js";
