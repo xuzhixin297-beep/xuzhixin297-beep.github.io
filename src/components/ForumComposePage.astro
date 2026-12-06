@@ -1,0 +1,30 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import ForumComposer from "../components/ForumComposer.astro";
+import "../styles/forum.css";
+
+interface Props {
+    subject: "physics" | "mathematics" | "philosophy";
+    label: string;
+    base: string;
+}
+
+const { subject, label, base } = Astro.props;
+---
+
+<SiteLayout
+    title={`New discussion &mdash; ${label} Forum &mdash; Antemundane sprēc`}
+    description={`Start a new discussion in the ${label} forum.`}
+>
+    <div class="forum-shell" data-forum-compose data-subject={subject} data-base={base}>
+        <p class="forum-back">
+            <a href={base}>&larr; Back to the {label} Forum</a>
+        </p>
+
+        <ForumComposer subject={subject} label={label} />
+    </div>
+</SiteLayout>
+
+<script>
+    import "../scripts/forum-composer.js";
+</script>

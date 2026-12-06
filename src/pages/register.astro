@@ -116,8 +116,13 @@ import SiteLayout from "../layouts/SiteLayout.astro";
                 "Account created! Check your email to confirm your address.";
             successEl.hidden = false;
         } else {
-            // 邮箱验证未开启：注册即登录，直接回首页
-            window.location.href = "/";
+            // 邮箱验证未开启：注册即登录，回到发起注册前的页面
+            const requested = new URLSearchParams(location.search).get("next");
+            const target =
+                requested && requested.startsWith("/") && !requested.startsWith("//")
+                    ? requested
+                    : "/";
+            window.location.href = target;
         }
     });
 </script>

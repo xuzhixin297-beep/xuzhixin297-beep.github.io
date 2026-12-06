@@ -1,0 +1,33 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import "../styles/forum.css";
+
+interface Props {
+    subject: "physics" | "mathematics" | "philosophy";
+    label: string;
+    base: string;
+}
+
+const { subject, label, base } = Astro.props;
+---
+
+<SiteLayout
+    title={`Discussion &mdash; ${label} Forum &mdash; Antemundane sprēc`}
+    description={`A discussion in the ${label} forum.`}
+>
+    <div class="forum-shell" data-forum-post data-subject={subject} data-base={base}>
+        <p class="forum-back">
+            <a href={base}>&larr; Back to the {label} Forum</a>
+        </p>
+
+        <article class="forum-post" data-post-article>
+            <p class="forum-loading">Loading discussion&hellip;</p>
+        </article>
+
+        <section class="forum-comments" data-post-comments></section>
+    </div>
+</SiteLayout>
+
+<script>
+    import "../scripts/forum-post.js";
+</script>

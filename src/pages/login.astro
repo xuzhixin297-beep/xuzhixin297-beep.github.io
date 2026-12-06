@@ -73,6 +73,11 @@ import SiteLayout from "../layouts/SiteLayout.astro";
             return;
         }
 
-        window.location.href = "/";
+        const requested = new URLSearchParams(location.search).get("next");
+        const target =
+            requested && requested.startsWith("/") && !requested.startsWith("//")
+                ? requested
+                : "/";
+        window.location.href = target;
     });
 </script>

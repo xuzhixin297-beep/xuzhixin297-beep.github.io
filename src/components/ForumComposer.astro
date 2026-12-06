@@ -1,0 +1,177 @@
+---
+import DrawingTool from "./DrawingTool.jsx";
+
+interface Props {
+    subject: "physics" | "mathematics" | "philosophy";
+    label: string;
+}
+
+const { subject, label } = Astro.props;
+
+const tools = [
+    { cmd: "h1", label: "H1", title: "Heading 1" },
+    { cmd: "h2", label: "H2", title: "Heading 2" },
+    { cmd: "h3", label: "H3", title: "Heading 3" },
+    { cmd: "bold", label: "B", title: "Bold" },
+    { cmd: "italic", label: "I", title: "Italic" },
+    { cmd: "underline", label: "U", title: "Underline" },
+    { cmd: "strike", label: "S", title: "Strikethrough" },
+    { cmd: "sup", label: "x²", title: "Superscript" },
+    { cmd: "sub", label: "x₂", title: "Subscript" },
+    { cmd: "separator" },
+    { cmd: "quote", label: "❝", title: "Quote" },
+    { cmd: "ul", label: "• List", title: "Bullet list" },
+    { cmd: "ol", label: "1. List", title: "Numbered list" },
+    { cmd: "code", label: "< >", title: "Inline code" },
+    { cmd: "codeblock", label: "{ }", title: "Code block" },
+    { cmd: "link", label: "Link", title: "Insert link" },
+    { cmd: "table", label: "Table", title: "Insert table" },
+    { cmd: "hr", label: "―", title: "Horizontal rule" },
+    { cmd: "clear", label: "Clear", title: "Clear formatting" },
+    { cmd: "separator" },
+    { cmd: "formula", label: "∑ inline", title: "Insert inline formula" },
+    { cmd: "formula-block", label: "∑ block", title: "Insert display formula" },
+];
+
+const fonts = [
+    ["'Times New Roman', Times, serif", "Times New Roman"],
+    ["Georgia, 'Times New Roman', serif", "Georgia"],
+    ["Garamond, Georgia, serif", "Garamond"],
+    ["Arial, Helvetica, sans-serif", "Arial"],
+    ["Verdana, Geneva, sans-serif", "Verdana"],
+    ["'Courier New', Courier, monospace", "Courier New"],
+];
+
+const sizes = ["14px", "16px", "18px", "20px", "24px", "28px", "32px"];
+
+const colours = [
+    ["#b3242b", "Crimson"],
+    ["#1f3a5f", "Navy"],
+    ["#2f5d3a", "Forest"],
+    ["#4a5568", "Slate"],
+    ["#a67c00", "Ochre"],
+    ["#111111", "Black"],
+];
+
+const highlights = [
+    ["#fff3a3", "Butter"],
+    ["#d7ecff", "Sky"],
+    ["#dcf5df", "Mint"],
+    ["#ffe0e6", "Rose"],
+];
+---
+
+<form class="forum-composer" data-composer data-subject={subject} novalidate>
+    <div class="forum-composer__head">
+        <h2>Start a discussion in {label}</h2>
+        <span class="forum-hint" data-composer-status></span>
+    </div>
+
+    <div class="forum-signin-banner" data-composer-gate hidden>
+        <p>You need an account to publish. Reading stays open to everyone.</p>
+        <a class="forum-button forum-button--small" data-composer-signin href="/login/">Sign in</a>
+    </div>
+
+    <div data-composer-message aria-live="polite"></div>
+
+    <label class="forum-field">
+        <span>Title</span>
+        <input
+            class="forum-input"
+            type="text"
+            data-title
+            maxlength="200"
+            placeholder="What do you want to discuss?"
+            autocomplete="off"
+        />
+    </label>
+
+    <div class="forum-field">
+        <span>Your post</span>
+
+        <div class="editor" data-editor>
+            <div class="editor-toolbar" role="toolbar" aria-label="Formatting">
+                {tools.map((tool) =>
+                    tool.cmd === "separator" ? (
+                        <span class="editor-separator" aria-hidden="true"></span>
+                    ) : (
+                        <button
+                            type="button"
+                            class:list={["editor-tool", tool.cmd.startsWith("formula") && "editor-tool--accent"]}
+                            data-cmd={tool.cmd}
+                            title={tool.title}
+                        >
+                            {tool.label}
+                        </button>
+                    )
+                )}
+
+                <span class="editor-separator" aria-hidden="true"></span>
+
+                <select class="editor-select" data-style="font" title="Font family">
+                    <option value="">Font</option>
+                    {fonts.map(([value, text]) => <option value={value}>{text}</option>)}
+                </select>
+
+                <select class="editor-select" data-style="size" title="Font size">
+                    <option value="">Size</option>
+                    {sizes.map((size) => <option value={size}>{size.replace("px", " px")}</option>)}
+                </select>
+
+                <select class="editor-select" data-style="color" title="Text colour">
+                    <option value="">Colour</option>
+                    {colours.map(([value, text]) => <option value={value}>{text}</option>)}
+                </select>
+
+                <select class="editor-select" data-style="highlight" title="Highlight">
+                    <option value="">Highlight</option>
+                    {highlights.map(([value, text]) => <option value={value}>{text}</option>)}
+                </select>
+
+                <select class="editor-select" data-style="align" title="Alignment">
+                    <option value="">Align</option>
+                    <option value="left">Left</option>
+                    <option value="center">Centre</option>
+                    <option value="right">Right</option>
+                    <option value="justify">Justify</option>
+                </select>
+            </div>
+
+            <textarea
+                class="editor-textarea"
+                data-body
+                spellcheck="true"
+                placeholder={"Write in Markdown. Inline maths: $E = mc^2$ — display maths: $$\\int_0^1 x^2\\,dx = \\tfrac13$$"}
+            ></textarea>
+
+            <div class="editor-footer">
+                <span data-counter>0 words</span>
+                <button type="button" class="forum-button forum-button--ghost forum-button--small" data-preview-toggle>
+                    Preview
+                </button>
+            </div>
+
+            <div class="editor-preview" data-preview hidden></div>
+        </div>
+    </div>
+
+    <div class="drawing-preview">
+        <div class="forum-composer__head">
+            <h3>Drawing</h3>
+            <span class="forum-hint">Sketch a diagram, then insert it into your post.</span>
+        </div>
+
+        <DrawingTool client:only="react" />
+
+        <div class="drawing-preview__canvas" data-drawing-preview></div>
+
+        <button type="button" class="forum-button forum-button--ghost forum-button--small" data-drawing-clear hidden>
+            Remove drawing
+        </button>
+    </div>
+
+    <div class="editor-actions">
+        <a class="forum-button forum-button--ghost" data-composer-cancel href={`/${subject}/forum/`}>Cancel</a>
+        <button type="submit" class="forum-button" data-submit>Publish discussion</button>
+    </div>
+</form>

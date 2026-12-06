@@ -1,0 +1,59 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import "../styles/forum.css";
+
+interface Props {
+    subject: "physics" | "mathematics" | "philosophy";
+    label: string;
+    eyebrow: string;
+    introduction: string;
+    description: string;
+}
+
+const { subject, label, eyebrow, introduction, description } = Astro.props;
+const base = `/${subject}/forum/`;
+---
+
+<SiteLayout title={`${label} Forum &mdash; Antemundane sprēc`} description={description}>
+    <div class="forum-shell" data-forum-board data-subject={subject} data-base={base}>
+        <section class="forum-hero">
+            <p class="eyebrow">{eyebrow}</p>
+            <h1>{label} Forum</h1>
+            <p>{introduction}</p>
+        </section>
+
+        <div class="forum-signin-banner" data-forum-guest hidden>
+            <p>Reading is open to everyone. Sign in to start a discussion, comment, or react.</p>
+            <a class="forum-button forum-button--small" data-forum-signin href={`/login/?next=${encodeURIComponent(`${base}new/`)}`}>
+                Sign in to post
+            </a>
+        </div>
+
+        <div class="forum-toolbar">
+            <h2>Discussions</h2>
+
+            <div class="forum-sort" role="group" aria-label="Sort discussions">
+                <button type="button" data-sort="new" aria-pressed="true">Newest</button>
+                <button type="button" data-sort="liked" aria-pressed="false">Most liked</button>
+            </div>
+
+            <a class="forum-button" data-forum-new href={`${base}new/`}>Start a discussion</a>
+        </div>
+
+        <div data-forum-message aria-live="polite"></div>
+
+        <div class="forum-list" data-forum-list>
+            <p class="forum-loading">Loading discussions&hellip;</p>
+        </div>
+
+        <div class="forum-more-row">
+            <button type="button" class="forum-button forum-button--ghost" data-forum-more hidden>
+                Load more
+            </button>
+        </div>
+    </div>
+</SiteLayout>
+
+<script>
+    import "../scripts/forum-board.js";
+</script>
