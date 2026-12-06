@@ -539,6 +539,12 @@
 
 /* Markdown editor */
 .editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+        "toolbar toolbar"
+        "input preview"
+        "footer footer";
     border: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
     border-radius: 14px;
     overflow: hidden;
@@ -546,6 +552,7 @@
 }
 
 .editor-toolbar {
+    grid-area: toolbar;
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
@@ -594,10 +601,12 @@
 }
 
 .editor-textarea {
+    grid-area: input;
     width: 100%;
-    min-height: 320px;
+    min-height: 380px;
     padding: 18px;
     border: 0;
+    border-right: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
     background: transparent;
     color: var(--text-color);
     font-family: "Source Serif 4", Georgia, serif;
@@ -607,6 +616,7 @@
 }
 
 .editor-footer {
+    grid-area: footer;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -619,10 +629,13 @@
 }
 
 .editor-preview {
+    grid-area: preview;
     padding: 20px;
-    border-top: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
     min-height: 120px;
+    max-height: 520px;
+    overflow: auto;
     line-height: 1.8;
+    background: color-mix(in srgb, var(--card-background) 55%, transparent);
 }
 
 .editor-preview:empty::before {
@@ -780,6 +793,28 @@
     display: flex;
     gap: 10px;
     justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+    .editor {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "toolbar"
+            "input"
+            "preview"
+            "footer";
+    }
+
+    .editor-textarea {
+        border-right: 0;
+        border-bottom: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
+        min-height: 260px;
+    }
+
+    .editor-preview {
+        max-height: none;
+        border-top: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
+    }
 }
 
 @media (max-width: 720px) {

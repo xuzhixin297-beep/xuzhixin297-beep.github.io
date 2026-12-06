@@ -5,8 +5,10 @@ import {
     plainExcerpt,
     formatDate,
     initials,
+    forumBase,
     ForumError,
 } from "../lib/forum.js";
+import { t, moreLabel, emptyBoard } from "../lib/forum-i18n.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 
 const board = document.querySelector("[data-forum-board]");
@@ -21,7 +23,7 @@ const PAGE_SIZE = 12;
 
 if (board && listEl) {
     const subject = board.dataset.subject;
-    const base = board.dataset.base || `/${subject}/forum/`;
+    const base = forumBase(subject);
     const config = FORUM_SUBJECTS[subject] ?? { label: subject, accent: "#a45d36" };
 
     const state = {
@@ -33,8 +35,8 @@ if (board && listEl) {
     };
 
     const ICONS = {
-        like: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 1 0-7.8 7.8l1.1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>',
-        heart: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v16l-8-5-8 5V5a2 2 0 0 1 2-2Z"/></svg>',
+        like: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 10.5v10h10.2a2.2 2.2 0 0 0 2.1-1.6l1.6-6.1a2.2 2.2 0 0 0-2.1-2.8H13l1.1-3.6A2.2 2.2 0 0 0 12 3.8L7 10.5Z"/><path d="M3.5 10.5h3.5v10H3.5z"/></svg>',
+        heart: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 1 0-7.8 7.8l1.1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>',
         comment: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6.5A8 8 0 1 1 21 12Z"/></svg>',
         drawing: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 21 4-1 11-11a2.1 2.1 0 0 0-3-3L4 17l-1 4Z"/></svg>',
     };
@@ -62,9 +64,9 @@ if (board && listEl) {
         if (error instanceof ForumError) return error.message;
         const text = error?.message || "";
         if (error?.code === "42P01" || /does not exist|schema cache/i.test(text)) {
-            return "The forum database has not been created yet. Run docs/supabase-forum.sql in the Supabase SQL editor, then refresh.";
+            return t("The forum database has not been created yet. Run docs/supabase-forum.sql in the Supabase SQL editor, then refresh.");
         }
-        return text || "Something went wrong. Please try again.";
+        return text || t("Something went wrong. Please try again.");
     }
 
     function avatarMarkup(post, small = false) {
@@ -79,20 +81,20 @@ if (board && listEl) {
         const excerpt = plainExcerpt(post.body, 230);
         const href = `${base}post/?id=${encodeURIComponent(post.id)}`;
         const drawingChip = post.drawing_svg
-            ? `<span class="forum-stat" title="Includes a drawing">${ICONS.drawing} drawing</span>`
+            ? `<span class="forum-stat" title="${t("Includes a drawing")}">${ICONS.drawing} ${t("drawing")}</span>`
             : "";
 
         return `
             <a class="forum-card" href="${href}">
                 <div class="forum-card__vote">
                     ${avatarMarkup(post)}
-                    <span title="Likes">${ICONS.like} ${post.like_count ?? 0}</span>
+                    <span title="${t("Likes")}">${ICONS.like} ${post.like_count ?? 0}</span>
                 </div>
                 <div>
                     <h3 class="forum-card__title">${escapeHtml(post.title)}</h3>
                     ${excerpt ? `<p class="forum-card__excerpt">${escapeHtml(excerpt)}</p>` : ""}
                     <div class="forum-card__meta">
-                        <span class="forum-card__author">${escapeHtml(post.author_name || "Member")}</span>
+                        <span class="forum-card__author">${escapeHtml(post.author_name || t("Member"))}</span>
                         <span>${escapeHtml(formatDate(post.created_at))}</span>
                         <span class="forum-card__stats">
                             ${drawingChip}
@@ -106,10 +108,11 @@ if (board && listEl) {
     }
 
     function emptyMarkup() {
+        const empty = emptyBoard(config.label);
         return `
             <div class="forum-empty">
-                <strong>No discussions yet.</strong>
-                Be the first to open a ${escapeHtml(config.label.toLowerCase())} conversation.
+                <strong>${escapeHtml(empty.title)}</strong>
+                ${escapeHtml(empty.body)}
             </div>
         `;
     }
@@ -120,7 +123,7 @@ if (board && listEl) {
         moreBtn?.setAttribute("disabled", "true");
 
         if (!append) {
-            listEl.innerHTML = '<p class="forum-loading">Loading discussions…</p>';
+            listEl.innerHTML = `<p class="forum-loading">${t("Loading discussions…")}</p>`;
         }
 
         try {
@@ -145,7 +148,7 @@ if (board && listEl) {
             if (moreBtn) {
                 const hasMore = state.offset < state.total;
                 moreBtn.hidden = !hasMore;
-                moreBtn.textContent = `Load more (${state.total - state.offset} remaining)`;
+                moreBtn.textContent = moreLabel(state.total - state.offset);
             }
 
             showMessage("");
@@ -174,25 +177,32 @@ if (board && listEl) {
     }
 
     function updateGuestUi() {
-        if (!guestBanner) return;
+        // Only guests see the sign-in banner; signed-in members get the
+        // normal "Start a discussion" button.
+        if (guestBanner) guestBanner.hidden = Boolean(state.user);
+
         const next = encodeURIComponent(`${base}new/`);
-        guestBanner.hidden = Boolean(state.user);
         if (signinLink) signinLink.href = `/login/?next=${next}`;
         if (newLink) {
             newLink.href = state.user ? `${base}new/` : `/login/?next=${next}`;
-            newLink.textContent = state.user ? "Start a discussion" : "Sign in to post";
+            newLink.textContent = state.user ? t("Start a discussion") : t("Sign in to post");
         }
     }
 
+    let userSeq = 0;
     async function refreshUser() {
-        state.user = await getCurrentUser();
+        const seq = ++userSeq;
+        const user = await getCurrentUser();
+        // A later check may have finished first; never let a stale result
+        // overwrite it (this is what left the guest banner visible after
+        // signing in).
+        if (seq !== userSeq) return;
+        state.user = user;
         updateGuestUi();
     }
 
     moreBtn?.addEventListener("click", () => load({ append: true }));
     bindSort();
-    refreshUser();
-    load();
 
     if (isSupabaseConfigured && supabase) {
         supabase.auth.onAuthStateChange(() => {
@@ -200,4 +210,7 @@ if (board && listEl) {
             setTimeout(() => refreshUser(), 0);
         });
     }
+
+    refreshUser();
+    load();
 }

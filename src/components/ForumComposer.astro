@@ -146,12 +146,10 @@ const highlights = [
 
             <div class="editor-footer">
                 <span data-counter>0 words</span>
-                <button type="button" class="forum-button forum-button--ghost forum-button--small" data-preview-toggle>
-                    Preview
-                </button>
+                <span class="forum-hint">Live preview</span>
             </div>
 
-            <div class="editor-preview" data-preview hidden></div>
+            <div class="editor-preview" data-preview aria-live="polite"></div>
         </div>
     </div>
 

@@ -1,17 +1,17 @@
-import { createPost, getCurrentUser, renderMarkdown, sanitizeSvg, ForumError } from "../lib/forum.js";
+import { createPost, getCurrentUser, renderMarkdown, sanitizeSvg, forumBase, ForumError } from "../lib/forum.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
+import { t } from "../lib/forum-i18n.js";
 
 const page = document.querySelector("[data-forum-compose]");
 const form = document.querySelector("[data-composer]");
 
 if (page && form) {
     const subject = page.dataset.subject;
-    const base = page.dataset.base || `/${subject}/forum/`;
+    const base = forumBase(subject);
 
     const titleInput = form.querySelector("[data-title]");
     const bodyInput = form.querySelector("[data-body]");
     const preview = form.querySelector("[data-preview]");
-    const previewToggle = form.querySelector("[data-preview-toggle]");
     const counter = form.querySelector("[data-counter]");
     const statusEl = form.querySelector("[data-composer-status]");
     const messageEl = form.querySelector("[data-composer-message]");
@@ -206,19 +206,12 @@ if (page && form) {
         }, 180);
     }
 
-    previewToggle?.addEventListener("click", () => {
-        const showing = !preview.hidden;
-        preview.hidden = showing;
-        bodyInput.hidden = !showing;
-        previewToggle.textContent = showing ? "Preview" : "Write";
-
-        if (!showing) refreshPreview();
-    });
-
+    // The preview is always visible next to the textarea, so it simply
+    // re-renders on every keystroke (debounced).
     bodyInput.addEventListener("input", () => {
         updateCounter();
-        if (!preview.hidden) refreshPreview();
-        statusEl.textContent = "Draft not published yet";
+        refreshPreview();
+        statusEl.textContent = t("Draft not published yet");
     });
 
     // ---------------------------------------------------------
@@ -241,7 +234,7 @@ if (page && form) {
         state.drawingSvg = event.detail?.svg || "";
         state.drawingJson = event.detail?.json || "";
         renderDrawing();
-        statusEl.textContent = "Drawing attached";
+        statusEl.textContent = t("Drawing attached");
     });
 
     drawingClear?.addEventListener("click", () => {
@@ -259,8 +252,12 @@ if (page && form) {
     // ---------------------------------------------------------
     // Auth gate + submit
     // ---------------------------------------------------------
+    let userSeq = 0;
     async function refreshUser() {
-        state.user = await getCurrentUser();
+        const seq = ++userSeq;
+        const user = await getCurrentUser();
+        if (seq !== userSeq) return;
+        state.user = user;
         const signedIn = Boolean(state.user);
 
         if (gate) gate.hidden = signedIn;
@@ -274,7 +271,7 @@ if (page && form) {
         if (state.submitting) return;
 
         if (!state.user) {
-            setMessage("Sign in before publishing.");
+            setMessage(t("Sign in before publishing."));
             return;
         }
 
@@ -282,20 +279,20 @@ if (page && form) {
         const body = bodyInput.value;
 
         if (!title) {
-            setMessage("Give your discussion a title.");
+            setMessage(t("Give your discussion a title."));
             titleInput.focus();
             return;
         }
 
         if (!body.trim() && !state.drawingSvg) {
-            setMessage("Write something, or attach a drawing.");
+            setMessage(t("Write something, or attach a drawing."));
             bodyInput.focus();
             return;
         }
 
         state.submitting = true;
         submitBtn.disabled = true;
-        submitBtn.textContent = "Publishing…";
+        submitBtn.textContent = t("Publishing…");
         setMessage("");
 
         try {
@@ -309,16 +306,16 @@ if (page && form) {
             window.location.href = `${base}post/?id=${encodeURIComponent(id)}`;
         } catch (error) {
             console.error(error);
-            setMessage(error instanceof ForumError ? error.message : "Unable to publish this discussion.");
+            setMessage(error instanceof ForumError ? error.message : t("Unable to publish this discussion."));
             state.submitting = false;
             submitBtn.disabled = false;
-            submitBtn.textContent = "Publish discussion";
+            submitBtn.textContent = t("Publish discussion");
         }
     });
 
     updateCounter();
+    refreshPreview();
     renderDrawing();
-    refreshUser();
 
     if (isSupabaseConfigured && supabase) {
         supabase.auth.onAuthStateChange(() => {
@@ -326,4 +323,6 @@ if (page && form) {
             setTimeout(() => refreshUser(), 0);
         });
     }
+
+    refreshUser();
 }

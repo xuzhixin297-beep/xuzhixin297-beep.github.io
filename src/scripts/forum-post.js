@@ -12,10 +12,13 @@ import {
     sanitizeSvg,
     formatDate,
     initials,
+    getCurrentUser,
+    forumBase,
     REPORT_REASONS,
     ForumError,
 } from "../lib/forum.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
+import { t, reasonLabel } from "../lib/forum-i18n.js";
 
 const root = document.querySelector("[data-forum-post]");
 const article = root?.querySelector("[data-post-article]");
@@ -23,7 +26,7 @@ const commentsEl = root?.querySelector("[data-post-comments]");
 
 if (root && article && commentsEl) {
     const subject = root.dataset.subject;
-    const base = root.dataset.base || `/${subject}/forum/`;
+    const base = forumBase(subject);
     const config = FORUM_SUBJECTS[subject] ?? { label: subject };
     const postId = new URLSearchParams(location.search).get("id");
 
@@ -35,6 +38,11 @@ if (root && article && commentsEl) {
         hearted: false,
         replyTo: null,
         busy: false,
+    };
+
+    const ICONS = {
+        like: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 10.5v10h10.2a2.2 2.2 0 0 0 2.1-1.6l1.6-6.1a2.2 2.2 0 0 0-2.1-2.8H13l1.1-3.6A2.2 2.2 0 0 0 12 3.8L7 10.5Z"/><path d="M3.5 10.5h3.5v10H3.5z"/></svg>',
+        heart: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 1 0-7.8 7.8l1.1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>',
     };
 
     function escapeHtml(value) {
@@ -73,14 +81,14 @@ if (root && article && commentsEl) {
 
         article.innerHTML = `
             <header class="forum-post__header">
-                <p class="eyebrow">${escapeHtml(config.label)} forum</p>
+                <p class="eyebrow">${escapeHtml(config.label)} ${t("forum")}</p>
                 <h1>${escapeHtml(post.title)}</h1>
                 <div class="forum-post__byline">
                     ${avatarMarkup({ author_name: post.author_name, author_avatar: post.author_avatar }, true)}
-                    <span>${escapeHtml(post.author_name || "Member")}</span>
+                    <span>${escapeHtml(post.author_name || t("Member"))}</span>
                     <span aria-hidden="true">·</span>
                     <time datetime="${escapeHtml(post.created_at)}">${escapeHtml(formatDate(post.created_at))}</time>
-                    ${post.drawing_svg ? '<span aria-hidden="true">·</span><span>includes a drawing</span>' : ""}
+                    ${post.drawing_svg ? `<span aria-hidden="true">·</span><span>${t("includes a drawing")}</span>` : ""}
                 </div>
             </header>
 
@@ -89,21 +97,21 @@ if (root && article && commentsEl) {
 
             <div class="forum-actions">
                 <button type="button" class="forum-action" data-action="like" aria-pressed="${state.liked}">
-                    ♥ <span data-like-label>${state.liked ? "Liked" : "Like"}</span>
+                    ${ICONS.like} <span data-like-label>${state.liked ? t("Liked") : t("Like")}</span>
                     <span data-like-count>${post.like_count ?? 0}</span>
                 </button>
 
                 <button type="button" class="forum-action" data-action="heart" aria-pressed="${state.hearted}">
-                    ❤ <span data-heart-label>${state.hearted ? "Saved" : "Save"}</span>
+                    ${ICONS.heart} <span data-heart-label>${state.hearted ? t("Saved") : t("Save")}</span>
                     <span data-heart-count>${post.heart_count ?? 0}</span>
                 </button>
 
-                <button type="button" class="forum-action" data-action="share">Copy link</button>
+                <button type="button" class="forum-action" data-action="share">${t("Copy link")}</button>
 
                 ${
                     isAuthor
-                        ? '<button type="button" class="forum-action forum-action--danger" data-action="delete">Delete</button>'
-                        : '<button type="button" class="forum-action forum-action--danger" data-action="report">Report</button>'
+                        ? `<button type="button" class="forum-action forum-action--danger" data-action="delete">${t("Delete")}</button>`
+                        : `<button type="button" class="forum-action forum-action--danger" data-action="report">${t("Report")}</button>`
                 }
             </div>
         `;
@@ -134,7 +142,7 @@ if (root && article && commentsEl) {
             }
             renderPost();
         } catch (error) {
-            notice(error instanceof ForumError ? error.message : "Unable to save your reaction.");
+            notice(error instanceof ForumError ? error.message : t("Unable to save your reaction."));
         } finally {
             state.busy = false;
         }
@@ -143,19 +151,19 @@ if (root && article && commentsEl) {
     async function share() {
         try {
             await navigator.clipboard.writeText(location.href);
-            notice("Link copied to your clipboard.", "notice");
+            notice(t("Link copied to your clipboard."), "notice");
         } catch {
-            window.prompt("Copy this link:", location.href);
+            window.prompt(t("Copy this link:"), location.href);
         }
     }
 
     async function removePost() {
-        if (!window.confirm("Delete this discussion? Comments and reactions will be removed too.")) return;
+        if (!window.confirm(t("Delete this discussion? Comments and reactions will be removed too."))) return;
         try {
             await deletePost(postId);
             location.href = base;
         } catch (error) {
-            notice(error instanceof ForumError ? error.message : "Unable to delete this discussion.");
+            notice(error instanceof ForumError ? error.message : t("Unable to delete this discussion."));
         }
     }
 
@@ -172,24 +180,24 @@ if (root && article && commentsEl) {
         dialog.className = "report-dialog";
         dialog.innerHTML = `
             <form method="dialog">
-                <h2>Report this ${targetType}</h2>
+                <h2>${t(targetType === "post" ? "Report this post" : "Report this comment")}</h2>
                 <div class="forum-field">
-                    <span>Why are you reporting it?</span>
+                    <span>${t("Why are you reporting it?")}</span>
                     ${REPORT_REASONS.map(
                         (reason, index) => `
                         <label>
                             <input type="radio" name="reason" value="${escapeHtml(reason)}" ${index === 0 ? "checked" : ""} />
-                            <span>${escapeHtml(reason)}</span>
+                            <span>${escapeHtml(reasonLabel(reason))}</span>
                         </label>`
                     ).join("")}
                 </div>
                 <label class="forum-field">
-                    <span>Details (optional)</span>
-                    <textarea class="forum-textarea" name="details" maxlength="800" placeholder="Anything the moderators should know?"></textarea>
+                    <span>${t("Details (optional)")}</span>
+                    <textarea class="forum-textarea" name="details" maxlength="800" placeholder="${t("Anything the moderators should know?")}"></textarea>
                 </label>
                 <div class="report-dialog__actions">
-                    <button type="button" class="forum-button forum-button--ghost" data-cancel>Cancel</button>
-                    <button type="submit" class="forum-button" value="submit">Send report</button>
+                    <button type="button" class="forum-button forum-button--ghost" data-cancel>${t("Cancel")}</button>
+                    <button type="submit" class="forum-button" value="submit">${t("Send report")}</button>
                 </div>
             </form>
         `;
@@ -205,11 +213,11 @@ if (root && article && commentsEl) {
             try {
                 await reportTarget({ targetType, targetId, reason: fullReason });
                 dialog.close();
-                notice("Thank you. Your report has been sent to the moderators.", "notice");
+                notice(t("Thank you. Your report has been sent to the moderators."), "notice");
             } catch (error) {
                 dialog.querySelector("form").insertAdjacentHTML(
                     "afterbegin",
-                    `<div class="forum-error">${escapeHtml(error instanceof ForumError ? error.message : "Unable to send this report.")}</div>`
+                    `<div class="forum-error">${escapeHtml(error instanceof ForumError ? error.message : t("Unable to send this report."))}</div>`
                 );
             }
         });
@@ -229,14 +237,14 @@ if (root && article && commentsEl) {
                 ${avatarMarkup(comment, true)}
                 <div>
                     <div class="comment__head">
-                        <span class="comment__name">${escapeHtml(comment.author_name || "Member")}</span>
+                        <span class="comment__name">${escapeHtml(comment.author_name || t("Member"))}</span>
                         <span class="comment__time">${escapeHtml(formatDate(comment.created_at))}</span>
                     </div>
                     <div class="comment__body">${renderMarkdown(comment.body)}</div>
                     <div class="comment__actions">
-                        ${!isReply ? `<button type="button" data-reply="${comment.id}">Reply</button>` : ""}
-                        ${mine ? `<button type="button" data-delete-comment="${comment.id}">Delete</button>` : ""}
-                        <button type="button" data-report-comment="${comment.id}">Report</button>
+                        ${!isReply ? `<button type="button" data-reply="${comment.id}">${t("Reply")}</button>` : ""}
+                        ${mine ? `<button type="button" data-delete-comment="${comment.id}">${t("Delete")}</button>` : ""}
+                        <button type="button" data-report-comment="${comment.id}">${t("Report")}</button>
                     </div>
                     <div data-reply-slot="${comment.id}"></div>
                 </div>
@@ -249,11 +257,11 @@ if (root && article && commentsEl) {
         const replies = state.comments.filter((comment) => comment.parent_id);
 
         commentsEl.innerHTML = `
-            <h2>Comments (${state.comments.length})</h2>
+            <h2>${t("Comments")} (${state.comments.length})</h2>
             <div data-comment-list>
                 ${
                     top.length === 0
-                        ? '<p class="forum-hint">No comments yet. Add the first one.</p>'
+                        ? `<p class="forum-hint">${t("No comments yet. Add the first one.")}</p>`
                         : top
                               .map(
                                   (comment) =>
@@ -270,14 +278,14 @@ if (root && article && commentsEl) {
             ${
                 state.user
                     ? `<form class="comment-composer" data-comment-form>
-                           <textarea class="forum-textarea" name="body" rows="3" maxlength="5000" placeholder="Add to the discussion…"></textarea>
+                           <textarea class="forum-textarea" name="body" rows="3" maxlength="5000" placeholder="${t("Add to the discussion…")}"></textarea>
                            <div class="editor-actions">
-                               <button type="submit" class="forum-button forum-button--small">Post comment</button>
+                               <button type="submit" class="forum-button forum-button--small">${t("Post comment")}</button>
                            </div>
                        </form>`
                     : `<div class="forum-signin-banner">
-                           <p>Sign in to comment, react, or start your own discussion.</p>
-                           <a class="forum-button forum-button--small" href="${signInLink()}">Sign in</a>
+                           <p>${t("Sign in to comment, react, or start your own discussion.")}</p>
+                           <a class="forum-button forum-button--small" href="${signInLink()}">${t("Sign in")}</a>
                        </div>`
             }
         `;
@@ -296,7 +304,7 @@ if (root && article && commentsEl) {
                 state.comments.push(comment);
                 renderComments();
             } catch (error) {
-                notice(error instanceof ForumError ? error.message : "Unable to post this comment.");
+                notice(error instanceof ForumError ? error.message : t("Unable to post your comment."));
                 button.disabled = false;
             }
         });
@@ -316,9 +324,9 @@ if (root && article && commentsEl) {
                 const form = document.createElement("form");
                 form.className = "reply-box";
                 form.innerHTML = `
-                    <textarea class="forum-textarea" rows="2" maxlength="5000" placeholder="Write a reply…"></textarea>
+                    <textarea class="forum-textarea" rows="2" maxlength="5000" placeholder="${t("Write a reply…")}"></textarea>
                     <div class="editor-actions">
-                        <button type="submit" class="forum-button forum-button--small">Reply</button>
+                        <button type="submit" class="forum-button forum-button--small">${t("Reply")}</button>
                     </div>
                 `;
                 form.addEventListener("submit", async (event) => {
@@ -331,7 +339,7 @@ if (root && article && commentsEl) {
                         state.comments.push(comment);
                         renderComments();
                     } catch (error) {
-                        notice(error instanceof ForumError ? error.message : "Unable to post this reply.");
+                        notice(error instanceof ForumError ? error.message : t("Unable to post your comment."));
                     }
                 });
                 slot.append(form);
@@ -341,13 +349,13 @@ if (root && article && commentsEl) {
 
         commentsEl.querySelectorAll("[data-delete-comment]").forEach((button) => {
             button.addEventListener("click", async () => {
-                if (!window.confirm("Delete this comment?")) return;
+                if (!window.confirm(t("Delete this comment?"))) return;
                 try {
                     await deleteComment(button.dataset.deleteComment);
                     state.comments = state.comments.filter((comment) => comment.id !== button.dataset.deleteComment);
                     renderComments();
                 } catch (error) {
-                    notice(error instanceof ForumError ? error.message : "Unable to delete this comment.");
+                    notice(error instanceof ForumError ? error.message : t("Unable to delete this comment."));
                 }
             });
         });
@@ -360,15 +368,18 @@ if (root && article && commentsEl) {
     // ---------------------------------------------------------
     // Boot
     // ---------------------------------------------------------
+    let userSeq = 0;
     async function refreshUser() {
-        if (!isSupabaseConfigured || !supabase) return;
-        const { data } = await supabase.auth.getUser();
-        state.user = data?.user ?? null;
+        const seq = ++userSeq;
+        const user = await getCurrentUser();
+        if (seq !== userSeq) return null;
+        state.user = user;
+        return user;
     }
 
     async function boot() {
         if (!postId) {
-            article.innerHTML = '<div class="forum-empty"><strong>Discussion not found.</strong><p>This link is missing a discussion id.</p></div>';
+            article.innerHTML = `<div class="forum-empty"><strong>${t("Discussion not found.")}</strong><p>${t("This link is missing a discussion id.")}</p></div>`;
             return;
         }
 
@@ -377,7 +388,7 @@ if (root && article && commentsEl) {
             const post = await getPost(postId);
 
             if (!post || post.subject !== subject) {
-                article.innerHTML = '<div class="forum-empty"><strong>Discussion not found.</strong><p>It may have been deleted, or it belongs to another forum.</p></div>';
+                article.innerHTML = `<div class="forum-empty"><strong>${t("Discussion not found.")}</strong><p>${t("It may have been deleted, or it belongs to another forum.")}</p></div>`;
                 return;
             }
 
@@ -398,8 +409,8 @@ if (root && article && commentsEl) {
             renderComments();
         } catch (error) {
             console.error(error);
-            article.innerHTML = `<div class="forum-empty"><strong>Unable to load this discussion.</strong><p>${escapeHtml(
-                error instanceof ForumError ? error.message : "Please refresh and try again."
+            article.innerHTML = `<div class="forum-empty"><strong>${t("Unable to load this discussion.")}</strong><p>${escapeHtml(
+                error instanceof ForumError ? error.message : t("Please refresh and try again.")
             )}</p></div>`;
         }
     }
