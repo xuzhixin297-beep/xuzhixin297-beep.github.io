@@ -8275,5 +8275,21 @@
   "deepseek-v1|en|zh-CN|span|1. List": "1. 列表",
   "deepseek-v1|en|zh-CN|span|Clear": "清除",
   "deepseek-v1|en|zh-CN|span|∑ inline": "∑ 行内",
-  "deepseek-v1|en|zh-CN|span|∑ block": "∑ 块"
+  "deepseek-v1|en|zh-CN|span|∑ block": "∑ 块",
+  "deepseek-v1|en|zh-CN|title|Edit discussion": "编辑讨论",
+  "deepseek-v1|en|zh-CN|button|Save changes": "保存更改",
+  "deepseek-v1|en|zh-CN|h2|Edit your discussion in Mathematics": "编辑你在数学中的讨论",
+  "deepseek-v1|en|zh-CN|title|mdash; Antemundane sprǣc": "&mdash; Antemundane sprǣc",
+  "deepseek-v1|en|zh-CN|placeholder|Search titles and posts": "搜索标题和帖子",
+  "deepseek-v1|en|zh-CN|aria-label|Search discussions": "搜索讨论",
+  "deepseek-v1|en|zh-CN|a|Saved": "已保存",
+  "deepseek-v1|en|zh-CN|title|Saved discussions": "已保存的讨论",
+  "deepseek-v1|en|zh-CN|p|SAVED": "已保存",
+  "deepseek-v1|en|zh-CN|h1|Your saved discussions": "你保存的讨论",
+  "deepseek-v1|en|zh-CN|p|Everything you kept with the heart button in the Mathematics forum.": "你在数学论坛里用爱心按钮收藏的全部内容。",
+  "deepseek-v1|en|zh-CN|h2|Edit your discussion in Philosophy": "在哲学板块编辑你的讨论",
+  "deepseek-v1|en|zh-CN|p|Everything you kept with the heart button in the Philosophy forum.": "你在哲学论坛里用爱心按钮收藏的全部内容。",
+  "deepseek-v1|en|zh-CN|h2|Edit your discussion in Physics": "在物理学中编辑你的讨论",
+  "deepseek-v1|en|zh-CN|p|Everything you kept with the heart button in the Physics forum.": "你在物理论坛里用爱心按钮收藏的全部内容。",
+  "deepseek-v1|en|zh-CN|p|Sign in to see the discussions you saved.": "登录后即可查看你保存的讨论。"
 }
