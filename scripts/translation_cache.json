@@ -8268,5 +8268,12 @@
   "deepseek-v1|en|zh-CN|block:p|ZXQ0QXZ← Back to the Physics Forum ZXQ1QXZ": "ZXQ0QXZ← 返回物理论坛 ZXQ1QXZ",
   "deepseek-v1|en|zh-CN|title|mdash; Physics Forum": "— 物理论坛",
   "deepseek-v1|en|zh-CN|h2|Start a discussion in Physics": "在物理学中发起讨论",
-  "deepseek-v1|en|zh-CN|span|Live preview": "实时预览"
+  "deepseek-v1|en|zh-CN|span|Live preview": "实时预览",
+  "deepseek-v1|en|zh-CN|span|• List": "• 列表",
+  "deepseek-v1|en|zh-CN|span|Link": "链接",
+  "deepseek-v1|en|zh-CN|span|Table": "表格",
+  "deepseek-v1|en|zh-CN|span|1. List": "1. 列表",
+  "deepseek-v1|en|zh-CN|span|Clear": "清除",
+  "deepseek-v1|en|zh-CN|span|∑ inline": "∑ 行内",
+  "deepseek-v1|en|zh-CN|span|∑ block": "∑ 块"
 }
