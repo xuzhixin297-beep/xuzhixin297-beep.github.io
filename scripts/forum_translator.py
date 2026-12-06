@@ -47,6 +47,13 @@ REQUEST_TIMEOUT = 45
 MAX_BODY_CHARS = 6000
 
 
+PUBLIC_CLIENT_PATH = Path("src/lib/supabase.js")
+
+PUBLIC_URL_PATTERN = re.compile(r"https://[a-z0-9]+\.supabase\.co")
+# The publishable key is shipped to every browser already; it is public.
+PUBLIC_KEY_PATTERN = re.compile(r"sb_publishable_[A-Za-z0-9_\-]+")
+
+
 def supabase_config():
     url = (
         os.environ.get("SUPABASE_URL")
@@ -58,7 +65,15 @@ def supabase_config():
         or os.environ.get("PUBLIC_SUPABASE_ANON_KEY")
         or ""
     ).strip()
-    return url, key
+
+    # The Astro client carries public fallbacks, so a repository that does not
+    # define the secrets still builds and still reads the forum. Mirror that.
+    if (not url or not key) and PUBLIC_CLIENT_PATH.exists():
+        source = PUBLIC_CLIENT_PATH.read_text(encoding="utf-8")
+        url = url or (PUBLIC_URL_PATTERN.search(source) or [""])[0]
+        key = key or (PUBLIC_KEY_PATTERN.search(source) or [""])[0]
+
+    return url.rstrip("/"), key
 
 
 def fetch_rows(path):
