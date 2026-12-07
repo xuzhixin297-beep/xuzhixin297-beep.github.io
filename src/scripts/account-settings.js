@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured, getUserProfile, updateUserProfile, uploadAvatarToStorage } from "../lib/supabase.js";
-import { goToLocale, localeFromPathname, normalizeLocale, storeLocale } from "./locale-preference.js";
+import { goToLocale, localeFromPathname, normalizeLocale, persistLocalePreference } from "./locale-preference.js";
 
 const displayNameInput = document.getElementById("display-name");
 const languagePrefSelect = document.getElementById("language-preference");
@@ -164,7 +164,7 @@ saveBtn.addEventListener("click", async () => {
     const savedLanguage = normalizeLocale(result.language_preference || updates.language_preference);
 
     if (savedLanguage) {
-      storeLocale(savedLanguage);
+      await persistLocalePreference(savedLanguage);
 
       if (savedLanguage !== localeFromPathname(window.location.pathname)) {
         goToLocale(savedLanguage);

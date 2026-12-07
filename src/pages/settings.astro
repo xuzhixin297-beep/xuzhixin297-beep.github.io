@@ -114,33 +114,25 @@ import SiteLayout from "../layouts/SiteLayout.astro";
     </main>
 </SiteLayout>
 
-<script is:inline>
+<script>
+  import { goToLocale, localeFromPathname, persistLocalePreference } from "../scripts/locale-preference.js";
+
   const languageSelect = document.getElementById("site-language");
 
   if (languageSelect) {
-    const currentPath = window.location.pathname;
-    const isChinese = currentPath.startsWith("/zh-cn/") ||
-                     currentPath === "/zh-cn";
+    languageSelect.value = localeFromPathname(window.location.pathname);
 
-    languageSelect.value = isChinese ? "zh-cn" : "en";
-
-    languageSelect.addEventListener("change", () => {
-      const path = window.location.pathname;
+    languageSelect.addEventListener("change", async () => {
       const selectedLanguage = languageSelect.value;
 
-      if (selectedLanguage === "zh-cn") {
-        if (path === "/zh-cn" || path.startsWith("/zh-cn/")) {
-          return;
-        }
-
-        window.location.href = "/zh-cn" + path;
-      } else {
-        if (path === "/zh-cn") {
-          window.location.href = "/";
-        } else if (path.startsWith("/zh-cn/")) {
-          window.location.href = path.substring(6);
-        }
-      }
+      // Record the choice before navigating: the account still holds the old
+      // preference until the write lands, and the previous code let that
+      // stale value pull the page straight back to the other language.
+      await Promise.race([
+        persistLocalePreference(selectedLanguage),
+        new Promise((resolve) => window.setTimeout(resolve, 2000)),
+      ]);
+      goToLocale(selectedLanguage);
     });
   }
 </script>

@@ -13,6 +13,7 @@
     "verify:forum-sql": "node tools/verify-forum-sql.mjs",
     "verify:forum-render": "node tools/verify-forum-render.mjs",
     "verify:forum-client": "node tools/verify-forum-client.mjs",
+    "verify:locale": "node tools/verify-locale-preference.mjs",
     "smoke:deployed-board": "node tools/smoke-deployed-board.mjs",
     "build:studio-drawing": "vite build --config knowledge-studio/vite.excalidraw.config.mjs"
   },

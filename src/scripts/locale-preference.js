@@ -18,6 +18,7 @@
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 
 export const LOCALE_STORAGE_KEY = "antemundane:locale";
+export const EXPLICIT_LOCALE_KEY = "antemundane:locale-explicit";
 export const SUPPORTED_LOCALES = ["en", "zh-cn"];
 
 const CHINESE_PREFIX = "/zh-cn";
@@ -64,6 +65,60 @@ export function storeLocale(locale) {
     }
 }
 
+/**
+ * Remembers a language the reader picked by hand.
+ *
+ * The account's `language_preference` normally wins, but an explicit choice
+ * made here must not be undone by the stale value still stored in the
+ * account — that is what used to bounce Settings back to the other build
+ * about once a second.
+ */
+export function readExplicitLocale() {
+    try {
+        const value = window.localStorage.getItem(EXPLICIT_LOCALE_KEY);
+
+        return SUPPORTED_LOCALES.includes(value) ? value : null;
+    } catch (error) {
+        return null;
+    }
+}
+
+export function markExplicitLocale(locale) {
+    if (!SUPPORTED_LOCALES.includes(locale)) return;
+
+    storeLocale(locale);
+
+    try {
+        window.localStorage.setItem(EXPLICIT_LOCALE_KEY, locale);
+    } catch (error) {
+        /* The stored locale still applies for this page load. */
+    }
+}
+
+/**
+ * Records a language switch and mirrors it into the account when signed in,
+ * so a later login (or another device) keeps the same language.
+ */
+export async function persistLocalePreference(locale) {
+    if (!SUPPORTED_LOCALES.includes(locale)) return;
+
+    markExplicitLocale(locale);
+
+    if (!isSupabaseConfigured || !supabase) return;
+
+    try {
+        const { data } = await supabase.auth.getSession();
+
+        if (data?.session?.user) {
+            await supabase.auth.updateUser({
+                data: { language_preference: locale },
+            });
+        }
+    } catch (error) {
+        /* Offline or blocked: the local mark already prevents the bounce. */
+    }
+}
+
 /** Normalises anything a profile may hold into a supported locale. */
 export function normalizeLocale(value) {
     const raw = String(value || "").trim().toLowerCase();
@@ -99,16 +154,26 @@ export function goToLocale(locale) {
     return true;
 }
 
-function applyUserPreference(user) {
+export function applyUserPreference(user) {
     const preferred = normalizeLocale(user?.user_metadata?.language_preference);
+    const chosen = readExplicitLocale();
+
+    // A hand-picked language beats a stale account value. Without this the
+    // Settings switch flipped to English and the reload read the account's
+    // old "zh-cn" again, so the page bounced back every second.
+    if (chosen && preferred && chosen !== preferred) {
+        return goToLocale(chosen);
+    }
 
     if (preferred) {
+        // Follow the account, but leave an explicit pick untouched: it is
+        // either newer (write still in flight) or the account write failed.
         storeLocale(preferred);
 
         return goToLocale(preferred);
     }
 
-    const stored = readStoredLocale();
+    const stored = chosen || readStoredLocale();
 
     if (stored) {
         return goToLocale(stored);
