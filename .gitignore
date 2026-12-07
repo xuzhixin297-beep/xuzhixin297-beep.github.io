@@ -36,3 +36,6 @@ __pycache__/
 
 # Local Knowledge Studio data (private drafts)
 knowledge-studio/
+
+# scratch files
+.tmp-*
