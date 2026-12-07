@@ -1,9 +1,58 @@
 import { registerAccount } from "../lib/signup.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 
+export const AUTH_PROMPT_DISMISSED_KEY = 'antemundane:auth-prompt-dismissed';
+
 let authRevision = 0;
 let opening = false;
 let signedIn = false;
+let pendingRedirect = null;
+
+/** Accepts only same-site paths, so `?next=` cannot send readers off-site. */
+function safeNextPath(value) {
+  if (!value) return null;
+
+  const path = String(value);
+
+  if (!path.startsWith('/') || path.startsWith('//')) return null;
+
+  return path;
+}
+
+function goAfterAuth() {
+  const next = pendingRedirect;
+
+  pendingRedirect = null;
+
+  if (next) {
+    window.location.assign(next);
+    return true;
+  }
+
+  return false;
+}
+
+/** True once the visitor has closed the automatic sign-up prompt. */
+export function hasDismissedAuthPrompt() {
+  try {
+    return window.localStorage.getItem(AUTH_PROMPT_DISMISSED_KEY) === '1';
+  } catch (error) {
+    return false;
+  }
+}
+
+/**
+ * Remembers that the visitor closed the prompt, so later pages do not open it
+ * again on their own. Features that need an account still call
+ * `showAuthModal()` explicitly and are unaffected.
+ */
+export function markAuthPromptDismissed() {
+  try {
+    window.localStorage.setItem(AUTH_PROMPT_DISMISSED_KEY, '1');
+  } catch (error) {
+    /* Private mode: the prompt may reappear, nothing else breaks. */
+  }
+}
 
 function closeAuthModal(overlay = document.getElementById('auth-modal-overlay')) {
   authRevision += 1;
@@ -138,12 +187,14 @@ function createAndShowModal() {
 
   // 关闭按钮
   overlay.querySelector('.auth-modal-close').addEventListener('click', () => {
+    markAuthPromptDismissed();
     closeAuthModal(overlay);
   });
 
   // 点击外部区域关闭
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) {
+      markAuthPromptDismissed();
       closeAuthModal(overlay);
     }
   });
@@ -195,6 +246,7 @@ async function handleSignup(overlay) {
     if (data.session) {
       signedIn = true;
       closeAuthModal(overlay);
+      goAfterAuth();
       return;
     }
     if (data.user) {
@@ -246,6 +298,7 @@ async function handleLogin(overlay) {
     if (data.user) {
       signedIn = true;
       closeAuthModal(overlay);
+      goAfterAuth();
     }
   } catch (err) {
     errorEl.textContent = err.message;
@@ -257,8 +310,43 @@ async function handleLogin(overlay) {
   }
 }
 
-// 在页面加载时检查是否应显示弹窗
+// Gated links ("Sign in to post", "Sign in to react", ...) normally navigate
+// to /login/?next=... Only those open the prompt: a plain "Sign in" in the
+// header keeps the full page, which is where the modal came from.
 if (typeof window !== 'undefined') {
+  document.addEventListener('click', (event) => {
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+
+    if (!link) return;
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (link.target && link.target !== '_self') return;
+
+    let url;
+
+    try {
+      url = new URL(link.href, window.location.origin);
+    } catch (error) {
+      return;
+    }
+
+    if (url.origin !== window.location.origin) return;
+    if (!/^\/(?:zh-cn\/)?login\/?$/.test(url.pathname)) return;
+
+    const next = safeNextPath(url.searchParams.get('next'));
+
+    if (!next) return;
+
+    event.preventDefault();
+    pendingRedirect = next;
+    showAuthModal();
+  });
+}
+
+// 在页面加载时检查是否应显示弹窗。
+// 访客关掉过一次之后，后续页面不再自动弹出；只有点「需要账号」的功能时
+// 才会由那些地方显式调用 showAuthModal() 打开。
+if (typeof window !== 'undefined' && !hasDismissedAuthPrompt()) {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', showAuthModal);
   } else {
