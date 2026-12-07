@@ -8296,5 +8296,11 @@
   "deepseek-v1|en|zh-CN|span|Most viewed": "最多浏览",
   "deepseek-v1|en|zh-CN|span|Most commented": "评论最多",
   "deepseek-v1|en|zh-CN|span|Most liked": "最多点赞",
-  "deepseek-v1|en|zh-CN|span|Recently edited": "最近编辑"
+  "deepseek-v1|en|zh-CN|span|Recently edited": "最近编辑",
+  "deepseek-v1|en|zh-CN|block:h2|ZXQ0QXZ Edit your discussion in ZXQ1QXZ ZXQ2QXZ Mathematics ZXQ3QXZ": "ZXQ0QXZ 在 ZXQ1QXZ ZXQ2QXZ 数学 ZXQ3QXZ 中编辑你的讨论",
+  "deepseek-v1|en|zh-CN|block:h2|ZXQ0QXZ Start a discussion in ZXQ1QXZ ZXQ2QXZ Philosophy ZXQ3QXZ": "ZXQ0QXZ 在 ZXQ1QXZ ZXQ2QXZ 哲学 ZXQ3QXZ 中发起讨论",
+  "deepseek-v1|en|zh-CN|block:h2|ZXQ0QXZ Start a discussion in ZXQ1QXZ ZXQ2QXZ Mathematics ZXQ3QXZ": "ZXQ0QXZ 在 ZXQ1QXZ ZXQ2QXZ 数学 ZXQ3QXZ 中发起讨论",
+  "deepseek-v1|en|zh-CN|block:h2|ZXQ0QXZ Edit your discussion in ZXQ1QXZ ZXQ2QXZ Physics ZXQ3QXZ": "ZXQ0QXZ 在 ZXQ1QXZ ZXQ2QXZ 物理学 ZXQ3QXZ 中编辑你的讨论",
+  "deepseek-v1|en|zh-CN|block:h2|ZXQ0QXZ Start a discussion in ZXQ1QXZ ZXQ2QXZ Physics ZXQ3QXZ": "ZXQ0QXZ 在 ZXQ1QXZ ZXQ2QXZ 物理学 ZXQ3QXZ 中发起讨论",
+  "deepseek-v1|en|zh-CN|block:h2|ZXQ0QXZ Edit your discussion in ZXQ1QXZ ZXQ2QXZ Philosophy ZXQ3QXZ": "ZXQ0QXZ 在 ZXQ1QXZ ZXQ2QXZ 哲学 ZXQ3QXZ 中编辑你的讨论"
 }
