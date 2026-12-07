@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Excalidraw, exportToSvg } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
+import { isChinesePage, t } from "../lib/forum-i18n.js";
 
 const EMPTY_APP_STATE = {
     viewBackgroundColor: "#ffffff",
@@ -148,6 +149,7 @@ export default function DrawingTool() {
                                 apiRef.current = api;
                             }}
                             initialData={buildInitialData()}
+                            langCode={isChinesePage() ? "zh-CN" : "en"}
                             theme="light"
                             UIOptions={{ canvasActions: { loadScene: false } }}
                         />

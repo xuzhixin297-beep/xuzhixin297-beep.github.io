@@ -870,3 +870,56 @@
     padding: 8px 12px;
     font-size: 0.9rem;
 }
+
+/* Saved discussions: each card carries a remove button in its top-right
+   corner so a reader can un-heart a post without opening it. */
+.forum-saved-card {
+    position: relative;
+    display: block;
+}
+
+.forum-saved-card .forum-card {
+    height: 100%;
+    padding-right: 58px;
+}
+
+.forum-saved-card__remove {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
+    border-radius: 999px;
+    background: var(--card-background);
+    color: var(--text-secondary);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.forum-saved-card:hover .forum-saved-card__remove,
+.forum-saved-card__remove:focus-visible {
+    opacity: 1;
+}
+
+.forum-saved-card__remove:hover {
+    color: #b3242b;
+    border-color: #b3242b;
+}
+
+.forum-saved-card__remove:disabled {
+    opacity: 0.4;
+    cursor: progress;
+}
+
+@media (hover: none) {
+    .forum-saved-card__remove {
+        opacity: 1;
+    }
+}

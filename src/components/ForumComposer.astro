@@ -61,35 +61,46 @@ const highlights = [
     ["#dcf5df", "Mint"],
     ["#ffe0e6", "Rose"],
 ];
+
+const bodyPlaceholder =
+    "Write in Markdown. Inline maths: $E = mc^2$ — display maths: $$\\int_0^1 x^2\\,dx = \\tfrac13$$";
 ---
 
 <form class="forum-composer" data-composer data-subject={subject} data-mode={mode} novalidate>
     <div class="forum-composer__head">
-        <h2>{editing ? "Edit your discussion in" : "Start a discussion in"} {label}</h2>
+        <h2>
+            <span data-i18n={editing ? "Edit your discussion in" : "Start a discussion in"}>
+                {editing ? "Edit your discussion in" : "Start a discussion in"}
+            </span>
+            <span data-i18n={label}>{label}</span>
+        </h2>
         <span class="forum-hint" data-composer-status></span>
     </div>
 
     <div class="forum-signin-banner" data-composer-gate hidden>
-        <p>You need an account to publish. Reading stays open to everyone.</p>
-        <a class="forum-button forum-button--small" data-composer-signin href="/login/">Sign in</a>
+        <p data-i18n="You need an account to publish. Reading stays open to everyone.">
+            You need an account to publish. Reading stays open to everyone.
+        </p>
+        <a class="forum-button forum-button--small" data-composer-signin href="/login/" data-i18n="Sign in">Sign in</a>
     </div>
 
     <div data-composer-message aria-live="polite"></div>
 
     <label class="forum-field">
-        <span>Title</span>
+        <span data-i18n="Title">Title</span>
         <input
             class="forum-input"
             type="text"
             data-title
             maxlength="200"
             placeholder="What do you want to discuss?"
+            data-i18n-placeholder="What do you want to discuss?"
             autocomplete="off"
         />
     </label>
 
     <div class="forum-field">
-        <span>Your post</span>
+        <span data-i18n="Your post">Your post</span>
 
         <div class="editor" data-editor>
             <div class="editor-toolbar" role="toolbar" aria-label="Formatting" data-i18n-title="Formatting">
@@ -144,7 +155,8 @@ const highlights = [
                 class="editor-textarea"
                 data-body
                 spellcheck="true"
-                placeholder={"Write in Markdown. Inline maths: $E = mc^2$ — display maths: $$\\int_0^1 x^2\\,dx = \\tfrac13$$"}
+                placeholder={bodyPlaceholder}
+                data-i18n-placeholder={bodyPlaceholder}
             ></textarea>
 
             <div class="editor-footer">
@@ -159,7 +171,9 @@ const highlights = [
     <div class="drawing-preview">
         <div class="forum-composer__head">
             <h3 data-i18n="Drawing">Drawing</h3>
-            <span class="forum-hint" data-i18n="Sketch a diagram, then insert it into your post.">Sketch a diagram, then insert it into your post.</span>
+            <span class="forum-hint" data-i18n="Sketch a diagram, then insert it into your post.">
+                Sketch a diagram, then insert it into your post.
+            </span>
         </div>
 
         <DrawingTool client:only="react" />
@@ -172,7 +186,9 @@ const highlights = [
     </div>
 
     <div class="editor-actions">
-        <a class="forum-button forum-button--ghost" data-composer-cancel href={`/${subject}/forum/`}>Cancel</a>
-        <button type="submit" class="forum-button" data-submit>{editing ? "Save changes" : "Publish discussion"}</button>
+        <a class="forum-button forum-button--ghost" data-composer-cancel href={`/${subject}/forum/`} data-i18n="Cancel">Cancel</a>
+        <button type="submit" class="forum-button" data-submit data-i18n={editing ? "Save changes" : "Publish discussion"}>
+            {editing ? "Save changes" : "Publish discussion"}
+        </button>
     </div>
 </form>
