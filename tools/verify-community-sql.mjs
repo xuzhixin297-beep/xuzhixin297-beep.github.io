@@ -24,11 +24,10 @@ create function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema auth to anon, authenticated;
 
+-- Deliberately sparse: a real project may only keep the columns it used, so
+-- the community SQL has to add the rest itself.
 create table public.profiles (
-  id uuid primary key references auth.users (id) on delete cascade,
-  role text not null default 'member',
-  display_name text,
-  avatar_url text
+  id uuid primary key references auth.users (id) on delete cascade
 );
 alter table public.profiles enable row level security;
 create policy "profiles_select_own" on public.profiles for select using (auth.uid() = id);

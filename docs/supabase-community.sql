@@ -3,7 +3,12 @@
 -- It is written to be re-runnable.
 
 -- 1) Public profile fields ---------------------------------------------------
+-- Older projects only created the columns they needed, so add the rest here
+-- before the view below starts referring to them.
+alter table public.profiles add column if not exists display_name text;
+alter table public.profiles add column if not exists avatar_url text;
 alter table public.profiles add column if not exists bio text;
+alter table public.profiles add column if not exists role text not null default 'member';
 
 -- A projection that exposes only what other signed-in readers need. Going
 -- through a view keeps email, role bookkeeping and timestamps out of reach of
