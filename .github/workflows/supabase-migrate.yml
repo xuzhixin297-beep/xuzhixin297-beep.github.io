@@ -38,13 +38,14 @@ jobs:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           if [ -z "$DB_URL" ]; then
-            echo "::error::Missing repository secret SUPABASE_DB_URL (Supabase 鈫?Project Settings 鈫?Database 鈫?Connection string 鈫?URI)."
+            echo "::error::Missing repository secret SUPABASE_DB_URL. Open the Supabase dashboard, press Connect, pick the Session pooler URI, then add it under GitHub repo Settings -> Secrets and variables -> Actions."
             exit 1
           fi
 
       - name: Apply SQL files in dependency order
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PGSSLMODE: require
         run: |
           set -euo pipefail
           if ! command -v psql >/dev/null; then

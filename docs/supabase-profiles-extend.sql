@@ -4,7 +4,8 @@
 -- Add display_name and avatar_url columns if they don't exist
 alter table public.profiles
 add column if not exists display_name varchar(32),
-add column if not exists avatar_url text;
+add column if not exists avatar_url text,
+add column if not exists language_preference text not null default 'en';
 
 -- Create policy to allow users to SELECT their own profile
 drop policy if exists "profiles_select_own" on public.profiles;

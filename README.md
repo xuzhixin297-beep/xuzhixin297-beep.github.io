@@ -46,10 +46,10 @@ SQL lives in `docs/supabase-*.sql`. Push a change to any of those files and
 `.github/workflows/supabase-migrate.yml` replays them, in dependency order,
 against the Supabase project. The files are re-runnable, so replaying is safe.
 
-One repository secret is required: `SUPABASE_DB_URL` — Supabase → Project
-Settings → Database → Connection string → URI (the `postgres://…` form that
-includes the database password). Run the workflow once by hand from the Actions
-tab (`Apply Supabase SQL` → Run workflow) to confirm it connects.
+One repository secret is required: `SUPABASE_DB_URL`. Take the **Session pooler**
+URI (Supabase → Connect → Session pooler), not the direct connection: direct is
+IPv6-only and GitHub's runners have no IPv6. Step-by-step guide, including the
+failure table: [docs/github-supabase-sync.md](docs/github-supabase-sync.md).
 
 This writes straight to the database. Supabase's SQL Editor keeps its own
 history and cannot be written by an API, so the files in `docs/` remain the
@@ -59,7 +59,7 @@ source of truth rather than the editor.
 `.github/workflows/supabase-migrate.yml` 按依赖顺序自动执行到 Supabase。
 执行前会先用本地内存版 Postgres 预演一遍，语法或约束有问题会直接失败。
 
-需要在仓库设置里加一个 secret：`SUPABASE_DB_URL`，取值来自 Supabase →
-Project Settings → Database → Connection string → URI（含数据库密码的
-`postgres://…` 形式）。加完后在 Actions 页面手动跑一次
-`Apply Supabase SQL` 确认能连上。
+需要在仓库设置里加一个 secret：`SUPABASE_DB_URL`，取 **Session pooler** 的连接串
+（Supabase → Connect → Session pooler），不要用 Direct：直连是 IPv6-only，
+GitHub 的 runner 没有 IPv6。分步指引和报错对照见
+[docs/github-supabase-sync.md](docs/github-supabase-sync.md)。
