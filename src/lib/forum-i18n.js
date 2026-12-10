@@ -175,6 +175,33 @@ const ZH = {
     "Add to the discussion…": "加入讨论…",
     "No comments yet. Add the first one.": "还没有评论，来写第一条吧。",
     "Machine translation": "机器翻译",
+
+    "Back to the site": "返回站点",
+    "About": "简介",
+    "Posts": "帖子",
+    "Comments": "评论",
+    "Journal pieces": "Journal 文章",
+    "This reader keeps their bio private.": "这位读者把简介设置为私密。",
+    "This reader shares their bio with friends only.": "这位读者只向好友展示简介。",
+    "join date": "加入时间",
+    "activity": "动态",
+    "everyone": "所有人",
+    "friends": "好友",
+    "only me": "仅自己",
+    "Edit profile": "编辑资料",
+    "Sign in to add friend": "登录后加好友",
+    "Friends": "好友",
+    "Add friend": "加好友",
+    "Request sent": "请求已发送",
+    "Friend request sent.": "好友请求已发送。",
+    "The request could not be sent.": "请求发送失败，请重试。",
+    "Open a reader from a forum post, a journal piece or your friend list.": "从论坛帖子、Journal 文章或好友列表里打开一位读者。",
+    "No reader uses that link.": "这个链接没有对应的读者。",
+    "Profile visibility has not been enabled on this site yet. Run docs/supabase-profile-visibility.sql.": "本站还没有启用资料可见度。请在 Supabase 的 SQL Editor 里执行 docs/supabase-profile-visibility.sql。",
+    "The profile could not be loaded.": "无法加载该资料。",
+    "Friend": "好友",
+    "Joined": "加入于",
+    "This profile is unavailable": "这个资料不可用",
 };
 
 const REASONS_ZH = {
@@ -202,6 +229,10 @@ export function href(path) {
     if (!path || !path.startsWith("/")) return path;
 
     return isChinesePage() ? `/zh-cn${path}` : path;
+}
+
+export function readerUrl(userId) {
+    return `${href("/people/")}?id=${encodeURIComponent(userId)}`;
 }
 
 export function t(text) {

@@ -6,7 +6,7 @@ import "../../styles/account.css";
 <SiteLayout title="Reader profile">
     <main class="reader-page">
         <nav class="reader-nav" aria-label="Breadcrumb">
-            <a class="reader-back" href="/">← Back to the site</a>
+            <a class="reader-back" id="reader-back" href="/">← Back to the site</a>
         </nav>
 
         <section class="reader-card" id="reader-card" hidden>
@@ -22,7 +22,7 @@ import "../../styles/account.css";
             <dl class="reader-stats" id="reader-stats"></dl>
 
             <section class="reader-section">
-                <h2 class="reader-section-title">About</h2>
+                <h2 class="reader-section-title" id="reader-about-title">About</h2>
                 <p class="reader-bio" id="reader-bio"></p>
             </section>
 
@@ -30,7 +30,7 @@ import "../../styles/account.css";
         </section>
 
         <section class="reader-card reader-missing" id="reader-missing" hidden>
-            <h1 class="reader-name">This profile is unavailable</h1>
+            <h1 class="reader-name" id="reader-missing-title">This profile is unavailable</h1>
             <p class="reader-bio" id="reader-missing-text"></p>
         </section>
 
@@ -41,6 +41,9 @@ import "../../styles/account.css";
 <script>
     import { supabase } from "../../lib/supabase.js";
     import { getProfileCard, sendFriendRequest } from "../../lib/community.js";
+    import { t, isChinesePage, href } from "../../lib/forum-i18n.js";
+
+    const zh = isChinesePage();
 
     const card = document.getElementById("reader-card");
     const avatar = document.getElementById("reader-avatar");
@@ -53,6 +56,10 @@ import "../../styles/account.css";
     const missing = document.getElementById("reader-missing");
     const missingText = document.getElementById("reader-missing-text");
     const statusEl = document.getElementById("reader-status");
+
+    document.getElementById("reader-back").textContent = `← ${t("Back to the site")}`;
+    document.getElementById("reader-about-title").textContent = t("About");
+    document.getElementById("reader-missing-title").textContent = t("This profile is unavailable");
 
     const id = new URLSearchParams(window.location.search).get("id") || "";
 
@@ -69,17 +76,21 @@ import "../../styles/account.css";
         if (!value) return "";
         const date = new Date(value);
         if (Number.isNaN(date.getTime())) return "";
-        return date.toLocaleDateString("en-GB", { year: "numeric", month: "long" });
+        return date.toLocaleDateString(zh ? "zh-CN" : "en-GB", {
+            year: "numeric",
+            month: "long",
+        });
     }
 
     function scopeLabel(scope) {
-        if (scope === "friends") return "friends";
-        if (scope === "only_me") return "only me";
-        return "everyone";
+        if (scope === "friends") return t("friends");
+        if (scope === "only_me") return t("only me");
+        return t("everyone");
     }
 
     function renderAvatar(profile) {
         avatar.replaceChildren();
+        avatar.classList.remove("reader-avatar-initials");
         if (profile.avatar_url) {
             const img = document.createElement("img");
             img.src = profile.avatar_url;
@@ -99,9 +110,9 @@ import "../../styles/account.css";
         }
         stats.hidden = false;
         const entries = [
-            ["Posts", profile.stats.posts ?? 0],
-            ["Comments", profile.stats.comments ?? 0],
-            ["Journal pieces", profile.stats.submissions ?? 0],
+            [t("Posts"), profile.stats.posts ?? 0],
+            [t("Comments"), profile.stats.comments ?? 0],
+            [t("Journal pieces"), profile.stats.submissions ?? 0],
         ];
         for (const [label, value] of entries) {
             const group = document.createElement("div");
@@ -124,21 +135,23 @@ import "../../styles/account.css";
             return;
         }
         bio.textContent = profile.visibility.bio === "only_me"
-            ? "This reader keeps their bio private."
-            : "This reader shares their bio with friends only.";
+            ? t("This reader keeps their bio private.")
+            : t("This reader shares their bio with friends only.");
         bio.classList.add("is-muted");
     }
 
     function renderHiddenNote(profile) {
         const notes = [];
-        if (profile.hidden.joined) notes.push(`join date (${scopeLabel(profile.visibility.joined)})`);
-        if (profile.hidden.activity) notes.push(`activity (${scopeLabel(profile.visibility.activity)})`);
+        if (profile.hidden.joined) notes.push(`${t("join date")} (${scopeLabel(profile.visibility.joined)})`);
+        if (profile.hidden.activity) notes.push(`${t("activity")} (${scopeLabel(profile.visibility.activity)})`);
         if (!notes.length) {
             hiddenNote.hidden = true;
             return;
         }
         hiddenNote.hidden = false;
-        hiddenNote.textContent = `Hidden from you: ${notes.join(", ")}.`;
+        hiddenNote.textContent = zh
+            ? `对你不可见：${notes.join("、")}。`
+            : `Hidden from you: ${notes.join(", ")}.`;
     }
 
     async function renderActions(profile) {
@@ -146,8 +159,8 @@ import "../../styles/account.css";
         if (profile.relationship === "self") {
             const link = document.createElement("a");
             link.className = "account-button";
-            link.href = "/account/profile/";
-            link.textContent = "Edit profile";
+            link.href = href("/account/profile/");
+            link.textContent = t("Edit profile");
             actions.append(link);
             return;
         }
@@ -158,8 +171,8 @@ import "../../styles/account.css";
         if (!viewer) {
             const link = document.createElement("a");
             link.className = "account-button";
-            link.href = `/login/?next=${encodeURIComponent(`/people/?id=${profile.id}`)}`;
-            link.textContent = "Sign in to add friend";
+            link.href = `${href("/login/")}?next=${encodeURIComponent(`${href("/people/")}?id=${profile.id}`)}`;
+            link.textContent = t("Sign in to add friend");
             actions.append(link);
             return;
         }
@@ -167,7 +180,7 @@ import "../../styles/account.css";
         if (profile.relationship === "friend") {
             const chip = document.createElement("span");
             chip.className = "reader-chip";
-            chip.textContent = "Friends";
+            chip.textContent = t("Friends");
             actions.append(chip);
             return;
         }
@@ -175,15 +188,15 @@ import "../../styles/account.css";
         const button = document.createElement("button");
         button.type = "button";
         button.className = "account-button";
-        button.textContent = "Add friend";
+        button.textContent = t("Add friend");
         button.addEventListener("click", async () => {
             button.disabled = true;
             try {
                 await sendFriendRequest(profile.id);
-                button.outerHTML = '<span class="reader-chip">Request sent</span>';
-                say("Friend request sent.", "success");
+                button.outerHTML = `<span class="reader-chip">${t("Request sent")}</span>`;
+                say(t("Friend request sent."), "success");
             } catch (error) {
-                say(error.message || "The request could not be sent.", "error");
+                say(error.message || t("The request could not be sent."), "error");
                 button.disabled = false;
             }
         });
@@ -194,7 +207,7 @@ import "../../styles/account.css";
         if (!id) {
             card.hidden = true;
             missing.hidden = false;
-            missingText.textContent = "Open a reader from a forum post, a journal piece or your friend list.";
+            missingText.textContent = t("Open a reader from a forum post, a journal piece or your friend list.");
             return;
         }
 
@@ -202,7 +215,7 @@ import "../../styles/account.css";
             const profile = await getProfileCard(id);
             if (!profile) {
                 missing.hidden = false;
-                missingText.textContent = "No reader uses that link.";
+                missingText.textContent = t("No reader uses that link.");
                 return;
             }
 
@@ -210,11 +223,10 @@ import "../../styles/account.css";
             document.title = `${profile.display_name} — Antemundane spræc`;
             renderAvatar(profile);
             name.textContent = profile.display_name;
-            meta.textContent = "";
             const pieces = [];
-            if (profile.relationship === "friend") pieces.push("Friend");
+            if (profile.relationship === "friend") pieces.push(t("Friend"));
             const joined = formatJoined(profile.joined_at);
-            if (joined) pieces.push(`Joined ${joined}`);
+            if (joined) pieces.push(`${t("Joined")} ${joined}`);
             meta.textContent = pieces.join(" · ");
             meta.hidden = pieces.length === 0;
             renderStats(profile);
@@ -225,8 +237,8 @@ import "../../styles/account.css";
             console.error(error);
             missing.hidden = false;
             missingText.textContent = /profile_card|function/i.test(error.message || "")
-                ? "Profile visibility has not been enabled on this site yet. Run docs/supabase-profile-visibility.sql."
-                : error.message || "The profile could not be loaded.";
+                ? t("Profile visibility has not been enabled on this site yet. Run docs/supabase-profile-visibility.sql.")
+                : error.message || t("The profile could not be loaded.");
         }
     }
 

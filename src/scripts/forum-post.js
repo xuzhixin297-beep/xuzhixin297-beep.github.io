@@ -22,7 +22,7 @@ import {
     ForumError,
 } from "../lib/forum.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
-import { t, reasonLabel, href } from "../lib/forum-i18n.js";
+import { t, reasonLabel, href, readerUrl } from "../lib/forum-i18n.js";
 
 const root = document.querySelector("[data-forum-post]");
 const article = root?.querySelector("[data-post-article]");
@@ -89,7 +89,7 @@ if (root && article && commentsEl) {
                 <h1>${escapeHtml(post.title)}</h1>
                 <div class="forum-post__byline">
                     ${avatarMarkup({ author_name: post.author_name, author_avatar: post.author_avatar }, true)}
-                    <a class="forum-post__author" href="/people/?id=${encodeURIComponent(post.author_id)}">${escapeHtml(post.author_name || t("Member"))}</a>
+                    <a class="forum-post__author" href="${readerUrl(post.author_id)}">${escapeHtml(post.author_name || t("Member"))}</a>
                     <span aria-hidden="true">·</span>
                     <time datetime="${escapeHtml(post.created_at)}">${escapeHtml(formatDate(post.created_at))}</time>
                     ${post.drawing_svg ? `<span aria-hidden="true">·</span><span>${t("includes a drawing")}</span>` : ""}
@@ -243,7 +243,7 @@ if (root && article && commentsEl) {
                 ${avatarMarkup(comment, true)}
                 <div>
                     <div class="comment__head">
-                        <a class="comment__name" href="/people/?id=${encodeURIComponent(comment.author_id)}">${escapeHtml(comment.author_name || t("Member"))}</a>
+                        <a class="comment__name" href="${readerUrl(comment.author_id)}">${escapeHtml(comment.author_name || t("Member"))}</a>
                         <span class="comment__time">${escapeHtml(formatDate(comment.created_at))}</span>
                     </div>
                     <div class="comment__body">${renderMarkdown(comment.body)}</div>

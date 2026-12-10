@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase.js";
+import { readerUrl } from "../lib/forum-i18n.js";
 import {
     isMissingTable,
     MISSING_TABLES_MESSAGE,
@@ -51,7 +52,7 @@ function personRow(person, actions) {
 
     const identity = document.createElement("a");
     identity.className = "account-person-identity";
-    identity.href = `/people/?id=${encodeURIComponent(person.userId)}`;
+    identity.href = readerUrl(person.userId);
     identity.append(avatarElement(person));
 
     const text = document.createElement("div");

@@ -38,3 +38,28 @@ npm run dev
 Build the website:
 
 npm run build
+
+## Database changes
+## 数据库变更
+
+SQL lives in `docs/supabase-*.sql`. Push a change to any of those files and
+`.github/workflows/supabase-migrate.yml` replays them, in dependency order,
+against the Supabase project. The files are re-runnable, so replaying is safe.
+
+One repository secret is required: `SUPABASE_DB_URL` — Supabase → Project
+Settings → Database → Connection string → URI (the `postgres://…` form that
+includes the database password). Run the workflow once by hand from the Actions
+tab (`Apply Supabase SQL` → Run workflow) to confirm it connects.
+
+This writes straight to the database. Supabase's SQL Editor keeps its own
+history and cannot be written by an API, so the files in `docs/` remain the
+source of truth rather than the editor.
+
+`docs/supabase-*.sql` 里的 SQL 在推送到 main 后，会由
+`.github/workflows/supabase-migrate.yml` 按依赖顺序自动执行到 Supabase。
+执行前会先用本地内存版 Postgres 预演一遍，语法或约束有问题会直接失败。
+
+需要在仓库设置里加一个 secret：`SUPABASE_DB_URL`，取值来自 Supabase →
+Project Settings → Database → Connection string → URI（含数据库密码的
+`postgres://…` 形式）。加完后在 Actions 页面手动跑一次
+`Apply Supabase SQL` 确认能连上。

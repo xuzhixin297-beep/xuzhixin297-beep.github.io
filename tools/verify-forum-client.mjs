@@ -16,8 +16,19 @@ const CASES = [
         },
     },
     {
-        name: "saved page loads without crashing",
-        html: "dist/physics/forum/saved/index.html",
+        name: "chinese board links authors under /zh-cn",
+        html: "dist/physics/forum/index.html",
+        script: "/src/scripts/forum-board.js",
+        url: "https://anteimudane.com/zh-cn/physics/forum/",
+        assert: (document) => {
+            const link = document.querySelector(".forum-card__author");
+            if (!link) return "no author link rendered";
+            const target = link.getAttribute("href") || "";
+            return target.startsWith("/zh-cn/people/?id=") ? null : `author link was ${target}`;
+        },
+    },
+    {
+        name: "saved page loads without crashing",        html: "dist/physics/forum/saved/index.html",
         script: "/src/scripts/forum-saved.js",
         url: "https://anteimudane.com/physics/forum/saved/",
         assert: (document) => (document.querySelector("[data-forum-posts] .forum-loading") ? "still loading" : null),

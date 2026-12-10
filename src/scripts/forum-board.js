@@ -11,7 +11,7 @@ import {
     hasViewCounter,
     ForumError,
 } from "../lib/forum.js";
-import { t, moreLabel, emptyBoard, href, localizeTree } from "../lib/forum-i18n.js";
+import { t, moreLabel, emptyBoard, href, localizeTree, readerUrl } from "../lib/forum-i18n.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 
 const board = document.querySelector("[data-forum-board]");
@@ -105,7 +105,7 @@ if (board && listEl) {
                     </h3>
                     ${excerpt ? `<p class="forum-card__excerpt">${escapeHtml(excerpt)}</p>` : ""}
                     <div class="forum-card__meta">
-                        <a class="forum-card__author" href="/people/?id=${encodeURIComponent(post.author_id)}">${escapeHtml(post.author_name || t("Member"))}</a>
+                        <a class="forum-card__author" href="${readerUrl(post.author_id)}">${escapeHtml(post.author_name || t("Member"))}</a>
                         <span>${escapeHtml(formatDate(post.created_at))}</span>
                         <span class="forum-card__stats">
                             ${drawingChip}

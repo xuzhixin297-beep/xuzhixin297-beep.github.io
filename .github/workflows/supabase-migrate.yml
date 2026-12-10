@@ -1,0 +1,64 @@
+name: Apply Supabase SQL
+
+# Runs whenever a SQL file under docs/ changes on main. The files are written
+# to be re-runnable, so a push that touches two of them simply replays both.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/supabase-*.sql"
+  workflow_dispatch:
+
+concurrency:
+  group: supabase-sql
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Cheap safety net: the same statements are executed against an in-memory
+      # Postgres first, so a typo fails here instead of half-applying remotely.
+      - name: Rehearse SQL on PGlite
+        run: node tools/verify-community-sql.mjs
+
+      - name: Check for database credentials
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::error::Missing repository secret SUPABASE_DB_URL (Supabase → Project Settings → Database → Connection string → URI)."
+            exit 1
+          fi
+
+      - name: Apply SQL files in dependency order
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client
+          fi
+          for file in \
+            docs/supabase-setup.sql \
+            docs/supabase-profiles-extend.sql \
+            docs/supabase-roles.sql \
+            docs/supabase-forum.sql \
+            docs/supabase-forum-views.sql \
+            docs/supabase-community.sql \
+            docs/supabase-profile-visibility.sql
+          do
+            echo "::group::psql $file"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 --no-psqlrc -f "$file"
+            echo "::endgroup::"
+          done
