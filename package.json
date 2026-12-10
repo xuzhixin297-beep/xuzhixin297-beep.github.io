@@ -18,7 +18,8 @@
     "verify:auth-prompt": "node tools/verify-auth-prompt.mjs",
     "smoke:deployed-board": "node tools/smoke-deployed-board.mjs",
     "build:studio-drawing": "vite build --config knowledge-studio/vite.excalidraw.config.mjs",
-    "verify:sql-replay": "node tools/verify-sql-replay.mjs"
+    "verify:sql-replay": "node tools/verify-sql-replay.mjs",
+    "capacity": "node tools/capacity-report.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
