@@ -313,29 +313,58 @@
 
 /* ---------- friends ---------- */
 
-.account-search-row {
+.account-search {
     display: flex;
     gap: 10px;
-    margin-bottom: 12px;
+    margin: 6px 0 14px;
 }
 
-.account-search-row input {
+.account-search input {
     flex: 1;
-    padding: 10px 14px;
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    border-radius: 8px;
-    background: rgba(2, 6, 23, 0.4);
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--line-strong, rgba(148, 163, 184, 0.28));
+    border-radius: 6px;
+    background: rgba(2, 6, 23, 0.42);
     color: inherit;
     font: inherit;
     font-size: 0.9rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.light-theme .account-search-row input {
+.account-search input::placeholder {
+    color: rgba(148, 163, 184, 0.7);
+}
+
+.account-search input:focus {
+    outline: none;
+    border-color: rgba(125, 158, 196, 0.9);
+    box-shadow: 0 0 0 3px rgba(125, 158, 196, 0.16);
+}
+
+.light-theme .account-search input {
     background: #f8fafc;
     border-color: #cbd5e1;
 }
 
-.account-people {
+.account-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    margin-left: 8px;
+    padding: 0 7px;
+    border-radius: 10px;
+    background: rgba(148, 163, 184, 0.16);
+    color: #9fb0c2;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    vertical-align: 2px;
+}
+
+.account-list {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -343,62 +372,120 @@
     flex-direction: column;
 }
 
+/* Steam-style roster row: avatar | name + second line | actions */
 .account-person {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    gap: 14px;
+    padding: 10px 12px;
+    margin: 0 -12px;
+    border-top: 1px solid rgba(148, 163, 184, 0.12);
+    border-radius: 6px;
+    transition: background 0.12s ease;
 }
 
 .account-person:first-child {
     border-top: 0;
 }
 
-.account-person-avatar {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    object-fit: cover;
-    flex: none;
-    background: rgba(148, 163, 184, 0.2);
-    display: inline-flex;
+.account-person:hover {
+    background: rgba(148, 163, 184, 0.08);
+}
+
+.account-person-identity {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    font-size: 0.9rem;
-    color: #e2e8f0;
-    overflow: hidden;
-}
-
-.account-person-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.account-person-body {
+    gap: 14px;
     flex: 1;
     min-width: 0;
 }
 
+.account-person-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.account-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
+    object-fit: cover;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex: none;
+    background: #2b333e;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    font-size: 1rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    text-transform: uppercase;
+}
+
+.account-avatar-initials {
+    letter-spacing: 0.02em;
+}
+
 .account-person-name {
     margin: 0;
-    font-size: 0.92rem;
+    min-width: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary, #e6edf3);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.account-person-note {
+.account-person-bio {
     margin: 2px 0 0;
-    font-size: 0.78rem;
-    color: var(--text-tertiary, #64748b);
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--text-tertiary, #8b98a5);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 .account-person-actions {
     display: flex;
-    gap: 12px;
+    align-items: center;
+    gap: 6px;
     flex: none;
+    margin-left: auto;
+}
+
+.account-person-actions .account-button {
+    padding: 6px 14px;
+    font-size: 0.78rem;
+    border-radius: 4px;
+}
+
+.account-person-actions .account-link-button {
+    padding: 6px 8px;
+    font-size: 0.78rem;
+    color: #9fb0c2;
+}
+
+.account-person-actions .account-link-button:hover {
+    color: #e6edf3;
+}
+
+.account-person-actions button:disabled {
+    opacity: 0.45;
+}
+
+@media (max-width: 620px) {
+    .account-person {
+        gap: 12px;
+    }
+
+    .account-avatar {
+        width: 40px;
+        height: 40px;
+    }
 }
 
 /* ---------- review list ---------- */

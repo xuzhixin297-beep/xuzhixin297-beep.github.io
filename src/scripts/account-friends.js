@@ -54,16 +54,19 @@ function personRow(person, actions) {
     identity.append(avatarElement(person));
 
     const text = document.createElement("div");
+    text.className = "account-person-text";
     const name = document.createElement("p");
     name.className = "account-person-name";
     name.textContent = person.display_name || "Member";
     text.append(name);
-    if (person.bio) {
-        const bio = document.createElement("p");
-        bio.className = "account-person-bio";
-        bio.textContent = person.bio.length > 120 ? `${person.bio.slice(0, 120)}…` : person.bio;
-        text.append(bio);
-    }
+    const bio = document.createElement("p");
+    bio.className = "account-person-bio";
+    bio.textContent = person.bio
+        ? person.bio.length > 120
+            ? `${person.bio.slice(0, 120)}…`
+            : person.bio
+        : "Member";
+    text.append(bio);
     identity.append(text);
 
     const controls = document.createElement("div");
@@ -91,8 +94,26 @@ function personRow(person, actions) {
     return item;
 }
 
+function setCount(card, count) {
+    if (!card) return;
+    const heading = card.querySelector('h2');
+    if (!heading) return;
+    let badge = heading.querySelector('.account-count');
+    if (count <= 0) {
+        badge?.remove();
+        return;
+    }
+    if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'account-count';
+        heading.append(badge);
+    }
+    badge.textContent = String(count);
+}
+
 function renderIncoming(rows) {
     if (!incomingCard) return;
+    setCount(incomingCard, rows.length);
     incomingCard.hidden = rows.length === 0;
     incomingList.replaceChildren();
     for (const row of rows) {
@@ -122,6 +143,7 @@ function renderIncoming(rows) {
 
 function renderOutgoing(rows) {
     if (!outgoingCard) return;
+    setCount(outgoingCard, rows.length);
     outgoingCard.hidden = rows.length === 0;
     outgoingList.replaceChildren();
     for (const row of rows) {
@@ -142,6 +164,7 @@ function renderOutgoing(rows) {
 
 function renderFriends(rows) {
     if (!friendsCard) return;
+    setCount(friendsCard, rows.length);
     friendsCard.hidden = false;
     friendsList.replaceChildren();
     friendsEmpty.hidden = rows.length > 0;
