@@ -1,5 +1,5 @@
 import { supabase } from "../lib/supabase.js";
-import { readerUrl } from "../lib/forum-i18n.js";
+import { personName, readerUrl, t } from "../lib/forum-i18n.js";
 import {
     isMissingTable,
     MISSING_TABLES_MESSAGE,
@@ -32,6 +32,12 @@ function setStatus(message, tone = "") {
     statusEl.dataset.tone = tone;
 }
 
+// t() only maps whole strings, so templates keep a {name} slot that we fill
+// after translating. English pages get the English sentence unchanged.
+function fill(template, values) {
+    return template.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
+}
+
 function avatarElement(person) {
     if (person.avatar_url) {
         const img = document.createElement("img");
@@ -59,7 +65,7 @@ function personRow(person, actions) {
     text.className = "account-person-text";
     const name = document.createElement("p");
     name.className = "account-person-name";
-    name.textContent = person.display_name || "Member";
+    name.textContent = personName(person.display_name);
     text.append(name);
     const bio = document.createElement("p");
     bio.className = "account-person-bio";
@@ -67,7 +73,7 @@ function personRow(person, actions) {
         ? person.bio.length > 120
             ? `${person.bio.slice(0, 120)}…`
             : person.bio
-        : "Member";
+        : t("No bio yet.");
     text.append(bio);
     identity.append(text);
 
@@ -84,8 +90,8 @@ function personRow(person, actions) {
                 await action.run();
             } catch (error) {
                 console.error(error);
-                if (isMissingTable(error)) setStatus(MISSING_TABLES_MESSAGE, "error");
-                else setStatus(error.message || "That did not work. Please retry.", "error");
+                if (isMissingTable(error)) setStatus(t(MISSING_TABLES_MESSAGE), "error");
+                else setStatus(error.message || t("That did not work. Please retry."), "error");
                 button.disabled = false;
             }
         });
@@ -122,19 +128,19 @@ function renderIncoming(rows) {
         incomingList.append(
             personRow(row, [
                 {
-                    label: "Accept",
+                    label: t("Accept"),
                     primary: true,
                     run: async () => {
                         await respondToRequest(row.id, true);
-                        setStatus(`You are now friends with ${row.display_name}.`, "success");
+                        setStatus(fill(t("You are now friends with {name}."), { name: row.display_name }), "success");
                         await refresh();
                     },
                 },
                 {
-                    label: "Decline",
+                    label: t("Decline"),
                     run: async () => {
                         await respondToRequest(row.id, false);
-                        setStatus("Request declined.");
+                        setStatus(t("Request declined."));
                         await refresh();
                     },
                 },
@@ -152,10 +158,10 @@ function renderOutgoing(rows) {
         outgoingList.append(
             personRow(row, [
                 {
-                    label: "Cancel",
+                    label: t("Cancel"),
                     run: async () => {
                         await removeFriendship(row.id);
-                        setStatus("Request withdrawn.");
+                        setStatus(t("Request withdrawn."));
                         await refresh();
                     },
                 },
@@ -175,11 +181,11 @@ function renderFriends(rows) {
         friendsList.append(
             personRow(row, [
                 {
-                    label: "Remove",
+                    label: t("Remove"),
                     run: async () => {
-                        if (!window.confirm(`Remove ${row.display_name} from your friends?`)) return;
+                        if (!window.confirm(fill(t("Remove {name} from your friends?"), { name: row.display_name }))) return;
                         await removeFriendship(row.id);
-                        setStatus("Friend removed.");
+                        setStatus(t("Friend removed."));
                         await refresh();
                     },
                 },
@@ -195,7 +201,7 @@ function renderSearchResults(rows) {
     if (!rows.length) {
         const empty = document.createElement("li");
         empty.className = "account-empty";
-        empty.textContent = "No reader matches that name.";
+        empty.textContent = t("No reader matches that name.");
         results.append(empty);
         return;
     }
@@ -204,11 +210,11 @@ function renderSearchResults(rows) {
         results.append(
             personRow(person, [
                 {
-                    label: "Add friend",
+                    label: t("Add friend"),
                     primary: true,
                     run: async () => {
                         await sendFriendRequest(person.id);
-                        setStatus(`Request sent to ${person.display_name}.`, "success");
+                        setStatus(fill(t("Request sent to {name}."), { name: person.display_name }), "success");
                         results.replaceChildren();
                         await refresh();
                     },
@@ -232,7 +238,7 @@ async function refresh() {
     } catch (error) {
         console.error(error);
         if (isMissingTable(error)) {
-            setStatus(MISSING_TABLES_MESSAGE, "error");
+            setStatus(t(MISSING_TABLES_MESSAGE), "error");
             if (tools) tools.hidden = false;
         }
     }
@@ -254,7 +260,7 @@ if (searchInput) {
                 renderSearchResults(people);
             } catch (error) {
                 console.error(error);
-                if (isMissingTable(error)) setStatus(MISSING_TABLES_MESSAGE, "error");
+                if (isMissingTable(error)) setStatus(t(MISSING_TABLES_MESSAGE), "error");
             }
         }, 250);
     });
@@ -262,7 +268,7 @@ if (searchInput) {
 
 async function boot() {
     if (!supabase) {
-        setStatus("Accounts are not configured on this build.", "error");
+        setStatus(t("Accounts are not configured on this build."), "error");
         return;
     }
     const { data } = await supabase.auth.getUser();

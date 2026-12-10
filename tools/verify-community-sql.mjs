@@ -246,6 +246,30 @@ const withdraw = await asRole("authenticated", outsider, () =>
 check("author can withdraw a pending piece", withdraw.affectedRows === 1);
 
 // 5. Profile visibility -------------------------------------------------------
+// Stub the forum tables the way the live project has them: posts carry
+// is_hidden (soft hide), comments do not (they are hard-deleted). profile_card
+// used to count comments with `is_hidden = false`, which only failed once a
+// real forum_comments table existed — the exact production regression.
+await db.exec(`
+  create table public.forum_posts (
+    id uuid primary key default gen_random_uuid(),
+    author_id uuid not null references auth.users (id) on delete cascade,
+    is_hidden boolean not null default false
+  );
+  create table public.forum_comments (
+    id uuid primary key default gen_random_uuid(),
+    author_id uuid not null references auth.users (id) on delete cascade
+  );
+  insert into public.forum_posts (author_id, is_hidden) values
+    ('${member}', false),
+    ('${member}', false),
+    ('${member}', true);
+  insert into public.forum_comments (author_id) values
+    ('${member}'),
+    ('${member}'),
+    ('${member}');
+`);
+
 await db.exec(readFileSync("docs/supabase-profile-visibility.sql", "utf8"));
 
 await db.exec(`update public.profiles set bio = 'I write about symmetry.' where id = '${member}'`);
@@ -282,6 +306,10 @@ const selfCard = JSON.parse(
   ).rows[0].card,
 );
 check("self sees everything", selfCard.relationship === "self" && selfCard.stats !== null);
+check(
+    "activity counts posts (minus hidden) and every comment",
+    selfCard.stats?.posts === 2 && selfCard.stats?.comments === 3,
+);
 
 const missing = await asRole("authenticated", outsider, () =>
   db.query(`select public.profile_card('00000000-0000-4000-8000-000000000000')::text as card`),

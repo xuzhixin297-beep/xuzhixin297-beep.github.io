@@ -202,6 +202,22 @@ const ZH = {
     "Friend": "好友",
     "Joined": "加入于",
     "This profile is unavailable": "这个资料不可用",
+    "Member": "成员",
+    "No bio yet.": "还没有填写简介。",
+    "Accept": "接受",
+    "Decline": "拒绝",
+    "Cancel": "取消",
+    "Remove": "移除",
+    "You are now friends with {name}.": "你和 {name} 已成为好友。",
+    "Request declined.": "已拒绝该请求。",
+    "Request withdrawn.": "已撤回好友请求。",
+    "Friend removed.": "已从好友中移除。",
+    "Request sent to {name}.": "好友请求已发送给 {name}。",
+    "Remove {name} from your friends?": "要把 {name} 从好友列表中移除吗？",
+    "No reader matches that name.": "没有找到使用这个名字的读者。",
+    "That did not work. Please retry.": "操作没有成功，请重试。",
+    "The community tables do not exist yet. Run docs/supabase-community.sql in the Supabase SQL editor, then reload this page.": "社区相关的数据表还没有创建。请先在 Supabase 的 SQL Editor 里执行 docs/supabase-community.sql，然后刷新本页。",
+    "Accounts are not configured on this build.": "这个版本还没有配置账号系统。",
 };
 
 const REASONS_ZH = {
@@ -238,6 +254,14 @@ export function readerUrl(userId) {
 export function t(text) {
     if (!isChinesePage()) return text;
     return ZH[text] ?? text;
+}
+
+// The profile RPCs fall back to the literal "Member" when a reader never set a
+// display name, so screens have to translate that placeholder, not only the
+// empty case.
+export function personName(name) {
+    const value = typeof name === "string" ? name.trim() : "";
+    return value && value !== "Member" ? value : t("Member");
 }
 
 export function reasonLabel(reason) {

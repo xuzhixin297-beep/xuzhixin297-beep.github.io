@@ -152,7 +152,7 @@ export async function loadFriendships() {
             direction: row.requester_id === user.id ? "outgoing" : "incoming",
             created_at: row.created_at,
             userId: otherId,
-            display_name: person.display_name || "Member",
+            display_name: person.display_name || "",
             avatar_url: person.avatar_url || null,
             bio: person.bio || "",
         };

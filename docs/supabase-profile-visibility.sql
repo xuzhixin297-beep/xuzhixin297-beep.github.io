@@ -96,9 +96,11 @@ begin
             select count(*) into posts from public.forum_posts
              where author_id = target and is_hidden = false;
         end if;
+        -- Comments are hard-deleted, not soft-hidden, so there is no is_hidden
+        -- column on public.forum_comments (posts do have one, and keep it).
         if to_regclass('public.forum_comments') is not null then
             select count(*) into comments from public.forum_comments
-             where author_id = target and is_hidden = false;
+             where author_id = target;
         end if;
         if to_regclass('public.journal_submissions') is not null then
             select count(*) into submissions from public.journal_submissions

@@ -41,7 +41,7 @@ import "../../styles/account.css";
 <script>
     import { supabase } from "../../lib/supabase.js";
     import { getProfileCard, sendFriendRequest } from "../../lib/community.js";
-    import { t, isChinesePage, href } from "../../lib/forum-i18n.js";
+    import { t, isChinesePage, href, personName } from "../../lib/forum-i18n.js";
 
     const zh = isChinesePage();
 
@@ -220,9 +220,9 @@ import "../../styles/account.css";
             }
 
             card.hidden = false;
-            document.title = `${profile.display_name} — Antemundane spræc`;
+            document.title = `${personName(profile.display_name)} — Antemundane spræc`;
             renderAvatar(profile);
-            name.textContent = profile.display_name;
+            name.textContent = personName(profile.display_name);
             const pieces = [];
             if (profile.relationship === "friend") pieces.push(t("Friend"));
             const joined = formatJoined(profile.joined_at);
