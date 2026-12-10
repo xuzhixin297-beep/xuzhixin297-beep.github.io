@@ -9455,5 +9455,20 @@
   "deepseek-v1|en|zh-CN|small|200–60,000 characters.": "200–60,000 字符。",
   "deepseek-v1|en|zh-CN|p|Pending pieces can still be withdrawn from the list below.": "待审稿件仍可从下方列表中撤回。",
   "deepseek-v1|en|zh-CN|block:p|ZXQ0QXZ Continue to your account settings →ZXQ1QXZ": "ZXQ0QXZ 继续前往你的账户设置 →ZXQ1QXZ",
-  "deepseek-v1|en|zh-CN|p|Account settings now live with the rest of your account.": "账户设置现在和你的其他账户内容放在一起了。"
+  "deepseek-v1|en|zh-CN|p|Account settings now live with the rest of your account.": "账户设置现在和你的其他账户内容放在一起了。",
+  "deepseek-v1|en|zh-CN|option|Everyone": "所有人",
+  "deepseek-v1|en|zh-CN|p|Your name and picture are always public. Every other part of your profile can be kept for everyone, for friends, or for yourself.": "你的名字和头像始终公开。个人资料的其他每一部分都可以设为所有人可见、仅好友可见,或仅自己可见。",
+  "deepseek-v1|en|zh-CN|h2|Profile visibility": "资料可见性",
+  "deepseek-v1|en|zh-CN|p|Language, appearance and what other readers can see about you.": "语言、外观,以及其他读者能看到的关于你的信息。",
+  "deepseek-v1|en|zh-CN|option|Only me": "仅我",
+  "deepseek-v1|en|zh-CN|option|Friends only": "仅好友",
+  "deepseek-v1|en|zh-CN|label|Join date": "加入日期",
+  "deepseek-v1|en|zh-CN|label|Posts and comments": "帖子与评论",
+  "deepseek-v1|en|zh-CN|p|Visitors always see that a section exists; hidden sections are labelled instead of showing the content.": "访客始终能看到某个版块存在;隐藏的版块只会显示标签,而不展示内容。",
+  "deepseek-v1|en|zh-CN|title|Reader profile": "读者画像",
+  "deepseek-v1|en|zh-CN|a|← Back to the site": "← 返回网站",
+  "deepseek-v1|en|zh-CN|aria-label|Breadcrumb": "面包屑导航",
+  "deepseek-v1|en|zh-CN|h1|Reader": "读者",
+  "deepseek-v1|en|zh-CN|h2|About": "关于",
+  "deepseek-v1|en|zh-CN|h1|This profile is unavailable": "此读者档案不可用"
 }
