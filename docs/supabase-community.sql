@@ -172,3 +172,13 @@ where s.status = 'approved';
 
 revoke all on public.public_journal from anon;
 grant select on public.public_journal to anon, authenticated;
+
+-- 4) Make yourself the editor ------------------------------------------------
+-- Reviewing submissions requires the owner or admin role. Replace the address
+-- with the account you sign in with, then run this once:
+--
+--   update public.profiles
+--      set role = 'owner'
+--    where id = (select id from auth.users where email = 'you@example.com');
+--
+-- Check it took: select id, role from public.profiles;
