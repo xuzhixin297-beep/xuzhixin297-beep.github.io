@@ -5,7 +5,7 @@ import AccountLayout from "../../../layouts/AccountLayout.astro";
 <AccountLayout title="Settings" active="settings">
     <header class="account-header">
         <h1>Settings</h1>
-        <p>Language and appearance for this browser and this account.</p>
+        <p>Language, appearance and what other readers can see about you.</p>
     </header>
 
     <section class="account-card">
@@ -35,6 +35,50 @@ import AccountLayout from "../../../layouts/AccountLayout.astro";
         <p class="account-status" id="language-status" role="status"></p>
     </section>
 
+    <section class="account-card" id="visibility-card">
+        <h2>Profile visibility</h2>
+        <p class="account-hint">
+            Your name and picture are always public. Every other part of your profile can be
+            kept for everyone, for friends, or for yourself.
+        </p>
+
+        <div class="visibility-grid">
+            <div class="account-field">
+                <label class="account-label" for="visibility-bio">Short bio</label>
+                <select id="visibility-bio">
+                    <option value="everyone">Everyone</option>
+                    <option value="friends">Friends only</option>
+                    <option value="only_me">Only me</option>
+                </select>
+            </div>
+
+            <div class="account-field">
+                <label class="account-label" for="visibility-joined">Join date</label>
+                <select id="visibility-joined">
+                    <option value="everyone">Everyone</option>
+                    <option value="friends">Friends only</option>
+                    <option value="only_me">Only me</option>
+                </select>
+            </div>
+
+            <div class="account-field">
+                <label class="account-label" for="visibility-activity">Posts and comments</label>
+                <select id="visibility-activity">
+                    <option value="everyone">Everyone</option>
+                    <option value="friends">Friends only</option>
+                    <option value="only_me">Only me</option>
+                </select>
+            </div>
+        </div>
+
+        <p class="account-hint">
+            Visitors always see that a section exists; hidden sections are labelled instead of
+            showing the content.
+        </p>
+
+        <p class="account-status" id="visibility-status" role="status"></p>
+    </section>
+
     <section class="account-card">
         <h2>Appearance</h2>
         <p class="account-hint">The theme is remembered in this browser.</p>
@@ -62,6 +106,7 @@ import AccountLayout from "../../../layouts/AccountLayout.astro";
 <script>
     import { goToLocale, localeFromPathname, persistLocalePreference } from "../../../scripts/locale-preference.js";
     import { supabase, updateUserProfile } from "../../../lib/supabase.js";
+    import { loadProfileVisibility, saveProfileVisibility } from "../../../lib/community.js";
 
     const siteLanguage = document.getElementById("site-language");
     const preference = document.getElementById("language-preference");
@@ -104,6 +149,71 @@ import AccountLayout from "../../../layouts/AccountLayout.astro";
                 announce(error.message || "The preference could not be saved.");
             }
         });
+    }
+
+    /* -------------------------------------------------- profile visibility */
+    const visibilityCard = document.getElementById("visibility-card");
+    const visibilityStatus = document.getElementById("visibility-status");
+    const visibilityFields = {
+        bio: document.getElementById("visibility-bio"),
+        joined: document.getElementById("visibility-joined"),
+        activity: document.getElementById("visibility-activity"),
+    };
+
+    function sayVisibility(message, tone = "") {
+        if (!visibilityStatus) return;
+        visibilityStatus.textContent = message || "";
+        visibilityStatus.dataset.tone = tone;
+    }
+
+    function readVisibility() {
+        return {
+            bio: visibilityFields.bio.value,
+            joined: visibilityFields.joined.value,
+            activity: visibilityFields.activity.value,
+        };
+    }
+
+    async function saveVisibility() {
+        sayVisibility("Saving…");
+        try {
+            await saveProfileVisibility(readVisibility());
+            sayVisibility("Visibility saved.");
+            window.setTimeout(() => sayVisibility(""), 2500);
+        } catch (error) {
+            console.error(error);
+            sayVisibility(
+                /profile_visibility|schema cache/i.test(error.message || "")
+                    ? "Visibility is not enabled on this site yet. Run docs/supabase-profile-visibility.sql."
+                    : error.message || "That could not be saved.",
+                "error"
+            );
+        }
+    }
+
+    if (visibilityCard && visibilityFields.bio) {
+        (async () => {
+            const { data } = (await supabase?.auth.getUser()) || {};
+            if (!data?.user) {
+                visibilityCard.hidden = true;
+                return;
+            }
+            try {
+                const visibility = await loadProfileVisibility();
+                if (visibility) {
+                    for (const [key, select] of Object.entries(visibilityFields)) {
+                        if (visibility[key]) select.value = visibility[key];
+                    }
+                }
+            } catch (error) {
+                console.error(error);
+                sayVisibility("Visibility could not be loaded.", "error");
+            }
+
+            for (const select of Object.values(visibilityFields)) {
+                select.addEventListener("change", saveVisibility);
+            }
+        })();
     }
 
     document.getElementById("account-signout")?.addEventListener("click", async () => {

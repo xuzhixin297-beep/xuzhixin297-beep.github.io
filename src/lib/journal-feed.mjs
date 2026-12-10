@@ -15,7 +15,7 @@ const SUPABASE_ANON_KEY =
     import.meta.env?.PUBLIC_SUPABASE_ANON_KEY ||
     "sb_publishable_3vwq3MqylGke5M8BuyZ0Pw_O0ZcZBem";
 
-const FIELDS = "id,section,title,abstract,author_name,author_avatar,published_at";
+const FIELDS = "id,section,title,abstract,author_id,author_name,author_avatar,published_at";
 
 function headers() {
     return {

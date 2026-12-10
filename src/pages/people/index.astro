@@ -1,0 +1,234 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import "../../styles/account.css";
+---
+
+<SiteLayout title="Reader profile">
+    <main class="reader-page">
+        <nav class="reader-nav" aria-label="Breadcrumb">
+            <a class="reader-back" href="/">← Back to the site</a>
+        </nav>
+
+        <section class="reader-card" id="reader-card" hidden>
+            <header class="reader-head">
+                <div class="reader-avatar" id="reader-avatar" aria-hidden="true"></div>
+                <div class="reader-identity">
+                    <h1 class="reader-name" id="reader-name">Reader</h1>
+                    <p class="reader-meta" id="reader-meta"></p>
+                </div>
+                <div class="reader-actions" id="reader-actions"></div>
+            </header>
+
+            <dl class="reader-stats" id="reader-stats"></dl>
+
+            <section class="reader-section">
+                <h2 class="reader-section-title">About</h2>
+                <p class="reader-bio" id="reader-bio"></p>
+            </section>
+
+            <p class="reader-note" id="reader-hidden-note" hidden></p>
+        </section>
+
+        <section class="reader-card reader-missing" id="reader-missing" hidden>
+            <h1 class="reader-name">This profile is unavailable</h1>
+            <p class="reader-bio" id="reader-missing-text"></p>
+        </section>
+
+        <p class="account-status" id="reader-status" role="status"></p>
+    </main>
+</SiteLayout>
+
+<script>
+    import { supabase } from "../../lib/supabase.js";
+    import { getProfileCard, sendFriendRequest } from "../../lib/community.js";
+
+    const card = document.getElementById("reader-card");
+    const avatar = document.getElementById("reader-avatar");
+    const name = document.getElementById("reader-name");
+    const meta = document.getElementById("reader-meta");
+    const actions = document.getElementById("reader-actions");
+    const stats = document.getElementById("reader-stats");
+    const bio = document.getElementById("reader-bio");
+    const hiddenNote = document.getElementById("reader-hidden-note");
+    const missing = document.getElementById("reader-missing");
+    const missingText = document.getElementById("reader-missing-text");
+    const statusEl = document.getElementById("reader-status");
+
+    const id = new URLSearchParams(window.location.search).get("id") || "";
+
+    function say(message, tone = "") {
+        statusEl.textContent = message || "";
+        statusEl.dataset.tone = tone;
+    }
+
+    function initials(value) {
+        return (value || "?").trim().slice(0, 1).toUpperCase() || "?";
+    }
+
+    function formatJoined(value) {
+        if (!value) return "";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "";
+        return date.toLocaleDateString("en-GB", { year: "numeric", month: "long" });
+    }
+
+    function scopeLabel(scope) {
+        if (scope === "friends") return "friends";
+        if (scope === "only_me") return "only me";
+        return "everyone";
+    }
+
+    function renderAvatar(profile) {
+        avatar.replaceChildren();
+        if (profile.avatar_url) {
+            const img = document.createElement("img");
+            img.src = profile.avatar_url;
+            img.alt = "";
+            avatar.append(img);
+            return;
+        }
+        avatar.classList.add("reader-avatar-initials");
+        avatar.textContent = initials(profile.display_name);
+    }
+
+    function renderStats(profile) {
+        stats.replaceChildren();
+        if (!profile.stats) {
+            stats.hidden = true;
+            return;
+        }
+        stats.hidden = false;
+        const entries = [
+            ["Posts", profile.stats.posts ?? 0],
+            ["Comments", profile.stats.comments ?? 0],
+            ["Journal pieces", profile.stats.submissions ?? 0],
+        ];
+        for (const [label, value] of entries) {
+            const group = document.createElement("div");
+            group.className = "reader-stat";
+            const number = document.createElement("dt");
+            number.className = "reader-stat-value";
+            number.textContent = String(value);
+            const caption = document.createElement("dd");
+            caption.className = "reader-stat-label";
+            caption.textContent = label;
+            group.append(number, caption);
+            stats.append(group);
+        }
+    }
+
+    function renderBio(profile) {
+        if (profile.bio) {
+            bio.textContent = profile.bio;
+            bio.classList.remove("is-muted");
+            return;
+        }
+        bio.textContent = profile.visibility.bio === "only_me"
+            ? "This reader keeps their bio private."
+            : "This reader shares their bio with friends only.";
+        bio.classList.add("is-muted");
+    }
+
+    function renderHiddenNote(profile) {
+        const notes = [];
+        if (profile.hidden.joined) notes.push(`join date (${scopeLabel(profile.visibility.joined)})`);
+        if (profile.hidden.activity) notes.push(`activity (${scopeLabel(profile.visibility.activity)})`);
+        if (!notes.length) {
+            hiddenNote.hidden = true;
+            return;
+        }
+        hiddenNote.hidden = false;
+        hiddenNote.textContent = `Hidden from you: ${notes.join(", ")}.`;
+    }
+
+    async function renderActions(profile) {
+        actions.replaceChildren();
+        if (profile.relationship === "self") {
+            const link = document.createElement("a");
+            link.className = "account-button";
+            link.href = "/account/profile/";
+            link.textContent = "Edit profile";
+            actions.append(link);
+            return;
+        }
+
+        const { data } = (await supabase?.auth.getUser()) || {};
+        const viewer = data?.user || null;
+
+        if (!viewer) {
+            const link = document.createElement("a");
+            link.className = "account-button";
+            link.href = `/login/?next=${encodeURIComponent(`/people/?id=${profile.id}`)}`;
+            link.textContent = "Sign in to add friend";
+            actions.append(link);
+            return;
+        }
+
+        if (profile.relationship === "friend") {
+            const chip = document.createElement("span");
+            chip.className = "reader-chip";
+            chip.textContent = "Friends";
+            actions.append(chip);
+            return;
+        }
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "account-button";
+        button.textContent = "Add friend";
+        button.addEventListener("click", async () => {
+            button.disabled = true;
+            try {
+                await sendFriendRequest(profile.id);
+                button.outerHTML = '<span class="reader-chip">Request sent</span>';
+                say("Friend request sent.", "success");
+            } catch (error) {
+                say(error.message || "The request could not be sent.", "error");
+                button.disabled = false;
+            }
+        });
+        actions.append(button);
+    }
+
+    async function boot() {
+        if (!id) {
+            card.hidden = true;
+            missing.hidden = false;
+            missingText.textContent = "Open a reader from a forum post, a journal piece or your friend list.";
+            return;
+        }
+
+        try {
+            const profile = await getProfileCard(id);
+            if (!profile) {
+                missing.hidden = false;
+                missingText.textContent = "No reader uses that link.";
+                return;
+            }
+
+            card.hidden = false;
+            document.title = `${profile.display_name} — Antemundane spræc`;
+            renderAvatar(profile);
+            name.textContent = profile.display_name;
+            meta.textContent = "";
+            const pieces = [];
+            if (profile.relationship === "friend") pieces.push("Friend");
+            const joined = formatJoined(profile.joined_at);
+            if (joined) pieces.push(`Joined ${joined}`);
+            meta.textContent = pieces.join(" · ");
+            meta.hidden = pieces.length === 0;
+            renderStats(profile);
+            renderBio(profile);
+            renderHiddenNote(profile);
+            await renderActions(profile);
+        } catch (error) {
+            console.error(error);
+            missing.hidden = false;
+            missingText.textContent = /profile_card|function/i.test(error.message || "")
+                ? "Profile visibility has not been enabled on this site yet. Run docs/supabase-profile-visibility.sql."
+                : error.message || "The profile could not be loaded.";
+        }
+    }
+
+    boot();
+</script>

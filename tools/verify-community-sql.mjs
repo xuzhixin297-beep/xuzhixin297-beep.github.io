@@ -14,7 +14,8 @@ create schema auth;
 create table auth.users (
   id uuid primary key,
   email text,
-  raw_user_meta_data jsonb default '{}'::jsonb
+  raw_user_meta_data jsonb default '{}'::jsonb,
+  created_at timestamptz default now()
 );
 create function auth.uid() returns uuid language sql stable as $$
   select coalesce(
@@ -244,6 +245,72 @@ const withdraw = await asRole("authenticated", outsider, () =>
 );
 check("author can withdraw a pending piece", withdraw.affectedRows === 1);
 
+// 5. Profile visibility -------------------------------------------------------
+await db.exec(readFileSync("docs/supabase-profile-visibility.sql", "utf8"));
+
+await db.exec(`update public.profiles set bio = 'I write about symmetry.' where id = '${member}'`);
+
+const strangerCard = JSON.parse(
+  (
+    await asRole("authenticated", outsider, () =>
+      db.query(`select public.profile_card('${member}')::text as card`),
+    )
+  ).rows[0].card,
+);
+check("stranger sees the card itself", strangerCard.id === member);
+check("bio is public by default", strangerCard.bio === "I write about symmetry." && strangerCard.hidden.bio === false);
+check("stranger sees the relationship", strangerCard.relationship === "stranger");
+
+await db.exec(`update public.profiles set profile_visibility = '{"bio":"friends","joined":"friends","activity":"only_me"}' where id = '${member}'`);
+
+const openCard = JSON.parse(
+  (
+    await asRole("authenticated", outsider, () =>
+      db.query(`select public.profile_card('${member}')::text as card`),
+    )
+  ).rows[0].card,
+);
+check("bio can be limited to friends", openCard.bio === null && openCard.hidden.bio === true);
+check("join date stays for friends", openCard.joined_at === null && openCard.hidden.joined === true);
+check("activity hidden from strangers", openCard.stats === null && openCard.hidden.activity === true);
+
+const selfCard = JSON.parse(
+  (
+    await asRole("authenticated", member, () =>
+      db.query(`select public.profile_card('${member}')::text as card`),
+    )
+  ).rows[0].card,
+);
+check("self sees everything", selfCard.relationship === "self" && selfCard.stats !== null);
+
+const missing = await asRole("authenticated", outsider, () =>
+  db.query(`select public.profile_card('00000000-0000-4000-8000-000000000000')::text as card`),
+);
+check("unknown profile returns null", missing.rows[0].card === null || missing.rows[0].card === "null");
+
+const guestCard = JSON.parse(
+  (
+    await asRole("anon", null, () => db.query(`select public.profile_card('${member}')::text as card`))
+  ).rows[0].card,
+);
+check("guests get the public part only", guestCard.bio === null && guestCard.hidden.bio === true && guestCard.stats === null);
+
+const roleEscalation = await expectFailure(() =>
+  asRole("authenticated", outsider, () =>
+    db.query(`update public.profiles set role = 'owner' where id = '${outsider}'`),
+  ),
+);
+check("members cannot promote themselves", roleEscalation);
+
+const ownVisibility = await asRole("authenticated", outsider, () =>
+  db.query(`update public.profiles set profile_visibility = '{"bio":"only_me"}' where id = '${outsider}'`),
+);
+check("members may edit their own visibility", ownVisibility.affectedRows === 1);
+
+const batch = await asRole("authenticated", outsider, () =>
+  db.query(`select * from public.profile_cards(array['${member}'::uuid, '${owner}'::uuid])`),
+);
+check("batch variant returns one row per id", batch.rows.length === 2);
 const failed = results.filter((r) => !r.ok);
 for (const r of results) console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.detail ? `  (${r.detail})` : ""}`);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);

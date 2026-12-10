@@ -38,16 +38,66 @@ export async function searchPeople(query, limit = 8) {
     const normalized = String(query || "").trim();
     if (!user || normalized.length < 2) return [];
 
-    let request = client
+    const { data, error } = await client
         .from("public_profiles")
-        .select("id,display_name,avatar_url,bio")
+        .select("id,display_name,avatar_url")
         .ilike("display_name", `%${normalized}%`)
         .order("display_name", { ascending: true })
         .limit(limit);
-
-    const { data, error } = await request;
     if (error) throw error;
-    return (data || []).filter((person) => person.id !== user.id);
+
+    const people = (data || []).filter((person) => person.id !== user.id);
+    const cards = await getProfileCards(people.map((person) => person.id)).catch(() => new Map());
+    return people.map((person) => ({
+        ...person,
+        bio: cards.get(person.id)?.bio || "",
+    }));
+}
+
+export async function getProfileCard(userId) {
+    const client = requireClient();
+    const { data, error } = await client.rpc("profile_card", { target: userId });
+    if (error) throw error;
+    return data || null;
+}
+
+export async function getProfileCards(ids) {
+    const client = requireClient();
+    const unique = [...new Set((ids || []).filter(Boolean))];
+    if (!unique.length) return new Map();
+    const { data, error } = await client.rpc("profile_cards", { targets: unique });
+    if (error) throw error;
+    return new Map((data || []).map((row) => [row.id, row.card]));
+}
+
+const DEFAULT_VISIBILITY = {
+    bio: "everyone",
+    joined: "everyone",
+    activity: "friends",
+};
+
+export async function loadProfileVisibility() {
+    const client = requireClient();
+    const user = await currentUser();
+    if (!user) return null;
+    const { data, error } = await client
+        .from("profiles")
+        .select("profile_visibility")
+        .eq("id", user.id)
+        .maybeSingle();
+    if (error) throw error;
+    return { ...DEFAULT_VISIBILITY, ...(data?.profile_visibility || {}) };
+}
+
+export async function saveProfileVisibility(visibility) {
+    const client = requireClient();
+    const user = await currentUser();
+    if (!user) throw new Error("Sign in to change your visibility.");
+    const { error } = await client
+        .from("profiles")
+        .update({ profile_visibility: { ...DEFAULT_VISIBILITY, ...visibility } })
+        .eq("id", user.id);
+    if (error) throw error;
 }
 
 export async function getPublicProfile(userId) {
@@ -82,10 +132,15 @@ export async function loadFriendships() {
     if (otherIds.length) {
         const { data: profiles, error: profileError } = await client
             .from("public_profiles")
-            .select("id,display_name,avatar_url,bio")
+            .select("id,display_name,avatar_url")
             .in("id", otherIds);
         if (profileError) throw profileError;
         for (const profile of profiles || []) people.set(profile.id, profile);
+        const cards = await getProfileCards(otherIds).catch(() => new Map());
+        for (const [id, card] of cards) {
+            const person = people.get(id) || { id };
+            people.set(id, { ...person, bio: card?.bio || "" });
+        }
     }
 
     const decorate = (row) => {

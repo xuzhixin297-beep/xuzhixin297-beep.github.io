@@ -34,7 +34,15 @@ const published = new Date(piece.published_at).toLocaleDateString("en-GB", {
                 <p>{piece.abstract}</p>
 
                 <p class="journal-community-byline">
-                    By {piece.author_name} · Published {published}
+                    By{" "}
+                    {piece.author_id ? (
+                        <a class="journal-card-author" href={`/people/?id=${encodeURIComponent(piece.author_id)}`}>
+                            {piece.author_name}
+                        </a>
+                    ) : (
+                        piece.author_name
+                    )}{" "}
+                    · Published {published}
                 </p>
             </header>
 

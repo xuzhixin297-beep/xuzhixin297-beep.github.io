@@ -487,7 +487,9 @@ function escapeHtml(value) {
 export function formatDate(value) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleString(undefined, {
+    // Render dates in the language of the page instead of the browser locale,
+    // so an English forum never shows "2026年12月6日 19:21".
+    return date.toLocaleString(isChinesePage() ? "zh-CN" : "en-GB", {
         year: "numeric",
         month: "short",
         day: "numeric",

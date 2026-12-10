@@ -94,16 +94,18 @@ if (board && listEl) {
             : "";
 
         return `
-            <a class="forum-card" href="${href}">
+            <article class="forum-card">
                 <div class="forum-card__vote">
                     ${avatarMarkup(post)}
                     <span title="${t("Likes")}">${ICONS.like} ${post.like_count ?? 0}</span>
                 </div>
                 <div>
-                    <h3 class="forum-card__title">${escapeHtml(post.title)}</h3>
+                    <h3 class="forum-card__title">
+                        <a class="forum-card__link" href="${href}">${escapeHtml(post.title)}</a>
+                    </h3>
                     ${excerpt ? `<p class="forum-card__excerpt">${escapeHtml(excerpt)}</p>` : ""}
                     <div class="forum-card__meta">
-                        <span class="forum-card__author">${escapeHtml(post.author_name || t("Member"))}</span>
+                        <a class="forum-card__author" href="/people/?id=${encodeURIComponent(post.author_id)}">${escapeHtml(post.author_name || t("Member"))}</a>
                         <span>${escapeHtml(formatDate(post.created_at))}</span>
                         <span class="forum-card__stats">
                             ${drawingChip}
@@ -112,7 +114,7 @@ if (board && listEl) {
                         </span>
                     </div>
                 </div>
-            </a>
+            </article>
         `;
     }
 
@@ -204,8 +206,9 @@ if (board && listEl) {
         if (signinLink) signinLink.href = href(`/login/?next=${next}`);
         if (savedLink) savedLink.href = `${base}saved/`;
         if (newLink) {
+            newLink.hidden = !state.user;
             newLink.href = state.user ? `${base}new/` : href(`/login/?next=${next}`);
-            newLink.textContent = state.user ? t("Start a discussion") : t("Sign in to post");
+            newLink.textContent = t("Start a discussion");
         }
     }
 

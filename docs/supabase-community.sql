@@ -169,6 +169,7 @@ select
     s.title,
     s.abstract,
     s.body,
+    s.author_id,
     coalesce(s.author_name, 'A reader') as author_name,
     s.author_avatar,
     coalesce(s.reviewed_at, s.created_at) as published_at

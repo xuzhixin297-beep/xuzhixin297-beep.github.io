@@ -223,6 +223,45 @@
      }
  }
 
+/* Between the wide desktop layout and the wrap breakpoint the nav runs out of
+   room: tighten the rhythm instead of letting the auth links break. */
+@media (min-width: 1025px) and (max-width: 1400px) {
+    .topbar {
+        padding-left: 5%;
+        padding-right: 5%;
+        gap: 16px;
+    }
+
+    .main-navigation {
+        gap: 18px;
+    }
+}
+
+/* Phones: the wrapped nav still overflows its row by a few pixels. */
+@media (max-width: 560px) {
+    .topbar {
+        padding: 18px 4%;
+        gap: 12px;
+    }
+
+    .main-navigation {
+        gap: 12px 14px;
+    }
+
+    .auth-anon {
+        gap: 10px;
+    }
+
+    .auth-link {
+        font-size: 0.9rem;
+    }
+
+    .auth-link-primary {
+        padding: 5px 12px;
+        font-size: 0.9rem;
+    }
+}
+
 
   /* =================================
      AUTH NAV (login / register in navbar)
@@ -231,6 +270,7 @@
   .nav-auth {
       display: flex;
       align-items: center;
+      flex-shrink: 0;
       gap: 14px;
   }
 
@@ -247,6 +287,7 @@
       font-weight: 500;
       text-decoration: none;
       cursor: pointer;
+      white-space: nowrap;
       padding-bottom: 6px; /* align text with nav links' underline offset */
       transition: color 0.2s ease;
   }

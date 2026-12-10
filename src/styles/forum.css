@@ -56,11 +56,22 @@
 }
 
 .forum-toolbar h2 {
-    margin: 0 auto 0 0;
+    margin: 0 12px 0 0;
     font-size: 1.15rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--secondary-text);
+}
+
+/* Sorting sits next to the title; the search field owns the second row and
+   the buttons stay right-aligned. */
+.forum-sort {
+    margin-right: auto;
+}
+
+.forum-toolbar .forum-search {
+    order: 9;
+    flex: 1 1 100%;
 }
 
 .forum-sort {
@@ -193,6 +204,20 @@
     line-height: 1.35;
 }
 
+.forum-card__title a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* The title link covers the whole card, so the card stays one click target
+   without nesting the author link inside an anchor. */
+.forum-card__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
 .forum-card__excerpt {
     margin: 0 0 14px;
     color: var(--secondary-text);
@@ -214,10 +239,18 @@
 }
 
 .forum-card__author {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: 8px;
     color: var(--text-color);
+    text-decoration: none;
+}
+
+.forum-card__author:hover {
+    color: var(--accent-color);
+    text-decoration: underline;
 }
 
 .forum-card__stats {
@@ -424,6 +457,22 @@
 .comment__name {
     color: var(--text-color);
     font-weight: 600;
+    text-decoration: none;
+}
+
+.comment__name:hover {
+    color: var(--accent-color);
+    text-decoration: underline;
+}
+
+.forum-post__author {
+    color: inherit;
+    text-decoration: none;
+}
+
+.forum-post__author:hover {
+    color: var(--accent-color);
+    text-decoration: underline;
 }
 
 .comment__time {

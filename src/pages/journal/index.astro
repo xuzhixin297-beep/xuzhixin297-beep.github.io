@@ -187,7 +187,13 @@ const articles = entries
                                     month: "long",
                                 })}
                                 <span aria-hidden="true">·</span>
-                                {piece.author_name}
+                                {piece.author_id ? (
+                                    <a class="journal-card-author" href={`/people/?id=${encodeURIComponent(piece.author_id)}`}>
+                                        {piece.author_name}
+                                    </a>
+                                ) : (
+                                    piece.author_name
+                                )}
                             </p>
 
                             <h3 class="journal-card-title">
