@@ -29,14 +29,16 @@ jobs:
       # Cheap safety net: the same statements are executed against an in-memory
       # Postgres first, so a typo fails here instead of half-applying remotely.
       - name: Rehearse SQL on PGlite
-        run: node tools/verify-community-sql.mjs
+        run: |
+          node tools/verify-sql-replay.mjs
+          node tools/verify-community-sql.mjs
 
       - name: Check for database credentials
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           if [ -z "$DB_URL" ]; then
-            echo "::error::Missing repository secret SUPABASE_DB_URL (Supabase → Project Settings → Database → Connection string → URI)."
+            echo "::error::Missing repository secret SUPABASE_DB_URL (Supabase 鈫?Project Settings 鈫?Database 鈫?Connection string 鈫?URI)."
             exit 1
           fi
 
@@ -51,8 +53,8 @@ jobs:
           fi
           for file in \
             docs/supabase-setup.sql \
-            docs/supabase-profiles-extend.sql \
             docs/supabase-roles.sql \
+            docs/supabase-profiles-extend.sql \
             docs/supabase-forum.sql \
             docs/supabase-forum-views.sql \
             docs/supabase-community.sql \

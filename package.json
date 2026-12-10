@@ -17,7 +17,8 @@
     "verify:locale": "node tools/verify-locale-preference.mjs",
     "verify:auth-prompt": "node tools/verify-auth-prompt.mjs",
     "smoke:deployed-board": "node tools/smoke-deployed-board.mjs",
-    "build:studio-drawing": "vite build --config knowledge-studio/vite.excalidraw.config.mjs"
+    "build:studio-drawing": "vite build --config knowledge-studio/vite.excalidraw.config.mjs",
+    "verify:sql-replay": "node tools/verify-sql-replay.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
