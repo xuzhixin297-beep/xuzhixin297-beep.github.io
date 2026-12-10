@@ -1,0 +1,52 @@
+---
+import AccountLayout from "../../../layouts/AccountLayout.astro";
+---
+
+<AccountLayout title="Friends" active="friends">
+    <header class="account-header">
+        <h1>Friends</h1>
+        <p>Find readers you have met in the forums and keep them close.</p>
+    </header>
+
+    <div class="account-gate" id="friends-gate" hidden>
+        <p>Sign in to find and add friends.</p>
+        <a class="account-button" href="/login/?next=/account/friends/">Sign in</a>
+    </div>
+
+    <section class="account-card" id="friends-tools" hidden>
+        <h2>Find a reader</h2>
+        <p class="account-hint">Search by display name. Two characters or more.</p>
+
+        <div class="account-search">
+            <input
+                type="search"
+                id="friend-search"
+                placeholder="Search display names…"
+                aria-label="Search readers by display name"
+                autocomplete="off"
+            />
+        </div>
+
+        <ul class="account-list" id="friend-results" aria-live="polite"></ul>
+    </section>
+
+    <section class="account-card" id="friends-incoming-card" hidden>
+        <h2>Requests waiting for you</h2>
+        <ul class="account-list" id="friends-incoming"></ul>
+    </section>
+
+    <section class="account-card" id="friends-outgoing-card" hidden>
+        <h2>Requests you sent</h2>
+        <ul class="account-list" id="friends-outgoing"></ul>
+    </section>
+
+    <section class="account-card" id="friends-list-card" hidden>
+        <h2>Your friends</h2>
+        <ul class="account-list" id="friends-list"></ul>
+        <p class="account-empty" id="friends-empty">No friends yet. Search for a reader above.</p>
+    </section>
+
+    <p class="account-status" id="friends-status" role="status"></p>
+</AccountLayout>
+
+<script src="../../../scripts/account-friends.js"></script>

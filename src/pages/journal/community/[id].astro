@@ -1,0 +1,86 @@
+---
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+import "../../../styles/journal.css";
+import "../../../styles/forum.css";
+import { fetchPublishedSubmissions, fetchPublishedSubmission } from "../../../lib/journal-feed.mjs";
+
+export async function getStaticPaths() {
+    const pieces = await fetchPublishedSubmissions(60);
+    return pieces.map((piece) => ({
+        params: { id: piece.id },
+        props: { piece },
+    }));
+}
+
+const { piece } = Astro.props;
+const full = await fetchPublishedSubmission(piece.id);
+const sectionName =
+    { essay: "Essay", question: "Question", reflection: "Reflection" }[piece.section] || "Essay";
+const published = new Date(piece.published_at).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+});
+---
+
+<SiteLayout title={`${piece.title} — Antemundane sprǣc`} description={piece.abstract}>
+    <main class="article-page journal-community-page">
+        <article>
+            <header class="article-header">
+                <p class="eyebrow">JOURNAL · COMMUNITY {sectionName.toUpperCase()}</p>
+
+                <h1>{piece.title}</h1>
+
+                <p>{piece.abstract}</p>
+
+                <p class="journal-community-byline">
+                    By {piece.author_name} · Published {published}
+                </p>
+            </header>
+
+            <div class="article-content" id="community-article" data-id={piece.id}>
+                {
+                    full?.body ? (
+                        <noscript>
+                            <p>This piece needs JavaScript to render its formatting.</p>
+                        </noscript>
+                    ) : (
+                        <p>This piece could not be loaded. Please try again later.</p>
+                    )
+                }
+            </div>
+
+            <p class="journal-community-back">
+                <a href="/journal/">← Back to the Journal</a>
+            </p>
+        </article>
+    </main>
+</SiteLayout>
+
+<script>
+    import { supabase } from "../../../lib/supabase.js";
+    import { renderMarkdown } from "../../../lib/forum.js";
+
+    const container = document.getElementById("community-article");
+    const id = container?.dataset.id;
+
+    async function boot() {
+        if (!container || !id || !supabase) return;
+        try {
+            const { data, error } = await supabase
+                .from("public_journal")
+                .select("body")
+                .eq("id", id)
+                .maybeSingle();
+            if (error) throw error;
+            if (!data?.body) return;
+            container.innerHTML = renderMarkdown(data.body);
+        } catch (error) {
+            console.error("Unable to load community piece:", error);
+            container.innerHTML =
+                '<p class="journal-community-error">This piece could not be loaded. Please try again later.</p>';
+        }
+    }
+
+    boot();
+</script>

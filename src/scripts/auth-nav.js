@@ -33,7 +33,7 @@ function render(user) {
         
         // Make profile clickable - navigate to settings
         if (userLink) {
-            userLink.href = localizePath("/settings/", localeFromPathname(window.location.pathname));
+            userLink.href = localizePath("/account/friends/", localeFromPathname(window.location.pathname));
             userLink.style.cursor = "pointer";
         }
     } else {

@@ -1,0 +1,62 @@
+---
+import AccountLayout from "../../../layouts/AccountLayout.astro";
+---
+
+<AccountLayout title="Profile" active="profile">
+    <header class="account-header">
+        <h1>Profile</h1>
+        <p>How you appear to other readers in the forums and in their friend lists.</p>
+    </header>
+
+    <div class="account-gate" id="profile-gate" hidden>
+        <p>Sign in to edit your profile.</p>
+        <a class="account-button" href="/login/?next=/account/profile/">Sign in</a>
+    </div>
+
+    <form class="account-card account-form" id="profile-form" hidden>
+        <div class="account-avatar-row">
+            <img id="profile-avatar" class="account-avatar account-avatar-large" alt="" hidden />
+            <div id="profile-avatar-fallback" class="account-avatar account-avatar-large account-avatar-initials">
+                ?
+            </div>
+            <div>
+                <label class="account-label" for="profile-avatar-input">Profile picture</label>
+                <input type="file" id="profile-avatar-input" accept="image/*" hidden />
+                <button type="button" class="account-link-button" id="profile-avatar-button">
+                    Choose an image
+                </button>
+                <p class="account-hint">Resized to a small thumbnail; no upload service needed.</p>
+            </div>
+        </div>
+
+        <div class="account-field">
+            <label class="account-label" for="profile-name">Display name</label>
+            <input id="profile-name" type="text" maxlength="32" placeholder="How your name appears" />
+            <p class="account-hint">1–32 characters. This is what friends and forums show.</p>
+        </div>
+
+        <div class="account-field">
+            <label class="account-label" for="profile-bio">Short bio</label>
+            <textarea
+                id="profile-bio"
+                rows="4"
+                maxlength="300"
+                placeholder="A sentence or two about what you read and think about."
+            ></textarea>
+            <p class="account-hint">Up to 300 characters. Visible to signed-in readers.</p>
+        </div>
+
+        <div class="account-field">
+            <label class="account-label" for="profile-email">Email</label>
+            <input id="profile-email" type="email" disabled />
+            <p class="account-hint">Private. Only you and the site owner can see it.</p>
+        </div>
+
+        <div class="account-actions">
+            <button type="submit" class="account-button" id="profile-save">Save profile</button>
+            <span class="account-status" id="profile-status" role="status"></span>
+        </div>
+    </form>
+</AccountLayout>
+
+<script src="../../../scripts/account-profile.js"></script>

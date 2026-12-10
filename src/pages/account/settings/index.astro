@@ -1,0 +1,113 @@
+---
+import AccountLayout from "../../../layouts/AccountLayout.astro";
+---
+
+<AccountLayout title="Settings" active="settings">
+    <header class="account-header">
+        <h1>Settings</h1>
+        <p>Language and appearance for this browser and this account.</p>
+    </header>
+
+    <section class="account-card">
+        <h2>Language</h2>
+        <p class="account-hint">Switching the website language keeps you on the same page.</p>
+
+        <div class="account-field">
+            <label class="account-label" for="site-language">Website language</label>
+            <select id="site-language">
+                <option value="en">English</option>
+                <option value="zh-cn">简体中文</option>
+            </select>
+        </div>
+
+        <div class="account-field">
+            <label class="account-label" for="language-preference">Saved preference</label>
+            <select id="language-preference">
+                <option value="en">English</option>
+                <option value="zh-cn">简体中文 (Simplified Chinese)</option>
+                <option value="zh-tw">繁體中文 (Traditional Chinese)</option>
+                <option value="ja">日本語 (Japanese)</option>
+                <option value="ko">한국어 (Korean)</option>
+            </select>
+            <p class="account-hint">Used when a new device signs in to your account.</p>
+        </div>
+
+        <p class="account-status" id="language-status" role="status"></p>
+    </section>
+
+    <section class="account-card">
+        <h2>Appearance</h2>
+        <p class="account-hint">The theme is remembered in this browser.</p>
+
+        <div class="theme-options">
+            <button class="theme-option light-option" data-theme="light" type="button" aria-pressed="false">
+                <span class="theme-preview light-preview"><span class="theme-icon" aria-hidden="true">☀</span></span>
+                <span class="theme-option-label">Light</span>
+            </button>
+
+            <button class="theme-option dark-option" data-theme="dark" type="button" aria-pressed="false">
+                <span class="theme-preview dark-preview"><span class="theme-icon" aria-hidden="true">☾</span></span>
+                <span class="theme-option-label">Dark</span>
+            </button>
+        </div>
+    </section>
+
+    <section class="account-card">
+        <h2>Session</h2>
+        <p class="account-hint">Signing out only affects this browser.</p>
+        <button type="button" class="account-link-button" id="account-signout">Sign out</button>
+    </section>
+</AccountLayout>
+
+<script>
+    import { goToLocale, localeFromPathname, persistLocalePreference } from "../../../scripts/locale-preference.js";
+    import { supabase, updateUserProfile } from "../../../lib/supabase.js";
+
+    const siteLanguage = document.getElementById("site-language");
+    const preference = document.getElementById("language-preference");
+    const statusEl = document.getElementById("language-status");
+
+    function announce(message) {
+        if (!statusEl) return;
+        statusEl.textContent = message;
+    }
+
+    if (siteLanguage) {
+        siteLanguage.value = localeFromPathname(window.location.pathname);
+        siteLanguage.addEventListener("change", async () => {
+            const chosen = siteLanguage.value;
+            await Promise.race([
+                persistLocalePreference(chosen),
+                new Promise((resolve) => window.setTimeout(resolve, 2000)),
+            ]);
+            goToLocale(chosen);
+        });
+    }
+
+    if (preference) {
+        (async () => {
+            if (!supabase) return;
+            const { data } = await supabase.auth.getUser();
+            const saved = data?.user?.user_metadata?.language_preference;
+            if (saved) preference.value = saved;
+        })();
+
+        preference.addEventListener("change", async () => {
+            const chosen = preference.value;
+            announce("Saving…");
+            try {
+                await updateUserProfile({ language_preference: chosen });
+                announce("Preference saved.");
+                setTimeout(() => announce(""), 2500);
+            } catch (error) {
+                console.error(error);
+                announce(error.message || "The preference could not be saved.");
+            }
+        });
+    }
+
+    document.getElementById("account-signout")?.addEventListener("click", async () => {
+        await supabase?.auth.signOut();
+        window.location.href = "/";
+    });
+</script>

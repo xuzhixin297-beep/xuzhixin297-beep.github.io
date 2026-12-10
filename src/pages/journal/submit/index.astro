@@ -1,0 +1,102 @@
+---
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+import "../../../styles/journal.css";
+import "../../../styles/account.css";
+---
+
+<SiteLayout
+    title="Submit a piece — Antemundane sprǣc"
+    description="Submit an essay, question or reflection to the Journal."
+>
+    <main class="article-page journal-submit-page">
+        <header class="article-header">
+            <p class="eyebrow">JOURNAL · SUBMISSIONS</p>
+            <h1>Submit a piece</h1>
+            <p>
+                Essays, questions and reflections are welcome. Write in Markdown,
+                use <code>$…$</code> for inline maths and <code>$$…$$</code> for a display
+                equation. Every submission is read by the editor before it appears
+                in the Journal.
+            </p>
+        </header>
+
+        <div class="journal-submit-gate" id="submit-gate" hidden>
+            <p>Sign in to submit a piece. Your draft is kept in this browser while you do.</p>
+            <a class="account-button" href="/login/?next=/journal/submit/">Sign in or create an account</a>
+        </div>
+
+        <form class="journal-submit-form" id="journal-submit-form" novalidate hidden>
+            <div class="journal-submit-row">
+                <label for="submission-section">Section</label>
+                <select id="submission-section" name="section">
+                    <option value="essay">Essay</option>
+                    <option value="question">Question</option>
+                    <option value="reflection">Reflection</option>
+                </select>
+            </div>
+
+            <div class="journal-submit-row">
+                <label for="submission-title">Title</label>
+                <input
+                    id="submission-title"
+                    name="title"
+                    type="text"
+                    maxlength="200"
+                    placeholder="A title that earns the first line"
+                    required
+                />
+                <small class="journal-submit-hint">5–200 characters.</small>
+            </div>
+
+            <div class="journal-submit-row">
+                <label for="submission-abstract">Abstract</label>
+                <textarea
+                    id="submission-abstract"
+                    name="abstract"
+                    rows="4"
+                    maxlength="800"
+                    placeholder="Two or three sentences that say what the piece argues."
+                    required
+                ></textarea>
+                <small class="journal-submit-hint">40–800 characters.</small>
+            </div>
+
+            <div class="journal-submit-row">
+                <label for="submission-body">Body</label>
+                <div class="journal-submit-editor">
+                    <textarea
+                        id="submission-body"
+                        name="body"
+                        rows="18"
+                        placeholder="Write here. Markdown works; $x^2$ renders as maths."
+                        required
+                    ></textarea>
+                    <div class="journal-submit-preview" id="submission-preview" aria-live="polite">
+                        <p class="journal-submit-preview-label">Preview</p>
+                        <div class="journal-submit-preview-body" id="submission-preview-body">
+                            <p class="journal-submit-hint">Your formatted piece appears here.</p>
+                        </div>
+                    </div>
+                </div>
+                <small class="journal-submit-hint">200–60,000 characters.</small>
+            </div>
+
+            <div class="journal-submit-actions">
+                <button type="submit" class="account-button" id="submission-submit">
+                    Send to the editor
+                </button>
+                <span class="journal-submit-status" id="submission-status" role="status"></span>
+            </div>
+        </form>
+
+        <section class="journal-submit-history" id="submission-history" hidden>
+            <h2>Your submissions</h2>
+            <p class="journal-submit-hint">
+                Pending pieces can still be withdrawn from the list below.
+            </p>
+            <ul class="journal-submit-list" id="submission-list"></ul>
+        </section>
+    </main>
+</SiteLayout>
+
+<script src="../../../scripts/journal-submit.js"></script>

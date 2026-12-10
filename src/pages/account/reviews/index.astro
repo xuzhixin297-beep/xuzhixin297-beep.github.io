@@ -1,0 +1,33 @@
+---
+import AccountLayout from "../../../layouts/AccountLayout.astro";
+---
+
+<AccountLayout title="Review submissions" active="reviews">
+    <header class="account-header">
+        <h1>Review submissions</h1>
+        <p>
+            Pieces submitted to the Journal wait here. Approving one publishes it
+            with the next rebuild (at most an hour).
+        </p>
+    </header>
+
+    <div class="account-gate" id="reviews-gate" hidden>
+        <p>This page is for the editor. Sign in with the owner account to continue.</p>
+        <a class="account-button" href="/login/?next=/account/reviews/">Sign in</a>
+    </div>
+
+    <p class="account-status" id="reviews-status" role="status"></p>
+
+    <section class="account-card" id="reviews-pending-card" hidden>
+        <h2>Waiting for a decision</h2>
+        <ul class="review-list" id="reviews-pending"></ul>
+        <p class="account-empty" id="reviews-pending-empty" hidden>Nothing is waiting. Good.</p>
+    </section>
+
+    <section class="account-card" id="reviews-history-card" hidden>
+        <h2>Recent decisions</h2>
+        <ul class="review-list" id="reviews-history"></ul>
+    </section>
+</AccountLayout>
+
+<script src="../../../scripts/account-reviews.js"></script>

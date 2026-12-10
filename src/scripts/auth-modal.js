@@ -346,7 +346,10 @@ if (typeof window !== 'undefined') {
 // 在页面加载时检查是否应显示弹窗。
 // 访客关掉过一次之后，后续页面不再自动弹出；只有点「需要账号」的功能时
 // 才会由那些地方显式调用 showAuthModal() 打开。
-if (typeof window !== 'undefined' && !hasDismissedAuthPrompt()) {
+// 账户区与登录页自带明确的登录入口，自动弹窗只会挡住它们，所以跳过。
+const skipAutoPrompt = /^\/(zh-cn\/)?(account|login)\//.test(window.location.pathname);
+
+if (typeof window !== 'undefined' && !skipAutoPrompt && !hasDismissedAuthPrompt()) {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', showAuthModal);
   } else {

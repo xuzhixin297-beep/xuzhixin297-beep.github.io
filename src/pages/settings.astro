@@ -4,137 +4,21 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 
 <SiteLayout title="Settings">
     <main class="settings-page">
-      <header class="settings-header">      
-         <h1>Settings</h1>
-         <p>Customize your experience on Antemundane sprǣc.</p>
-      </header>
+        <header class="settings-header">
+            <h1>Settings</h1>
+            <p>Account settings now live with the rest of your account.</p>
+        </header>
 
-        
-       <section class="settings-card language-settings">
-          <div class="settings-description">
-            <h2>Language</h2>
-            <p>Choose your preferred language for the website.</p>
-          </div>
-
-          <div class="language-options">
-           <label for="site-language">Website language</label>
-
-           <select id="site-language">
-             <option value="en">English</option>
-             <option value="zh-cn">简体中文</option>
-           </select>
-          </div>
-       </section>
-
-
-        <section class="settings-card theme-settings">
-          <div class="settings-description">
-            <h2>Appearance</h2>
-            <p>Choose the preferred theme for the website.</p>
-          </div>
-
-          <div class="theme-options">
-            <button
-                class="theme-option light-option"
-                data-theme="light"
-                type="button"
-                aria-pressed="false"
-             >
-              <span class="theme-preview light-preview">
-                <span class="theme-icon" aria-hidden="true">☀</span>
-               </span>
-              <span class="theme-option-label">Light</span>
-            </button>
-
-            <button
-              class="theme-option dark-option"
-              data-theme="dark"
-              type="button"
-              aria-pressed="false"
-            >
-              <span class="theme-preview dark-preview">
-                <span class="theme-icon" aria-hidden="true">☾</span>
-              </span>
-              <span class="theme-option-label">Dark</span>
-            </button>
-         </div>
-        </section>
-
-        <section class="settings-card account-settings">
-          <div class="settings-description">
-            <h2>Account</h2>
-            <p>Manage your profile information.</p>
-          </div>
-
-          <div class="account-form">
-            <div class="form-group">
-              <label for="display-name">Display Name</label>
-              <input 
-                type="text" 
-                id="display-name" 
-                placeholder="Enter your display name"
-                maxlength="32"
-              />
-              <small id="name-error" class="error-text" style="display: none;"></small>
-            </div>
-
-            <div class="form-group">
-              <label for="language-preference">Language Preference</label>
-              <select id="language-preference">
-                <option value="en">English</option>
-                <option value="zh-cn">简体中文 (Simplified Chinese)</option>
-                <option value="zh-tw">繁體中文 (Traditional Chinese)</option>
-                <option value="ja">日本語 (Japanese)</option>
-                <option value="ko">한국어 (Korean)</option>
-              </select>
-            </div>
-
-            <div class="form-group avatar-group">
-              <label>Profile Picture</label>
-              <div class="avatar-preview-container">
-                <img id="avatar-preview" class="avatar-preview" src="" alt="Avatar preview" style="display: none;" />
-                <div id="avatar-placeholder" class="avatar-placeholder">📷</div>
-              </div>
-              <input 
-                type="file" 
-                id="avatar-upload" 
-                accept="image/*"
-                style="display: none;"
-              />
-              <button type="button" id="avatar-btn" class="btn-secondary">Choose Image</button>
-              <small id="avatar-error" class="error-text" style="display: none;"></small>
-            </div>
-
-            <div class="form-actions">
-              <button type="button" id="save-profile-btn" class="btn-primary" disabled>Save Changes</button>
-              <span id="save-status" class="status-text" style="display: none;"></span>
-            </div>
-          </div>
-        </section>
+        <p>
+            <a class="settings-redirect-link" href="/account/settings/">
+                Continue to your account settings →
+            </a>
+        </p>
     </main>
 </SiteLayout>
 
-<script>
-  import { goToLocale, localeFromPathname, persistLocalePreference } from "../scripts/locale-preference.js";
-
-  const languageSelect = document.getElementById("site-language");
-
-  if (languageSelect) {
-    languageSelect.value = localeFromPathname(window.location.pathname);
-
-    languageSelect.addEventListener("change", async () => {
-      const selectedLanguage = languageSelect.value;
-
-      // Record the choice before navigating: the account still holds the old
-      // preference until the write lands, and the previous code let that
-      // stale value pull the page straight back to the other language.
-      await Promise.race([
-        persistLocalePreference(selectedLanguage),
-        new Promise((resolve) => window.setTimeout(resolve, 2000)),
-      ]);
-      goToLocale(selectedLanguage);
-    });
-  }
+<script is:inline>
+    // Keep the reader in the same language build they came from.
+    const prefix = window.location.pathname.startsWith("/zh-cn/") ? "/zh-cn" : "";
+    window.location.replace(`${prefix}/account/settings/${window.location.search}`);
 </script>
-
-<script src="../scripts/account-settings.js"></script>

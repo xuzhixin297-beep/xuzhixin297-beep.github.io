@@ -1,0 +1,251 @@
+import { supabase } from "../lib/supabase.js";
+import {
+    isMissingTable,
+    MISSING_TABLES_MESSAGE,
+    loadFriendships,
+    removeFriendship,
+    respondToRequest,
+    searchPeople,
+    sendFriendRequest,
+} from "../lib/community.js";
+
+const gate = document.getElementById("friends-gate");
+const tools = document.getElementById("friends-tools");
+const searchInput = document.getElementById("friend-search");
+const results = document.getElementById("friend-results");
+const incomingList = document.getElementById("friends-incoming");
+const incomingCard = document.getElementById("friends-incoming-card");
+const outgoingList = document.getElementById("friends-outgoing");
+const outgoingCard = document.getElementById("friends-outgoing-card");
+const friendsList = document.getElementById("friends-list");
+const friendsCard = document.getElementById("friends-list-card");
+const friendsEmpty = document.getElementById("friends-empty");
+const statusEl = document.getElementById("friends-status");
+
+let searchTimer = null;
+let searchToken = 0;
+
+function setStatus(message, tone = "") {
+    if (!statusEl) return;
+    statusEl.textContent = message || "";
+    statusEl.dataset.tone = tone;
+}
+
+function avatarElement(person) {
+    if (person.avatar_url) {
+        const img = document.createElement("img");
+        img.className = "account-avatar";
+        img.src = person.avatar_url;
+        img.alt = "";
+        return img;
+    }
+    const span = document.createElement("span");
+    span.className = "account-avatar account-avatar-initials";
+    span.textContent = (person.display_name || "?").slice(0, 1).toUpperCase();
+    return span;
+}
+
+function personRow(person, actions) {
+    const item = document.createElement("li");
+    item.className = "account-person";
+
+    const identity = document.createElement("div");
+    identity.className = "account-person-identity";
+    identity.append(avatarElement(person));
+
+    const text = document.createElement("div");
+    const name = document.createElement("p");
+    name.className = "account-person-name";
+    name.textContent = person.display_name || "Member";
+    text.append(name);
+    if (person.bio) {
+        const bio = document.createElement("p");
+        bio.className = "account-person-bio";
+        bio.textContent = person.bio.length > 120 ? `${person.bio.slice(0, 120)}…` : person.bio;
+        text.append(bio);
+    }
+    identity.append(text);
+
+    const controls = document.createElement("div");
+    controls.className = "account-person-actions";
+    for (const action of actions) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = action.primary ? "account-button" : "account-link-button";
+        button.textContent = action.label;
+        button.addEventListener("click", async () => {
+            button.disabled = true;
+            try {
+                await action.run();
+            } catch (error) {
+                console.error(error);
+                if (isMissingTable(error)) setStatus(MISSING_TABLES_MESSAGE, "error");
+                else setStatus(error.message || "That did not work. Please retry.", "error");
+                button.disabled = false;
+            }
+        });
+        controls.append(button);
+    }
+
+    item.append(identity, controls);
+    return item;
+}
+
+function renderIncoming(rows) {
+    if (!incomingCard) return;
+    incomingCard.hidden = rows.length === 0;
+    incomingList.replaceChildren();
+    for (const row of rows) {
+        incomingList.append(
+            personRow(row, [
+                {
+                    label: "Accept",
+                    primary: true,
+                    run: async () => {
+                        await respondToRequest(row.id, true);
+                        setStatus(`You are now friends with ${row.display_name}.`, "success");
+                        await refresh();
+                    },
+                },
+                {
+                    label: "Decline",
+                    run: async () => {
+                        await respondToRequest(row.id, false);
+                        setStatus("Request declined.");
+                        await refresh();
+                    },
+                },
+            ])
+        );
+    }
+}
+
+function renderOutgoing(rows) {
+    if (!outgoingCard) return;
+    outgoingCard.hidden = rows.length === 0;
+    outgoingList.replaceChildren();
+    for (const row of rows) {
+        outgoingList.append(
+            personRow(row, [
+                {
+                    label: "Cancel",
+                    run: async () => {
+                        await removeFriendship(row.id);
+                        setStatus("Request withdrawn.");
+                        await refresh();
+                    },
+                },
+            ])
+        );
+    }
+}
+
+function renderFriends(rows) {
+    if (!friendsCard) return;
+    friendsCard.hidden = false;
+    friendsList.replaceChildren();
+    friendsEmpty.hidden = rows.length > 0;
+
+    for (const row of rows) {
+        friendsList.append(
+            personRow(row, [
+                {
+                    label: "Remove",
+                    run: async () => {
+                        if (!window.confirm(`Remove ${row.display_name} from your friends?`)) return;
+                        await removeFriendship(row.id);
+                        setStatus("Friend removed.");
+                        await refresh();
+                    },
+                },
+            ])
+        );
+    }
+}
+
+function renderSearchResults(rows) {
+    if (!results) return;
+    results.replaceChildren();
+
+    if (!rows.length) {
+        const empty = document.createElement("li");
+        empty.className = "account-empty";
+        empty.textContent = "No reader matches that name.";
+        results.append(empty);
+        return;
+    }
+
+    for (const person of rows) {
+        results.append(
+            personRow(person, [
+                {
+                    label: "Add friend",
+                    primary: true,
+                    run: async () => {
+                        await sendFriendRequest(person.id);
+                        setStatus(`Request sent to ${person.display_name}.`, "success");
+                        results.replaceChildren();
+                        await refresh();
+                    },
+                },
+            ])
+        );
+    }
+}
+
+async function refresh() {
+    try {
+        const { user, friends, incoming, outgoing } = await loadFriendships();
+        if (!user) {
+            if (gate) gate.hidden = false;
+            return;
+        }
+        if (tools) tools.hidden = false;
+        renderIncoming(incoming);
+        renderOutgoing(outgoing);
+        renderFriends(friends);
+    } catch (error) {
+        console.error(error);
+        if (isMissingTable(error)) {
+            setStatus(MISSING_TABLES_MESSAGE, "error");
+            if (tools) tools.hidden = false;
+        }
+    }
+}
+
+if (searchInput) {
+    searchInput.addEventListener("input", () => {
+        window.clearTimeout(searchTimer);
+        const query = searchInput.value.trim();
+        if (query.length < 2) {
+            results.replaceChildren();
+            return;
+        }
+        searchTimer = window.setTimeout(async () => {
+            const token = ++searchToken;
+            try {
+                const people = await searchPeople(query);
+                if (token !== searchToken) return; // a newer keystroke won
+                renderSearchResults(people);
+            } catch (error) {
+                console.error(error);
+                if (isMissingTable(error)) setStatus(MISSING_TABLES_MESSAGE, "error");
+            }
+        }, 250);
+    });
+}
+
+async function boot() {
+    if (!supabase) {
+        setStatus("Accounts are not configured on this build.", "error");
+        return;
+    }
+    const { data } = await supabase.auth.getUser();
+    if (!data?.user) {
+        if (gate) gate.hidden = false;
+        return;
+    }
+    await refresh();
+}
+
+boot();

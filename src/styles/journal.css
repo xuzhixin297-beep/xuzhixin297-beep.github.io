@@ -525,3 +525,241 @@
     outline: 2px solid var(--accent-color);
     outline-offset: 3px;
 }
+/* =============================================================
+   Journal — community submissions
+   ============================================================= */
+
+.journal-community {
+    margin-top: 72px;
+    padding-top: 40px;
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.journal-community-intro {
+    max-width: 62ch;
+    margin: 0 0 18px;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--text-secondary, #94a3b8);
+}
+
+.journal-submit-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 28px;
+    padding: 8px 16px;
+    border: 1px solid rgba(180, 83, 9, 0.5);
+    border-radius: 8px;
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+    color: #e8b981;
+    text-decoration: none;
+}
+
+.journal-submit-link:hover {
+    background: rgba(180, 83, 9, 0.18);
+}
+
+.light-theme .journal-submit-link {
+    color: #92500c;
+}
+
+.journal-community-empty {
+    font-size: 0.86rem;
+    color: var(--text-tertiary, #64748b);
+}
+
+.journal-community-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+}
+
+.journal-community-card {
+    padding: 18px 20px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.3);
+}
+
+.light-theme .journal-community-card {
+    background: #ffffff;
+    border-color: #e2e8f0;
+}
+
+.journal-community-page .article-body {
+    margin-top: 24px;
+}
+
+/* ---------- submission form ---------- */
+
+.journal-submit-page {
+    max-width: 780px;
+}
+
+.journal-submit-gate {
+    padding: 20px;
+    border: 1px dashed rgba(148, 163, 184, 0.4);
+    border-radius: 10px;
+    font-size: 0.9rem;
+    color: var(--text-secondary, #94a3b8);
+}
+
+.journal-submit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 24px;
+}
+
+.journal-submit-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+
+.journal-submit-row label {
+    font-size: 0.76rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-tertiary, #64748b);
+}
+
+.journal-submit-row input,
+.journal-submit-row select,
+.journal-submit-row textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    border-radius: 8px;
+    background: rgba(2, 6, 23, 0.42);
+    color: inherit;
+    font: inherit;
+    font-size: 0.92rem;
+}
+
+.light-theme .journal-submit-row input,
+.light-theme .journal-submit-row select,
+.light-theme .journal-submit-row textarea {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+.journal-submit-row textarea {
+    resize: vertical;
+    line-height: 1.65;
+}
+
+.journal-submit-hint {
+    font-size: 0.74rem;
+    color: var(--text-tertiary, #64748b);
+}
+
+.journal-submit-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+}
+
+@media (max-width: 760px) {
+    .journal-submit-editor {
+        grid-template-columns: 1fr;
+    }
+}
+
+.journal-submit-preview {
+    padding: 12px 14px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 8px;
+    background: rgba(148, 163, 184, 0.05);
+    max-height: 480px;
+    overflow: auto;
+}
+
+.journal-submit-preview-label {
+    margin: 0 0 8px;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-tertiary, #64748b);
+}
+
+.journal-submit-preview-body {
+    font-size: 0.9rem;
+    line-height: 1.75;
+}
+
+.journal-submit-preview-body > :first-child {
+    margin-top: 0;
+}
+
+.journal-submit-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 4px;
+}
+
+.journal-submit-status {
+    font-size: 0.82rem;
+}
+
+.journal-submit-status[data-tone="success"] {
+    color: #34d399;
+}
+
+.journal-submit-status[data-tone="error"] {
+    color: #f87171;
+}
+
+.journal-submit-history {
+    margin-top: 44px;
+    padding-top: 28px;
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.journal-submit-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.journal-submit-list li {
+    padding: 14px 0 0;
+    border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.journal-submit-list li:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+/* ---------- reading column shared by journal article pages ---------- */
+
+.article-page {
+    width: min(880px, 92vw);
+    margin: 0 auto;
+    padding: 56px 0 96px;
+}
+
+.article-page .article-header h1 {
+    font-size: clamp(2rem, 4.2vw, 3.1rem);
+    line-height: 1.16;
+    overflow-wrap: anywhere;
+}
+
+.article-page .article-header p {
+    max-width: 68ch;
+    line-height: 1.7;
+    color: var(--text-secondary, #94a3b8);
+}
+
+.journal-submit-page .article-header h1,
+.journal-community-page .article-header h1 {
+    font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+}

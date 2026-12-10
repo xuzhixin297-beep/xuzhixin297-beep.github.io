@@ -1,0 +1,83 @@
+---
+import SiteLayout from "./SiteLayout.astro";
+import "../styles/account.css";
+
+const { title = "Your account", active = "friends" } = Astro.props;
+
+const links = [
+    { key: "friends", href: "/account/friends/", label: "Friends" },
+    { key: "profile", href: "/account/profile/", label: "Profile" },
+    { key: "settings", href: "/account/settings/", label: "Settings" },
+];
+---
+
+<SiteLayout title={`${title} — Antemundane sprǣc`}>
+    <main class="account-page">
+        <aside class="account-sidebar" aria-label="Account sections">
+            <p class="account-sidebar-eyebrow">YOUR ACCOUNT</p>
+
+            <nav class="account-nav">
+                {
+                    links.map((link) => (
+                        <a
+                            href={link.href}
+                            class="account-nav-link"
+                            aria-current={active === link.key ? "page" : undefined}
+                        >
+                            {link.label}
+                        </a>
+                    ))
+                }
+
+                <a
+                    href="/account/reviews/"
+                    class="account-nav-link"
+                    data-owner-only
+                    aria-current={active === "reviews" ? "page" : undefined}
+                    hidden
+                >
+                    Review submissions
+                    <span class="account-nav-badge" data-owner-badge hidden></span>
+                </a>
+            </nav>
+
+            <p class="account-sidebar-hint">
+                Friends see each other's profiles. Nothing else about your account
+                is visible to them.
+            </p>
+        </aside>
+
+        <section class="account-content">
+            <slot />
+        </section>
+    </main>
+</SiteLayout>
+
+<script>
+    import { supabase } from "../lib/supabase.js";
+    import { isModerator } from "../lib/community.js";
+
+    async function revealOwnerTools() {
+        if (!supabase) return;
+        const { data } = await supabase.auth.getUser();
+        if (!data?.user) return;
+        if (!(await isModerator())) return;
+
+        document.querySelectorAll("[data-owner-only]").forEach((element) => {
+            element.hidden = false;
+        });
+
+        const badge = document.querySelector("[data-owner-badge]");
+        if (!badge) return;
+        const { count } = await supabase
+            .from("journal_submissions")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "pending");
+        if (count) {
+            badge.textContent = String(count);
+            badge.hidden = false;
+        }
+    }
+
+    revealOwnerTools();
+</script>

@@ -2,8 +2,10 @@
 import { getCollection } from "astro:content";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import "../../styles/journal.css";
+import { fetchPublishedSubmissions } from "../../lib/journal-feed.mjs";
 
 const entries = await getCollection("articles");
+const community = await fetchPublishedSubmissions(12);
 
 const articles = entries
     .filter((entry) => !entry.id.startsWith("zh-cn/"))
@@ -148,6 +150,57 @@ const articles = entries
         </button>
 
     </nav>
+
+    <!-- Community submissions -->
+    <section class="journal-community">
+        <div class="journal-library-heading">
+            <p class="eyebrow">FROM THE COMMUNITY</p>
+            <h2>Pieces accepted from readers</h2>
+            <p class="journal-community-intro">
+                Any reader with an account can submit an essay, question or reflection.
+                Every piece is read before it is published.
+            </p>
+            <a class="journal-submit-link" href="/journal/submit/">
+                Submit a piece
+                <span aria-hidden="true">→</span>
+            </a>
+        </div>
+
+        {
+            community.length === 0 ? (
+                <p class="journal-community-empty">
+                    No reader submissions have been published yet. The first one could be yours.
+                </p>
+            ) : (
+                <div class="journal-community-list">
+                    {community.map((piece) => (
+                        <article class="journal-community-card">
+                            <p class="journal-card-meta">
+                                {{
+                                    essay: "Essay",
+                                    question: "Question",
+                                    reflection: "Reflection",
+                                }[piece.section] || "Essay"}
+                                <span aria-hidden="true">—</span>
+                                {new Date(piece.published_at).toLocaleDateString("en-GB", {
+                                    year: "numeric",
+                                    month: "long",
+                                })}
+                                <span aria-hidden="true">·</span>
+                                {piece.author_name}
+                            </p>
+
+                            <h3 class="journal-card-title">
+                                <a href={`/journal/community/${piece.id}/`}>{piece.title}</a>
+                            </h3>
+
+                            <p class="journal-card-description">{piece.abstract}</p>
+                        </article>
+                    ))}
+                </div>
+            )
+        }
+    </section>
 
 </SiteLayout>
 
