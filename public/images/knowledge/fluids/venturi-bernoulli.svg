@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <rect width="960" height="540" fill="#ffffff"/>
+  <text x="80" y="52" font-size="20" fill="#475569" font-family="Segoe UI, Arial, sans-serif">Venturi tube: faster flow, lower pressure</text>
+  <path d="M80,200 L400,200 C450,200 450,240 500,240 L560,240 C610,240 610,200 660,200 L880,200 L880,340 L660,340 C610,340 610,300 560,300 L500,300 C450,300 450,340 400,340 L80,340 Z"
+        fill="#eff6ff" stroke="none"/>
+  <path d="M80,200 L400,200 C450,200 450,240 500,240 L560,240 C610,240 610,200 660,200 L880,200" fill="none" stroke="#334155" stroke-width="4"/>
+  <path d="M80,340 L400,340 C450,340 450,300 500,300 L560,300 C610,300 610,340 660,340 L880,340" fill="none" stroke="#334155" stroke-width="4"/>
+  <line x1="120" y1="268" x2="300" y2="268" stroke="#0f172a" stroke-width="2.5" marker-end="url(#head)"/>
+  <line x1="160" y1="316" x2="300" y2="316" stroke="#475569" stroke-width="2.5" marker-end="url(#head)"/>
+  <line x1="480" y1="270" x2="600" y2="270" stroke="#0f172a" stroke-width="2.5" marker-end="url(#head)"/>
+  <rect x="196" y="70" width="16" height="130" fill="#bfdbfe" stroke="#334155" stroke-width="2"/>
+  <rect x="512" y="170" width="16" height="70" fill="#bfdbfe" stroke="#334155" stroke-width="2"/>
+  <text x="204" y="62" font-size="18" fill="#0f172a" text-anchor="middle">p₁</text>
+  <text x="520" y="162" font-size="18" fill="#0f172a" text-anchor="middle">p₂</text>
+  <text x="150" y="382" font-size="17" fill="#334155">A₁, v₁ (slow)</text>
+  <text x="470" y="382" font-size="17" fill="#334155">A₂ small, v₂ fast</text>
+  <text x="760" y="382" font-size="17" fill="#334155">A₁, v₁ again</text>
+  <text x="80" y="442" font-size="17" fill="#0f172a">same streamline: p + ½ρv² + ρgh is constant</text>
+  <text x="80" y="482" font-size="16" fill="#64748b">the shorter column at the throat shows the pressure drop</text>
+  <defs>
+    <marker id="head" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#0f172a"/></marker>
+  </defs>
+</svg>
