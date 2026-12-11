@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 540" role="img" aria-labelledby="minkowski-title minkowski-desc">
+  <title id="minkowski-title">Light cone in Minkowski spacetime</title>
+  <desc id="minkowski-desc">A spacetime diagram with time upward and space to the right. Two dashed light rays at forty-five degrees through the origin bound the future and past light cones. Event E lies inside the future cone on a particle worldline, event P lies in the past cone, and a point far to the right lies outside the cone in the spacelike region.</desc>
+  <rect width="760" height="540" fill="#ffffff"/>
+  <defs>
+    <marker id="minkowski-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+    </marker>
+  </defs>
+
+  <polygon points="380,290 100,10 660,10" fill="#dbeafe" fill-opacity="0.5"/>
+  <polygon points="380,290 100,530 660,530" fill="#e2e8f0" fill-opacity="0.6"/>
+
+  <line x1="70" y1="290" x2="700" y2="290" stroke="#334155" stroke-width="2" marker-end="url(#minkowski-arrow)"/>
+  <line x1="380" y1="520" x2="380" y2="40" stroke="#334155" stroke-width="2" marker-end="url(#minkowski-arrow)"/>
+  <text x="706" y="284" font-family="Georgia, 'Times New Roman', serif" font-size="19" fill="#334155">x</text>
+  <text x="362" y="42" font-family="Georgia, 'Times New Roman', serif" font-size="19" fill="#334155">t</text>
+
+  <line x1="90" y1="580" x2="670" y2="0" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="8 6"/>
+  <line x1="90" y1="0" x2="670" y2="580" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="8 6"/>
+
+  <text x="560" y="70" font-family="Georgia, 'Times New Roman', serif" font-size="16" fill="#1d4ed8">light ray</text>
+  <text x="560" y="90" font-family="Georgia, 'Times New Roman', serif" font-size="16" fill="#1d4ed8">x = c t</text>
+
+  <line x1="380" y1="290" x2="530" y2="140" stroke="#0f766e" stroke-width="4" stroke-linecap="round"/>
+  <line x1="380" y1="290" x2="260" y2="410" stroke="#0f766e" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="500" cy="170" r="7" fill="#0f766e"/>
+  <text x="514" y="166" font-family="Georgia, 'Times New Roman', serif" font-size="17" fill="#0f766e">event E</text>
+  <text x="514" y="188" font-family="Georgia, 'Times New Roman', serif" font-size="14" fill="#475569">future of O</text>
+
+  <circle cx="300" cy="370" r="7" fill="#0f766e"/>
+  <text x="220" y="400" font-family="Georgia, 'Times New Roman', serif" font-size="17" fill="#0f766e">event P</text>
+  <text x="220" y="422" font-family="Georgia, 'Times New Roman', serif" font-size="14" fill="#475569">past of O</text>
+
+  <circle cx="380" cy="290" r="6" fill="#111827"/>
+  <text x="300" y="316" font-family="Georgia, 'Times New Roman', serif" font-size="17" fill="#111827">O, here and now</text>
+
+  <circle cx="630" cy="330" r="6" fill="#b45309"/>
+  <text x="588" y="368" font-family="Georgia, 'Times New Roman', serif" font-size="16" fill="#b45309">spacelike</text>
+  <text x="548" y="390" font-family="Georgia, 'Times New Roman', serif" font-size="13" fill="#92400e">no signal can connect</text>
+
+  <text x="240" y="70" font-family="Georgia, 'Times New Roman', serif" font-size="16" fill="#1e3a8a">future light cone</text>
+  <text x="240" y="500" font-family="Georgia, 'Times New Roman', serif" font-size="16" fill="#475569">past light cone</text>
+  <text x="452" y="228" font-family="Georgia, 'Times New Roman', serif" font-size="14" fill="#0f766e">worldline</text>
+</svg>
