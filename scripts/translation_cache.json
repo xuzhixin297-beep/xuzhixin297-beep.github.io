@@ -11161,5 +11161,6 @@
   "deepseek-v1|en|zh-CN|p|. A positive coefficient makes": ". 正系数使得",
   "deepseek-v1|en|zh-CN|p|fall with energy, the screening case; a negative one makes it rise. QCD has the most negative coefficient, so the strong coupling moves the most over a decade, which is why the curves chase each other. Extrapolate to": "随能量下降,即屏蔽情形;负值则使其上升。QCD 的系数最负,因此强耦合在一个数量级内变化最大,这正是各条曲线相互追逐的原因。外推到",
   "deepseek-v1|en|zh-CN|p|, fourteen decades in": ",一百四十年间",
-  "deepseek-v1|en|zh-CN|p|, which is a logarithm of": ",它是……的对数"
+  "deepseek-v1|en|zh-CN|p|, which is a logarithm of": ",它是……的对数",
+  "deepseek-v1|en|zh-CN|block:p|In the Standard Model the coefficients are ZXQ0QXZ, ZXQ1QXZ, and ZXQ2QXZ. A positive coefficient makes ZXQ3QXZ fall with energy, the screening case; a negative one makes it rise. QCD has the most negative coefficient, so the strong coupling moves the most over a decade, which is why the curves chase each other. Extrapolate to ZXQ4QXZ, fourteen decades in ZXQ5QXZ, which is a logarithm of ZXQ6QXZ.": "在标准模型中,这些系数是 ZXQ0QXZ、ZXQ1QXZ 和 ZXQ2QXZ。正系数使 ZXQ3QXZ 随能量下降,即屏蔽情形;负系数则使其上升。QCD 的系数最负,因此强耦合在一个数量级跨度内变化最大,这正是各条曲线相互追逐的原因。外推到 ZXQ4QXZ,即 ZXQ5QXZ 中的十四个数量级,也就是 ZXQ6QXZ 的一个对数。"
 }
