@@ -42,14 +42,24 @@ const {
 
             <h1>{title}</h1>
 
-            <p class="subject-introduction">
-                {introduction}
-            </p>
+            {introduction && (
+                <p class="subject-introduction">
+                    {introduction}
+                </p>
+            )}
 
             <p class="subject-secondary">
                 Question. Explore. Discover.
             </p>
         </section>
+
+        {/* Pages that own a branch search render it here, between the
+            introduction and the article body. */}
+        {Astro.slots.has("search") && (
+            <section class="subject-subpage-search">
+                <slot name="search" />
+            </section>
+        )}
 
         <section class="subject-subpage-content">
           {contentHtml ? (
@@ -118,6 +128,10 @@ const {
 </SiteLayout>
 
 <style>
+    .subject-subpage-search {
+        margin: 0 0 6px;
+    }
+
     .knowledge-branch-children {
         margin: 64px auto 0;
         max-width: 1100px;

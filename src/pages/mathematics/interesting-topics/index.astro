@@ -1,6 +1,10 @@
 ---
 import SubjectSubpage from "../../../components/SubjectSubpage.astro";
-import { mathematicsTopics } from "../../../generated/knowledge-content.js";
+import BranchSearch from "../../../components/BranchSearch.astro";
+import {
+    mathematicsTopics,
+    mathematicsSearchIndex
+} from "../../../generated/knowledge-content.js";
 ---
 
 <SubjectSubpage
@@ -11,4 +15,10 @@ import { mathematicsTopics } from "../../../generated/knowledge-content.js";
     description={mathematicsTopics.description}
     contentHtml={mathematicsTopics.contentHtml}
     children={mathematicsTopics.children}
-/>
+>
+    <BranchSearch
+        slot="search"
+        subject="Mathematics"
+        items={mathematicsSearchIndex}
+    />
+</SubjectSubpage>

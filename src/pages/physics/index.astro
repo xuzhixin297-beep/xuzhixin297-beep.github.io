@@ -1,10 +1,8 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import BranchSearch from "../../components/BranchSearch.astro";
 import {
     physicsIntroductionHtml,
-    physicsIntroductionPreview,
-    physicsSearchIndex
+    physicsIntroductionPreview
 } from "../../generated/knowledge-content.js";
 
 const branches = [
@@ -84,8 +82,6 @@ const branches = [
                 question. Choose a path and start exploring.
             </p>
         </div>
-
-        <BranchSearch subject="Physics" items={physicsSearchIndex} />
 
         <div class="subject-branches">
             {branches.map((branch, index) => (
