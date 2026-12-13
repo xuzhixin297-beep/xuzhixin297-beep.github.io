@@ -18,6 +18,9 @@
     "verify:auth-prompt": "node tools/verify-auth-prompt.mjs",
     "smoke:deployed-board": "node tools/smoke-deployed-board.mjs",
     "build:studio-drawing": "vite build --config knowledge-studio/vite.excalidraw.config.mjs",
+    "studio": "powershell -NoProfile -ExecutionPolicy Bypass -File knowledge-studio/studio.ps1 -Action start",
+    "studio:status": "powershell -NoProfile -ExecutionPolicy Bypass -File knowledge-studio/studio.ps1 -Action status",
+    "studio:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File knowledge-studio/studio.ps1 -Action stop",
     "verify:sql-replay": "node tools/verify-sql-replay.mjs",
     "capacity": "node tools/capacity-report.mjs"
   },
