@@ -37,6 +37,14 @@ grant select, insert, update, delete on public.profiles to authenticated;
 `;
 
 await db.exec(prelude);
+// Create a pre-migration table and pending row, then apply and reapply the migration.
+await db.exec(sql.match(/create table if not exists public\.friendships\s*\([\s\S]*?\);/i)[0]);
+await db.exec(`
+  insert into auth.users (id) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
+  insert into public.friendships (requester_id, addressee_id)
+    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
+`);
+await db.exec(sql);
 await db.exec(sql);
 await db.exec(`
 grant select, insert, update, delete on public.friendships to authenticated;
@@ -100,27 +108,55 @@ const anonProfileDenied = await expectFailure(() =>
 check("anon cannot read public_profiles", anonProfileDenied);
 
 // 2. Friendships --------------------------------------------------------------
-await asRole("authenticated", owner, () =>
-  db.query(`insert into public.friendships (requester_id, addressee_id) values ('${owner}', '${member}')`),
+const legacy = await asRole("authenticated", "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", () =>
+  db.query(`update public.friendships set status = 'declined' returning status, request_message`),
 );
+check("legacy requests remain actionable without a message", legacy.rows[0]?.status === "declined" && legacy.rows[0].request_message === null);
+
+for (const [name, message] of [["null", null], ["empty", ""], ["whitespace", " \t\n\u00a0\u3000\ufeff"], ["101 code points", "😀".repeat(101)]]) {
+  check(`reject ${name} request message`, await expectFailure(() =>
+    asRole("authenticated", owner, () => db.query(
+      `insert into public.friendships (requester_id, addressee_id, request_message) values ('${owner}', '${member}', $1)`, [message],
+    )),
+  ));
+}
+const message = "😀".repeat(100);
+const created = await asRole("authenticated", owner, () => db.query(
+  `insert into public.friendships (id, requester_id, addressee_id, request_message, created_at, responded_at)
+   values ('${owner}', '${owner}', '${member}', $1, '2000-01-01', now())
+   returning id, request_message, created_at = now() as fresh, responded_at`, ["\t" + message + "\u3000"],
+));
+check("trim and retain 100 Unicode code points", created.rows[0].request_message === message);
+check("server sets id and timestamps", created.rows[0].id !== owner && created.rows[0].fresh && created.rows[0].responded_at === null);
+
+const respond = (user, assignment) => asRole("authenticated", user, () => db.query(
+  `update public.friendships set ${assignment} where id = '${created.rows[0].id}'`,
+));
+for (const user of [owner, outsider]) {
+  check(`${user === owner ? 'sender' : 'outsider'} cannot accept`, (await respond(user, "status = 'accepted'")).affectedRows === 0);
+}
+for (const assignment of [`id = '${member}'`, `requester_id = '${outsider}'`, `addressee_id = '${outsider}'`, "request_message = 'rewrite'", "request_message = null", "created_at = '2000-01-01'"]) {
+  check(`recipient cannot alter ${assignment.split(' ')[0]}`, await expectFailure(() => respond(member, `status = 'accepted', ${assignment}`)));
+}
+check("recipient must accept or decline", await expectFailure(() => respond(member, "status = 'pending'")));
 
 const reverseDuplicate = await expectFailure(() =>
   asRole("authenticated", member, () =>
-    db.query(`insert into public.friendships (requester_id, addressee_id) values ('${member}', '${owner}')`),
+    db.query(`insert into public.friendships (requester_id, addressee_id, request_message) values ('${member}', '${owner}', 'a')`),
   ),
 );
 check("one relationship per pair, either direction", reverseDuplicate);
 
 const selfRequest = await expectFailure(() =>
   asRole("authenticated", outsider, () =>
-    db.query(`insert into public.friendships (requester_id, addressee_id) values ('${outsider}', '${outsider}')`),
+    db.query(`insert into public.friendships (requester_id, addressee_id, request_message) values ('${outsider}', '${outsider}', 'a')`),
   ),
 );
 check("cannot befriend yourself", selfRequest);
 
 const forgedRequest = await expectFailure(() =>
   asRole("authenticated", outsider, () =>
-    db.query(`insert into public.friendships (requester_id, addressee_id) values ('${owner}', '${member}')`),
+    db.query(`insert into public.friendships (requester_id, addressee_id, request_message) values ('${owner}', '${outsider}', 'a')`),
   ),
 );
 check("cannot send a request on someone else's behalf", forgedRequest);
@@ -132,11 +168,13 @@ check("unrelated reader sees no friendships", outsiderSees.rows[0].n === 0);
 
 const accepted = await asRole("authenticated", member, () =>
   db.query(
-    `update public.friendships set status = 'accepted', responded_at = now()
-     where addressee_id = '${member}' returning status`,
+    `update public.friendships set status = 'accepted', responded_at = '2000-01-01'
+     where addressee_id = '${member}' returning status, responded_at = now() as stamped, request_message`,
   ),
 );
 check("addressee can accept", accepted.rows[0]?.status === "accepted");
+check("acceptance timestamp set by server and message preserved", accepted.rows[0]?.stamped && accepted.rows[0].request_message === message);
+check("decision is final", (await respond(member, "status = 'declined'")).affectedRows === 0);
 
 // 3. Journal submissions ------------------------------------------------------
 const shortTitle = await expectFailure(() =>

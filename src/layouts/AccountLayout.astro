@@ -6,6 +6,7 @@ const { title = "Your account", active = "friends" } = Astro.props;
 
 const links = [
     { key: "friends", href: "/account/friends/", label: "Friends" },
+    { key: "messages", href: "/account/messages/", label: "Messages" },
     { key: "profile", href: "/account/profile/", label: "Profile" },
     { key: "settings", href: "/account/settings/", label: "Settings" },
 ];
@@ -25,6 +26,7 @@ const links = [
                             aria-current={active === link.key ? "page" : undefined}
                         >
                             {link.label}
+                            {link.key === 'messages' && <span class="account-nav-badge" data-unread hidden></span>}
                         </a>
                     ))
                 }

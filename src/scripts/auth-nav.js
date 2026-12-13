@@ -1,6 +1,26 @@
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 import { localeFromPathname, localizePath } from "./locale-preference.js";
 
+import { subscribeMessages } from '../lib/messaging.js';
+
+const locale = localeFromPathname(location.pathname);
+const messageLink = document.querySelector('[data-messages-link]');
+const sidebar = document.querySelector('.account-nav [data-unread]')?.parentElement;
+for (const link of [messageLink, sidebar]) {
+    if (!link) continue;
+    link.href = localizePath('/account/messages/', locale);
+}
+if (messageLink) subscribeMessages(({ user, inbox }) => {
+    const total = user ? inbox.reduce((sum, row) => sum + Number(row.unread), 0) : 0;
+    const label = locale === 'zh-cn' ? `消息，${total} 条未读` : `Messages, ${total} unread`;
+    messageLink.setAttribute('aria-label', label);
+    messageLink.title = label;
+    for (const badge of document.querySelectorAll('[data-unread]')) {
+        badge.hidden = !total;
+        badge.textContent = total > 99 ? '99+' : total ? String(total) : '';
+    }
+});
+
 const anonEl = document.querySelector("[data-auth-anon]");
 const userEl = document.querySelector("[data-auth-user]");
 const avatarImg = document.querySelector("[data-auth-avatar]");

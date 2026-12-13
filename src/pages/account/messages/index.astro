@@ -1,0 +1,54 @@
+---
+import AccountLayout from '../../../layouts/AccountLayout.astro';
+import '../../../styles/messages.css';
+---
+<AccountLayout title="Messages" active="messages">
+    <div class="dm" translate="no" data-pagefind-ignore>
+        <header class="dm-toolbar">
+            <h1 id="dm-title">Messages</h1>
+            <span role="status" id="dm-connection"></span>
+            <button id="dm-refresh" hidden>Refresh</button>
+        </header>
+        <div id="dm-gate" class="account-gate" hidden>
+            <p id="dm-signin"></p><a class="account-button" id="dm-login"></a>
+        </div>
+        <div id="dm-shell" hidden>
+            <div class="dm-grid">
+                <section class="dm-directory" aria-labelledby="dm-title">
+                    <input id="dm-search" type="search" autocomplete="off" />
+                    <div id="dm-list"></div>
+                    <a id="dm-find"></a>
+                </section>
+                <div class="dm-placeholder" id="dm-placeholder">
+                    <svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="5" y="10" width="38" height="28" rx="5"/><path d="m6 13 18 14 18-14M7 36l12-13m22 13L29 23"/>
+                    </svg>
+                    <p id="dm-prompt"></p>
+                </div>
+                <section id="dm-chat" aria-labelledby="dm-person" hidden>
+                    <div class="dm-heading">
+                        <button id="dm-back"></button>
+                        <a id="dm-person"></a><span id="dm-online"></span>
+                    </div>
+                    <div class="dm-window">
+                        <div id="dm-scroll" tabindex="0" role="region" aria-labelledby="dm-person">
+                            <button id="dm-older" hidden></button>
+                            <div id="dm-log"></div>
+                            <p id="dm-empty" role="status"></p>
+                        </div>
+                        <button id="dm-jump" hidden></button>
+                    </div>
+                    <div id="dm-alert" role="status"></div>
+                    <div id="dm-relation"></div>
+                    <form id="dm-compose" autocomplete="off">
+                        <textarea id="dm-body" rows="2" dir="auto" aria-describedby="dm-count" spellcheck="false"></textarea>
+                        <div class="dm-actions"><small id="dm-help"></small><span id="dm-count"></span><button id="dm-send" type="submit" disabled></button></div>
+                    </form>
+                </section>
+            </div>
+            <label class="dm-privacy"><input type="checkbox" id="dm-visible" /><span id="dm-sharing"></span></label>
+            <p id="dm-note" role="status"></p>
+        </div>
+    </div>
+</AccountLayout>
+<script src="../../../scripts/messages.js"></script>

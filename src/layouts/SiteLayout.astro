@@ -120,6 +120,10 @@ const {
                     <a href="/register/" class="auth-link auth-link-primary">{t.register}</a>
                   </span>
                   <span class="auth-user" data-auth-user hidden>
+                    <a href="/account/messages/" class="messages-link" data-messages-link aria-label="Messages">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+                      <span data-unread hidden></span>
+                    </a>
                     <a href="/account/friends/" class="auth-user-link" data-auth-user-link>
                       <img class="auth-avatar" data-auth-avatar alt="Avatar" style="display: none;" />
                       <span class="auth-name" data-auth-name>User</span>
@@ -149,3 +153,9 @@ const {
         <script src="../scripts/auth-nav.js"></script>
     </body>
 </html>
+
+<style>
+    .auth-user .messages-link { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; color: inherit; }
+    .messages-link:hover { color: var(--accent-color); }
+    .messages-link [data-unread]:not([hidden]) { position: absolute; top: -4px; right: -5px; min-width: 16px; padding: 0 4px; border-radius: 12px; background: #b42342; color: white; text-align: center; font: 600 11px/16px system-ui; }
+</style>

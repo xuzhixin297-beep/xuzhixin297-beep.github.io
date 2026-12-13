@@ -1,5 +1,7 @@
 import { supabase } from "../lib/supabase.js";
-import { personName, readerUrl, t } from "../lib/forum-i18n.js";
+import { isChinesePage, personName, readerUrl, t } from "../lib/forum-i18n.js";
+import { chatLink, requestFriend } from "../lib/friend-request.js";
+
 import {
     isMissingTable,
     MISSING_TABLES_MESSAGE,
@@ -7,8 +9,9 @@ import {
     removeFriendship,
     respondToRequest,
     searchPeople,
-    sendFriendRequest,
 } from "../lib/community.js";
+
+const zh = isChinesePage();
 
 const gate = document.getElementById("friends-gate");
 const tools = document.getElementById("friends-tools");
@@ -75,10 +78,19 @@ function personRow(person, actions) {
             : person.bio
         : t("No bio yet.");
     text.append(bio);
+    if (person.status === "pending") {
+        const note = document.createElement("p");
+        note.className = "account-request-message";
+        note.textContent = person.request_message
+            ? (zh ? "申请留言：" : "Request message: ") + person.request_message
+            : (zh ? "早期申请未附留言。" : "This older request has no message.");
+        text.append(note);
+    }
     identity.append(text);
 
     const controls = document.createElement("div");
     controls.className = "account-person-actions";
+    if (person.status === "accepted") controls.append(chatLink(person.userId));
     for (const action of actions) {
         const button = document.createElement("button");
         button.type = "button";
@@ -92,7 +104,9 @@ function personRow(person, actions) {
                 console.error(error);
                 if (isMissingTable(error)) setStatus(t(MISSING_TABLES_MESSAGE), "error");
                 else setStatus(error.message || t("That did not work. Please retry."), "error");
+            } finally {
                 button.disabled = false;
+                if (button.isConnected && document.activeElement === document.body) button.focus();
             }
         });
         controls.append(button);
@@ -183,7 +197,9 @@ function renderFriends(rows) {
                 {
                     label: t("Remove"),
                     run: async () => {
-                        if (!window.confirm(fill(t("Remove {name} from your friends?"), { name: row.display_name }))) return;
+                        const prompt = fill(t("Remove {name} from your friends?"), { name: row.display_name });
+                        const note = zh ? "聊天记录会保留。" : "Your chat history will be retained.";
+                        if (!window.confirm(prompt + "\n" + note)) return;
                         await removeFriendship(row.id);
                         setStatus(t("Friend removed."));
                         await refresh();
@@ -208,12 +224,12 @@ function renderSearchResults(rows) {
 
     for (const person of rows) {
         results.append(
-            personRow(person, [
+            personRow(person, person.status === "accepted" ? [] : [
                 {
                     label: t("Add friend"),
                     primary: true,
                     run: async () => {
-                        await sendFriendRequest(person.id);
+                        if (!(await requestFriend(person.id))) return;
                         setStatus(fill(t("Request sent to {name}."), { name: person.display_name }), "success");
                         results.replaceChildren();
                         await refresh();

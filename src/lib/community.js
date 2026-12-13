@@ -50,6 +50,8 @@ export async function searchPeople(query, limit = 8) {
     const cards = await getProfileCards(people.map((person) => person.id)).catch(() => new Map());
     return people.map((person) => ({
         ...person,
+        userId: person.id,
+        status: cards.get(person.id)?.relationship === "friend" ? "accepted" : null,
         bio: cards.get(person.id)?.bio || "",
     }));
 }
@@ -104,7 +106,7 @@ export async function getPublicProfile(userId) {
     const client = requireClient();
     const { data, error } = await client
         .from("public_profiles")
-        .select("id,display_name,avatar_url,bio")
+        .select("id,display_name,avatar_url")
         .eq("id", userId)
         .maybeSingle();
     if (error) throw error;
@@ -120,7 +122,7 @@ export async function loadFriendships() {
 
     const { data, error } = await client
         .from("friendships")
-        .select("id,requester_id,addressee_id,status,created_at,responded_at")
+        .select("id,requester_id,addressee_id,status,request_message,created_at,responded_at")
         .order("created_at", { ascending: false });
     if (error) throw error;
 
@@ -149,6 +151,7 @@ export async function loadFriendships() {
         return {
             id: row.id,
             status: row.status,
+            request_message: row.request_message,
             direction: row.requester_id === user.id ? "outgoing" : "incoming",
             created_at: row.created_at,
             userId: otherId,
@@ -167,7 +170,11 @@ export async function loadFriendships() {
     };
 }
 
-export async function sendFriendRequest(targetId) {
+export async function sendFriendRequest(targetId, message) {
+    const trimmed = typeof message === "string" ? message.trim() : "";
+    if (!trimmed || Array.from(trimmed).length > 100) {
+        throw new Error("Enter a message of 1–100 characters.");
+    }
     const client = requireClient();
     const user = await currentUser();
     if (!user) throw new Error("Sign in to add friends.");
@@ -202,6 +209,7 @@ export async function sendFriendRequest(targetId) {
     const { error } = await client.from("friendships").insert({
         requester_id: user.id,
         addressee_id: targetId,
+        request_message: trimmed,
         status: "pending",
     });
     if (error) throw error;
@@ -211,11 +219,10 @@ export async function respondToRequest(friendshipId, accept) {
     const client = requireClient();
     const { error } = await client
         .from("friendships")
-        .update({
-            status: accept ? "accepted" : "declined",
-            responded_at: new Date().toISOString(),
-        })
-        .eq("id", friendshipId);
+        .update({ status: accept ? "accepted" : "declined" })
+        .eq("id", friendshipId)
+        .select("id")
+        .single();
     if (error) throw error;
 }
 

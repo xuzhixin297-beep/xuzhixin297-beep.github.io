@@ -32,6 +32,7 @@ jobs:
         run: |
           node tools/verify-sql-replay.mjs
           node tools/verify-community-sql.mjs
+          node tools/verify-messages.mjs
 
       - name: Check for database credentials
         env:
@@ -59,7 +60,8 @@ jobs:
             docs/supabase-forum.sql \
             docs/supabase-forum-views.sql \
             docs/supabase-community.sql \
-            docs/supabase-profile-visibility.sql
+            docs/supabase-profile-visibility.sql \
+            docs/supabase-messages.sql
           do
             echo "::group::psql $file"
             psql "$DB_URL" -v ON_ERROR_STOP=1 --no-psqlrc -f "$file"

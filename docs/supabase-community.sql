@@ -46,6 +46,40 @@ create table if not exists public.friendships (
     constraint friendships_no_self check (requester_id <> addressee_id)
 );
 
+-- Existing requests have no message. Require one only on new inserts so
+-- recipients can still respond to those earlier requests without a backfill.
+alter table public.friendships add column if not exists request_message text;
+
+create or replace function public.guard_friendship()
+returns trigger language plpgsql set search_path = pg_catalog as $$
+begin
+    if tg_op = 'INSERT' then
+        -- Match JavaScript String.trim() including non-ASCII whitespace.
+        new.request_message := btrim(new.request_message,
+            U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF');
+        if new.request_message is null or char_length(new.request_message) not between 1 and 100 then
+            raise exception 'Friend request message must contain 1–100 characters' using errcode = '23514';
+        end if;
+        new.id := gen_random_uuid();
+        new.created_at := now();
+        new.responded_at := null;
+    else
+        if old.addressee_id is distinct from auth.uid() or old.status <> 'pending'
+            or new.status not in ('accepted', 'declined')
+            or (new.id, new.requester_id, new.addressee_id, new.request_message, new.created_at)
+               is distinct from (old.id, old.requester_id, old.addressee_id, old.request_message, old.created_at) then
+            raise exception 'Invalid friendship update' using errcode = '42501';
+        end if;
+        new.responded_at := now();
+    end if;
+    return new;
+end;
+$$;
+
+drop trigger if exists guard_friendship on public.friendships;
+create trigger guard_friendship before insert or update on public.friendships
+    for each row execute function public.guard_friendship();
+
 -- One relationship per pair, in either direction.
 create unique index if not exists friendships_pair_unique
     on public.friendships (
@@ -65,8 +99,8 @@ create policy "friendships_insert_own_request" on public.friendships
 
 drop policy if exists "friendships_update_participants" on public.friendships;
 create policy "friendships_update_participants" on public.friendships
-    for update using (auth.uid() in (requester_id, addressee_id))
-    with check (auth.uid() in (requester_id, addressee_id));
+    for update using (auth.uid() = addressee_id and status = 'pending')
+    with check (auth.uid() = addressee_id and status in ('accepted', 'declined'));
 
 drop policy if exists "friendships_delete_participants" on public.friendships;
 create policy "friendships_delete_participants" on public.friendships

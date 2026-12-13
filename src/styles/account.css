@@ -312,6 +312,58 @@
 }
 
 /* ---------- friends ---------- */
+.friend-request-dialog {
+    box-sizing: border-box;
+    width: min(28rem, 92vw);
+    margin: auto;
+    padding: 1.25rem;
+    border: 1px solid #64748b;
+    border-radius: 12px;
+    background: #111827;
+    color: #e6edf3;
+}
+
+.light-theme .friend-request-dialog {
+    background: #fff;
+    color: #1e293b;
+}
+
+.friend-request-dialog::backdrop {
+    background: rgba(2, 6, 23, 0.65);
+}
+
+.friend-request-dialog h2 {
+    margin: 0 0 1rem;
+    font-size: 1.2rem;
+}
+
+.friend-request-dialog textarea {
+    box-sizing: border-box;
+    resize: vertical;
+    font-size: 1rem;
+}
+
+.friend-request-dialog output {
+    text-align: right;
+    font-size: 0.85rem;
+}
+
+.friend-request-dialog [role="alert"] {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.friend-request-dialog .account-person-actions {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+}
+
+.account-request-message {
+    margin: 0.4rem 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.9rem;
+}
 
 .account-search {
     display: flex;
@@ -486,6 +538,11 @@
 @media (max-width: 620px) {
     .account-person {
         gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .account-person-identity {
+        flex-basis: 12rem;
     }
 
     .account-avatar {

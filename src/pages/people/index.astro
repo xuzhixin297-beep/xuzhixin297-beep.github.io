@@ -40,7 +40,8 @@ import "../../styles/account.css";
 
 <script>
     import { supabase } from "../../lib/supabase.js";
-    import { getProfileCard, sendFriendRequest } from "../../lib/community.js";
+    import { getProfileCard } from "../../lib/community.js";
+    import { chatLink, requestFriend } from "../../lib/friend-request.js";
     import { t, isChinesePage, href, personName } from "../../lib/forum-i18n.js";
 
     const zh = isChinesePage();
@@ -181,7 +182,7 @@ import "../../styles/account.css";
             const chip = document.createElement("span");
             chip.className = "reader-chip";
             chip.textContent = t("Friends");
-            actions.append(chip);
+            actions.append(chip, chatLink(profile.id));
             return;
         }
 
@@ -192,12 +193,14 @@ import "../../styles/account.css";
         button.addEventListener("click", async () => {
             button.disabled = true;
             try {
-                await sendFriendRequest(profile.id);
+                if (!(await requestFriend(profile.id))) return;
                 button.outerHTML = `<span class="reader-chip">${t("Request sent")}</span>`;
                 say(t("Friend request sent."), "success");
             } catch (error) {
                 say(error.message || t("The request could not be sent."), "error");
+            } finally {
                 button.disabled = false;
+                if (button.isConnected) button.focus();
             }
         });
         actions.append(button);
