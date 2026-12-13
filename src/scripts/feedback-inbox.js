@@ -36,7 +36,7 @@ function report(row) {
     const resolve = field('button');
     const details = field('details');
     const current = revision;
-    const pending = zh ? '待处理' : 'Pending';
+    const pending = zh ? '已查看 · 待处理' : 'Viewed · Pending';
     state.textContent = row.resolved_at ? (zh ? '已解决' : 'Resolved') : row.viewed_at ? pending : (zh ? '未查看' : 'Unread');
     state.classList.toggle('unseen', !row.viewed_at);
     resolve.hidden = !!row.resolved_at;
@@ -106,7 +106,8 @@ async function load(index, focus = false) {
         if (error) throw error;
         if (!data.length && index) return load(index - 1, focus);
         if (!data.length) {
-            status.textContent = zh ? '暂时没有反馈。' : 'No reports yet.';
+            status.textContent = archive ? (zh ? '暂无已解决的反馈。' : 'No resolved reports yet.')
+                : (zh ? '没有待处理的反馈。' : 'No pending reports.');
             return;
         }
         list.replaceChildren(...data.map(report));

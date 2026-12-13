@@ -29,7 +29,12 @@ for (const page of ['feedback','messages']) {
     if(owner){
         assert($('[data-feedback-owner][data-unseen]'));
         assert($('#feedback-list .unseen'));
+        assert(!$('#feedback-list button').closest('details'));
+        assert.equal($('#feedback-list button').textContent,'标记为已解决');
         $('#feedback-list summary').click();await wait(15);
+        assert.equal($('#feedback-list span').textContent,'已查看 · 待处理');
+        $('#feedback-pending').click();await wait(10);
+        assert.equal($('#feedback-list span').textContent,'已查看 · 待处理');
         assert(!row.resolved_at && row.viewed_at);
         assert(!$('[data-feedback-owner][data-unseen]'));
         $('#feedback-list button').click();await wait(10);
