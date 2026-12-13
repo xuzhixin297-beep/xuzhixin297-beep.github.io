@@ -16,6 +16,7 @@ const ui = {
         mathematicsOverview: 'Overview',
         mathematicsForum: 'Forum',
         mathematicsTopics: 'Interesting topics',
+        mathLab: 'Math Lab',
         mathematicsGames: 'Fun games',
 
         philosophy: 'Philosophy',
@@ -56,6 +57,7 @@ const ui = {
         mathematicsOverview: '概览',
         mathematicsForum: '讨论区',
         mathematicsTopics: '有趣的话题',
+        mathLab: '数学实验室',
         mathematicsGames: '趣味游戏',
 
         philosophy: '哲学',

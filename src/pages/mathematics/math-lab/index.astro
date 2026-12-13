@@ -1,0 +1,76 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+---
+<SiteLayout title="Math Lab — Antemundane sprǣc" description="Explore functions with interactive curves, surfaces and a live parameter slider.">
+  <section id="lab" translate="no">
+    <a href="/mathematics/" data-cn="← 数学">← Mathematics</a>
+    <div class="row heading">
+      <h1 data-cn="数学实验室">Math Lab</h1>
+      <div class="modes">
+        <button aria-pressed="true" data-cn="二维曲线">2D Curves</button>
+        <button aria-pressed="false" data-cn="三维曲面">3D Surfaces</button>
+      </div>
+    </div>
+    <div class="desk">
+      <div class="panel">
+        <label for="expr" data-cn="函数表达式">Expression</label>
+        <div class="equation"><span id="lhs">y =</span><input id="expr" value="sin(a*x)" autocomplete="off" spellcheck="false" maxlength="160" aria-describedby="hint problem" /></div>
+        <div id="problem" role="alert"></div>
+        <div class="row"><label for="param" data-cn="参数">Parameter</label><output for="param">a = 1</output></div>
+        <input id="param" type="range" min="-5" max="5" step="0.1" value="1" />
+        <div class="row"><label id="extent" for="radius">x range</label>
+          <select id="radius">{[2,5,10,20].map(n => <option value={n} selected={n===5}>−{n} … {n}</option>)}</select>
+        </div>
+        <div class="examples"><strong data-cn="试试这些函数">Try an example</strong>
+          <div class="presets"><button></button><button></button><button></button></div>
+        </div>
+        <p id="hint" data-cn="使用弧度。支持 + − * / ^、pi、e、sin、cos、tan、sqrt、abs、exp、ln 等。">Use radians. Try + − * / ^, pi, e, sin, cos, tan, sqrt, abs, exp or ln.</p>
+      </div>
+      <div class="canvas">
+        <div id="chart" role="img"></div>
+        <div class="row bottom"><span id="status" role="status" data-cn="正在加载绘图工具…">Loading graph…</span><button id="reset" data-cn="重置视角">Reset view</button></div>
+      </div>
+    </div>
+    <noscript>Enable JavaScript to plot functions. 请启用 JavaScript 绘图。</noscript>
+  </section>
+  <script src="../../../scripts/math-lab.js"></script>
+</SiteLayout>
+<style>
+  #lab { --ink:#7be2cd; width:min(1160px,92%); margin:clamp(26px,5vw,70px) auto 72px; color:var(--text-color); }
+  :global(.light-theme) #lab { --ink:#006c60; }
+  a,output { color:var(--ink); text-decoration:none; font-weight:600; }
+  a:hover { text-decoration:underline; }
+  .row,.modes,.equation,.presets { display:flex; align-items:center; gap:8px; }
+  .row { justify-content:space-between; }
+  .heading { flex-wrap:wrap; margin:12px 0 24px; }
+  h1 { font:600 clamp(36px,5vw,60px)/1.12 'Source Serif 4',serif; margin:0; }
+  .desk { display:grid; grid-template-columns:minmax(300px,31%) minmax(0,1fr); border:1px solid var(--border-color); background:var(--section-background); border-radius:18px; overflow:hidden; }
+  .panel { padding:26px 22px; background:var(--card-background); min-width:0; }
+  label,strong { font-size:15px; font-weight:600; }
+  button,select,.equation { border:1px solid var(--border-color); background:var(--page-background); color:inherit; border-radius:10px; font:inherit; padding:9px 13px; min-height:42px; }
+  button,select { cursor:pointer; font-size:14px; }
+  button:hover,.equation:focus-within { border-color:var(--ink); }
+  button[aria-pressed=true] { background:var(--ink); color:var(--page-background); font-weight:700; }
+  .equation { margin-top:10px; font:16px/1.5 monospace; white-space:nowrap; }
+  #expr { min-width:0; width:100%; font:inherit; color:inherit; background:transparent; border:none; outline:none; }
+  #param { width:100%; margin:8px 0 18px; height:30px; accent-color:var(--ink); }
+  #problem { min-height:28px; font-size:14px; color:var(--text-color); padding:5px 0; }
+  .examples { margin-top:24px; border-top:1px solid var(--border-color); padding-top:20px; }
+  .presets { flex-wrap:wrap; margin-top:10px; }
+  .presets button { padding:6px 10px; }
+  #hint,.bottom { color:var(--secondary-text); font-size:14px; line-height:1.55; }
+  #hint { margin:16px 0 0; }
+  .canvas { display:flex; flex-direction:column; min-width:0; }
+  #chart { height:clamp(400px,52vh,660px); flex:1 0 auto; min-width:0; }
+  .bottom { padding:10px 16px; }
+  #reset { flex:none; color:var(--text-color); }
+  @media(max-width:760px){
+    .desk { grid-template-columns:100%; }
+    .panel { padding:16px; }
+    #chart { height:340px; }
+    .examples { margin-top:12px; padding-top:10px; }
+    #hint { margin-top:8px; }
+    #param { margin-bottom:4px; }
+    .heading { margin-bottom:14px; }
+  }
+</style>

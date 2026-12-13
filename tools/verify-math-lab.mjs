@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { formula, sample } from '../src/lib/math-lab.js';
+assert.equal(formula('y = 2sin(π/2) + a*x',false)(2,0,3),8);
+assert.equal(formula('z = x^2-y^2',true)(2,3),-5);
+assert.equal(formula('-x^2',false)(3),-9);
+for (const input of ['y','x=2','f(x)=1','x;2','[1,2]','sin(x,2)','a.b','sqrt(','unknown(x)','x'.repeat(161)]) assert.throws(()=>formula(input,false),input);
+assert.throws(()=>sample('sqrt(-1)',false,1,5),/domain/);
+assert.equal(sample('1/x',false,1,5).y[500],null);
+assert.equal(sample('sqrt(x)',false,1,5).y[0],null);
+assert.ok(sample('sin(x)',false,1,5).y.every(Number.isFinite));
+assert.equal(sample('tan(x)',false,1,5).y.filter(v=>v===null).length,4);
+assert.equal(sample('a*x+y',true,2,5).z[0][64],5);
+console.log('Math Lab: scalar grammar, domains, discontinuities and surface orientation passed');
