@@ -1,0 +1,36 @@
+<dialog id="feedback-dialog" aria-labelledby="fb-title" translate="no" data-pagefind-ignore>
+    <form id="fb-form">
+        <div class="fb-head"><h2 id="fb-title"></h2><button type="button" id="fb-close">×</button></div>
+        <label id="fb-link-label" for="fb-link"></label>
+        <input id="fb-link" required autocomplete="off" />
+        <label id="fb-kind-label" for="fb-kind"></label>
+        <select id="fb-kind"></select>
+        <blockquote id="fb-quote" hidden></blockquote>
+        <button type="button" id="fb-selection"></button>
+        <label id="fb-note-label" for="fb-note"></label>
+        <textarea rows="4" id="fb-note" maxlength="2000"></textarea>
+        <p id="fb-status" role="status"></p>
+        <a id="fb-login" hidden></a><button id="fb-submit" type="submit"></button>
+    </form>
+</dialog>
+<script src="../scripts/page-feedback.js"></script>
+<style>
+    #feedback-dialog { position:fixed; inset:0 2vw 0 auto; margin:auto 0; width:min(370px,96vw); max-height:92dvh; padding:22px; border-radius:var(--border-radius); border:1px solid var(--border-color); background:var(--card-background); color:var(--text-color); box-shadow:0 14px 50px #07121d38; font:400 .93rem/1.5 Inter,sans-serif; overflow-wrap:anywhere; }
+    #feedback-dialog::backdrop { background:#0b122421; }
+    .fb-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    h2 { font:500 1.5rem 'Source Serif 4',serif; margin:0; }
+    label, p { display:block; font-size:.84rem; color:var(--secondary-text); margin:12px 0 5px; }
+    input, select, textarea, button { font:inherit; color:inherit; border:0; border-radius:9px; }
+    input, select, textarea { width:100%; padding:10px; background:var(--section-background); border:1px solid var(--border-color); }
+    textarea { resize:vertical; }
+    blockquote { margin:14px 0 4px; padding:8px 12px; border-left:3px solid #c89640; background:#c896401c; max-height:18dvh; overflow:auto; white-space:pre-wrap; }
+    button { background:transparent; cursor:pointer; padding:7px 0; }
+    #fb-selection, a { color:var(--nav-text); text-decoration:underline; text-underline-offset:4px; font-size:.85rem; }
+    #fb-close { width:36px; font-size:1.5rem; padding:0; }
+    #fb-close:hover { background:var(--section-background); }
+    #fb-submit { background:var(--button-background); color:var(--button-text); padding:10px 15px; width:100%; margin-top:10px; }
+    button:disabled { opacity:.6; cursor:default; }
+    :global(::highlight(page-correction)) { background:#ffdc70; color:#282113; }
+    @media(max-width:760px) { #feedback-dialog { inset:auto 2vw 1dvh; max-height:68dvh; padding:16px; } input,textarea,select { font-size:16px; } }
+    @media print { #feedback-dialog {display:none!important} }
+</style>

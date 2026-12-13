@@ -18,6 +18,7 @@ export const FILES = [
     "docs/supabase-community.sql",
     "docs/supabase-profile-visibility.sql",
     "docs/supabase-messages.sql",
+    "docs/supabase-feedback.sql",
 ];
 
 const PRELUDE = `
@@ -27,6 +28,7 @@ const PRELUDE = `
     create table auth.users (
         id uuid primary key,
         email text,
+        email_confirmed_at timestamptz,
         raw_user_meta_data jsonb default '{}'::jsonb,
         created_at timestamptz default now()
     );

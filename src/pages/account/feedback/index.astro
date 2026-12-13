@@ -1,0 +1,50 @@
+---
+import AccountLayout from '../../../layouts/AccountLayout.astro';
+import { getLocale } from '../../../i18n/ui';
+const zh = getLocale(Astro.url.pathname) === 'zh-CN';
+const title = zh ? '反馈收件箱' : 'Feedback inbox';
+---
+
+<AccountLayout title={title} active="feedback">
+    <div id="feedback-inbox">
+        <header class="account-header">
+            <h1>{title}</h1>
+            <p>{zh ? '按时间从新到旧排列。打开原页面，查看读者标注的内容。' : 'Newest reports first. Open the original page to review the passage a reader marked.'}</p>
+        </header>
+        <p id="feedback-status" role="status" tabindex="-1">{zh ? '正在核验权限…' : 'Checking access…'}</p>
+        <a class="account-button" id="feedback-login" href={zh ? '/zh-cn/login/?next=/zh-cn/account/feedback/' : '/login/?next=/account/feedback/'} hidden>{zh ? '登录' : 'Sign in'}</a>
+        <button class="account-button" id="feedback-retry" hidden>{zh ? '重试' : 'Try again'}</button>
+        <div id="feedback-list"></div>
+        <nav id="feedback-pages" aria-label={zh ? '反馈分页' : 'Feedback pages'} hidden>
+            <button class="account-button" id="feedback-prev">{zh ? '上一页' : 'Previous'}</button>
+            <button class="account-button" id="feedback-next">{zh ? '下一页' : 'Next'}</button>
+        </nav>
+        <template id="feedback-report">
+            <article class="account-card">
+                <header><h2></h2><time></time></header>
+                <code dir="ltr"></code>
+                <blockquote dir="auto"></blockquote>
+                <p dir="auto"></p>
+                <footer>
+                    <small>{zh ? '反馈人' : 'Reporter'} · <bdi></bdi></small>
+                    <a class="account-button" target="_blank" rel="noopener noreferrer">{zh ? '打开原页面 ↗' : 'Open page ↗'}</a>
+                </footer>
+            </article>
+        </template>
+    </div>
+</AccountLayout>
+
+<script src="../../../scripts/feedback-inbox.js"></script>
+
+<style>
+    #feedback-inbox [hidden] { display: none; }
+    #feedback-status, time, small, code { font-size: .85rem; color: var(--text-secondary, #94a3b8); }
+    article { overflow-wrap: anywhere; line-height: 1.65; }
+    article header, footer, nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; }
+    h2 { margin: 0; }
+    code { display: block; margin: .45rem 0 1rem; }
+    blockquote, article p { white-space: pre-wrap; margin: 1rem 0; }
+    blockquote { padding: .65rem 1rem; border-inline-start: 3px solid #8299b9; background: rgba(148,163,184,.1); }
+    footer { padding-top: 1rem; border-top: 1px solid rgba(148,163,184,.22); }
+    button:disabled { cursor: default; }
+</style>

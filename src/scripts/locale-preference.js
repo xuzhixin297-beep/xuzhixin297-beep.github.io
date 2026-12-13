@@ -193,7 +193,8 @@ function syncGuest() {
     }
 }
 
-if (typeof window !== "undefined") {
+// Review the same language as the quoted passage without changing preferences.
+if (typeof window !== "undefined" && !/^#feedback=[a-f0-9-]{36}$/i.test(window.location.hash)) {
     const pageLocale = localeFromPathname(window.location.pathname);
 
     // A guest who lands on a language page keeps that language.

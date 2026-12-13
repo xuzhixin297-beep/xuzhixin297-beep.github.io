@@ -10,7 +10,7 @@ const url = byId('share-url'), feedback = byId('share-feedback'), result = byId(
 const search = byId('share-search'), people = byId('share-people'), send = byId('share-send');
 const key = 'antemundane:tools-collapsed';
 function collapse(value) {
-    open.hidden = value;
+    open.hidden = byId('feedback-open').hidden = value;
     toggle.setAttribute('aria-expanded', String(!value));
     toggle.title = value ? text('Show tools', '展开工具栏') : text('Hide tools', '收起工具栏');
     toggle.setAttribute('aria-label', toggle.title);

@@ -41,6 +41,13 @@ const links = [
                     Review submissions
                     <span class="account-nav-badge" data-owner-badge hidden></span>
                 </a>
+                <a
+                    href="/account/feedback/"
+                    class="account-nav-link"
+                    data-feedback-owner
+                    aria-current={active === "feedback" ? "page" : undefined}
+                    hidden
+                >Feedback inbox</a>
             </nav>
 
             <p class="account-sidebar-hint">
@@ -82,4 +89,31 @@ const links = [
     }
 
     revealOwnerTools();
+
+    const feedbackLink = document.querySelector<HTMLAnchorElement>('[data-feedback-owner]');
+    if (feedbackLink && supabase) {
+        if (location.pathname.startsWith('/zh-cn/')) {
+            feedbackLink.textContent = '反馈收件箱';
+            feedbackLink.href = '/zh-cn/account/feedback/';
+        }
+        let revision = 0;
+        supabase.auth.onAuthStateChange((_, session) => {
+            const current = ++revision;
+            feedbackLink.hidden = true;
+            if (!session?.user) return;
+            // Run the RPC outside the auth callback's lock, including on INITIAL_SESSION.
+            setTimeout(async () => {
+                if (current !== revision) return;
+                try {
+                    const { data, error } = await supabase.rpc('is_feedback_owner');
+                    if (current === revision && !error && data === true) feedbackLink.hidden = false;
+                } catch { /* Stay hidden if ownership could not be checked. */ }
+            }, 0);
+        });
+    }
 </script>
+
+<style>
+    [data-feedback-owner][hidden] { display: none; }
+    [data-feedback-owner][aria-current] { background: rgba(148, 163, 184, .18); font-weight: 600; }
+</style>
