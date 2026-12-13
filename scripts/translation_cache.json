@@ -11626,5 +11626,16 @@
   "deepseek-v1|en|zh-CN|p|Not every transition is second order. If the quartic coefficient is negative, a sixth-order term is needed to keep the free energy bounded,": "并非所有相变都是二阶的。如果四次项系数为负,就需要一个六阶项来使自由能保持有界,",
   "deepseek-v1|en|zh-CN|p|The Higgs field is the same construction with a relativistic action. Its potential is written with a negative mass-squared term,": "希格斯场是同样的构造,只是配上了相对论性的作用量。它的势能写出来时带有一个负的质量平方项,",
   "deepseek-v1|en|zh-CN|p|Water boiling at one atmosphere is the familiar version. The density difference between liquid and vapor does not shrink to zero at 100 degrees Celsius; it drops discontinuously, and the latent heat is the entropy difference across the jump. Around the critical point at 374 degrees Celsius the same water shows the other behavior, with a density difference that vanishes continuously, which is why the liquid-gas transition is the textbook example of both kinds.": "一标准大气压下水沸腾是我们熟悉的版本。液态与气态之间的密度差在100摄氏度时并不会缩小到零,而是不连续地骤降,潜热则是跨越这一跃变两侧的熵差。在374摄氏度的临界点附近,同样的水表现出另一种行为,密度差连续地消失,这正是液-气转变成为两类相变共同教科书范例的原因。",
-  "deepseek-v1|en|zh-CN|title|Messages — Antemundane sprǣc": "消息 — Antemundane sprǣc"
+  "deepseek-v1|en|zh-CN|title|Messages — Antemundane sprǣc": "消息 — Antemundane sprǣc",
+  "deepseek-v1|en|zh-CN|title|Feedback inbox — Antemundane sprǣc": "反馈收件箱 — Antemundane sprǣc",
+  "deepseek-v1|en|zh-CN|h1|Feedback inbox": "反馈收件箱",
+  "deepseek-v1|en|zh-CN|a|Feedback inbox": "反馈收件箱",
+  "deepseek-v1|en|zh-CN|p|Newest reports first. Open the original page to review the passage a reader marked.": "最新的报告在前。打开原始页面即可查看读者标记的段落。",
+  "deepseek-v1|en|zh-CN|p|Checking access…": "正在检查访问权限……",
+  "deepseek-v1|en|zh-CN|button|Try again": "重试",
+  "deepseek-v1|en|zh-CN|button|Previous": "上一页",
+  "deepseek-v1|en|zh-CN|aria-label|Feedback pages": "反馈页面",
+  "deepseek-v1|en|zh-CN|button|Next": "下一页",
+  "deepseek-v1|en|zh-CN|small|Reporter ·": "报告者 ·",
+  "deepseek-v1|en|zh-CN|a|Open page ↗": "打开页面 ↗"
 }
