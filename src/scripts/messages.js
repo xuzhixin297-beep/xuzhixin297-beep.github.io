@@ -53,6 +53,20 @@ function avatar(person) {
 function renderBody(body) {
     const el = node('div', 'dm-text');
     el.dir = 'auto';
+    // Shares are plain URL messages. Never interpret user-provided markup.
+    if (/^https?:\/\/\S+$/i.test(body)) {
+        let url;
+        try { url = new URL(body); } catch { /* Keep malformed URLs as text. */ }
+        if (url && !url.username && !url.password && (url.origin === location.origin ||
+            (url.protocol === 'https:' && ['anteimudane.com', 'www.anteimudane.com'].includes(url.host)))) {
+            const link = node('a', 'dm-page-link', url.href);
+            link.href = url.href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            el.append(link);
+            return el;
+        }
+    }
     let start = 0, count = 0;
     for (const match of body.matchAll(/(?<!\\)(\$\$|\$)((?:\\[\s\S]|[^$\\])+?)\1/g)) {
         if (++count > 32) break;

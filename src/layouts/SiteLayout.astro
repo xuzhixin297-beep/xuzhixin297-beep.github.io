@@ -1,6 +1,7 @@
 
 ---
 import "../styles/home.css";
+import SharePage from '../components/SharePage.astro';
 import { getLocale, getUiText, getLocalizedPathname } from '../i18n/ui';
 import "katex/dist/katex.min.css";
 
@@ -147,6 +148,7 @@ const {
             <p>{t.footer}</p>
         </footer>
 
+        <SharePage />
         <script src="../scripts/locale-preference.js"></script>
         <script src="../scripts/title-animation.js"></script>
     <script src="../scripts/auth-modal.js"></script>

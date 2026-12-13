@@ -1,0 +1,58 @@
+<aside id="page-tools" hidden translate="no" data-pagefind-ignore>
+    <button id="share-open" type="button" aria-haspopup="dialog" aria-controls="share-dialog">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>
+        </svg>
+        <span></span>
+    </button>
+    <button id="tools-toggle" type="button" aria-controls="share-open" aria-expanded="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
+    </button>
+</aside>
+<dialog id="share-dialog" translate="no" aria-labelledby="share-title" data-pagefind-ignore>
+    <div class="share-line"><h2 id="share-title"></h2><button id="share-close" autofocus type="button">×</button></div>
+    <div class="share-line"><input id="share-url" readonly /><button type="button" id="share-copy"></button></div>
+    <p id="share-feedback" role="status"></p>
+    <input type="search" id="share-search" hidden />
+    <div id="share-people"></div>
+    <div class="share-line"><span id="share-result" role="status"></span><button type="button" id="share-send" hidden disabled></button></div>
+</dialog>
+<script src="../scripts/share-page.js"></script>
+<style>
+    #page-tools, #share-dialog {
+        --line: color-mix(in srgb, var(--border-color) 55%, transparent);
+        background: var(--card-background); color: var(--text-color); border: 1px solid var(--line);
+        box-shadow: 0 8px 28px #1019251a; font: 400 .94rem/1.5 Inter, sans-serif;
+    }
+    #page-tools { position: fixed; z-index: 30; right: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; border-radius: 14px 0 0 14px; border-right: none; overflow: hidden; padding-right: env(safe-area-inset-right); }
+    button { cursor: pointer; font: inherit; color: inherit; border: none; background: none; padding: 0; }
+    #page-tools button { display: grid; place-items: center; color: var(--nav-text); gap: 4px; font-size: .72rem; width: 50px; }
+    #share-open { padding: 11px 0 9px; border-bottom: 1px solid var(--line); }
+    #tools-toggle { height: 36px; }
+    #page-tools #tools-toggle[aria-expanded=false] { width: 26px; height: 46px; }
+    #tools-toggle[aria-expanded=false] svg { transform: rotate(180deg); }
+    #page-tools button:hover, #share-close:hover, #share-people :global(label:hover) { background: var(--section-background); color: var(--text-color); }
+    button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+    #share-dialog { width: min(440px, 94vw); max-height: 90dvh; margin: auto; padding: clamp(16px,4vw,24px); border-radius: var(--border-radius); overscroll-behavior: contain; }
+    #share-dialog::backdrop { background: #09121e85; backdrop-filter: blur(4px); }
+    .share-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    h2 { font: 500 1.55rem/1.2 'Source Serif 4',serif; margin: 0; }
+    #share-close { width: 38px; height: 38px; border-radius: 50%; font-size: 1.5rem; }
+    .share-line:first-child { margin-bottom: 16px; }
+    input { background: var(--section-background); color: inherit; border: 1px solid var(--line); border-radius: 9px; padding: 10px; font: inherit; width: 100%; min-width: 0; }
+    #share-copy, #share-send { padding: 10px 14px; border-radius: 9px; white-space: nowrap; font-weight: 500; }
+    #share-copy { border: 1px solid var(--line); }
+    #share-send { background: var(--button-background); color: var(--button-text); }
+    button:disabled { cursor: default; opacity: .55; }
+    #share-copy:hover, #share-send:hover:enabled { box-shadow: inset 0 0 0 1px var(--accent-color); }
+    #share-feedback, #share-result { font-size: .83rem; color: var(--secondary-text); }
+    #share-feedback { margin: 6px 0 16px; min-height: 1.5em; }
+    #share-people { overflow-y: auto; max-height: 36dvh; margin: 8px 0 14px; }
+    #share-people :global(label) { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 8px; border-radius: 9px; overflow-wrap: anywhere; }
+    #share-people :global(label:has(:checked)) { background: var(--section-background); }
+    #share-people :global(input) { flex: none; width: 17px; height: 17px; accent-color: var(--accent-color); margin-left: auto; order: 1; }
+    #share-people :global(img), #share-people :global(b) { width: 32px; height: 32px; object-fit: cover; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--section-background); }
+    #share-people :global(a) { color: inherit; text-decoration: underline; }
+    @media (max-width: 720px) { #page-tools { top: 65%; } #page-tools button { width: 44px; } input { font-size: 16px; } }
+    @media print { #page-tools, #share-dialog { display: none !important; } }
+</style>
