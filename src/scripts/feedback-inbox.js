@@ -31,7 +31,35 @@ function reviewUrl(path, id) {
 function report(row) {
     const card = element('report').content.firstElementChild.cloneNode(true);
     const field = selector => card.querySelector(selector);
-    field('h2').textContent = Object.hasOwn(categories, row.category) ? categories[row.category] : categories.other;
+    field('strong').textContent = Object.hasOwn(categories, row.category) ? categories[row.category] : categories.other;
+    const state = field('span');
+    const resolve = field('button');
+    const details = field('details');
+    const current = revision;
+    const pending = zh ? '待处理' : 'Pending';
+    state.textContent = row.resolved_at ? (zh ? '已解决' : 'Resolved') : row.viewed_at ? pending : (zh ? '未查看' : 'Unread');
+    state.classList.toggle('unseen', !row.viewed_at);
+    resolve.hidden = !!row.resolved_at;
+    resolve.textContent = zh ? '标记为已解决' : 'Mark as resolved';
+    async function review(done) {
+        resolve.disabled = true;
+        try {
+            const {data, error} = await supabase.rpc('feedback_review', {p_id:row.id, p_resolve:done});
+            if (error || !data) throw new Error();
+            window.dispatchEvent(new Event('feedback-changed'));
+            if (revision !== current) return;
+            if (done) return load(page, true);
+            row.viewed_at = true;
+            state.classList.remove('unseen');
+            state.textContent = pending;
+        } catch {
+            if (revision === current) status.textContent = zh ? '状态未能确认，请重试。' : 'Could not confirm status. Please retry.';
+        } finally { resolve.disabled = false; }
+    }
+    details.ontoggle = () => {
+        if (details.open && !row.viewed_at && !resolve.disabled) void review(false);
+    };
+    resolve.onclick = () => review(true);
     const time = field('time');
     time.dateTime = row.created_at;
     time.textContent = dates.format(new Date(row.created_at));
@@ -67,14 +95,16 @@ async function load(index, focus = false) {
             status.textContent = zh ? '仅站点所有者可查看反馈。' : 'Only the site owner can read feedback.';
             return;
         }
+        element('filters').hidden = false;
         const start = index * size;
-        const { data, count, error } = await supabase.from('page_feedback')
-            .select('id,created_at,reporter_id,page_path,category,details,quote', { count: 'exact' })
+        const query = supabase.from('page_feedback')
+            .select('id,created_at,reporter_id,page_path,category,details,quote,viewed_at,resolved_at', { count: 'exact' });
+        const { data, count, error } = await (archive ? query.not('resolved_at','is',null) : query.is('resolved_at',null))
             .order('created_at', { ascending: false }).order('id', { ascending: false })
             .range(start, start + size - 1);
         if (current !== revision) return;
         if (error) throw error;
-        if (!data.length && index) return load(0);
+        if (!data.length && index) return load(index - 1, focus);
         if (!data.length) {
             status.textContent = zh ? '暂时没有反馈。' : 'No reports yet.';
             return;
@@ -92,6 +122,19 @@ async function load(index, focus = false) {
     }
 }
 
+let archive = false;
+const pendingButton = element('pending');
+const resolvedButton = element('resolved');
+pendingButton.textContent = zh ? '待处理' : 'Pending';
+resolvedButton.textContent = zh ? '已解决' : 'Resolved';
+for (const button of [pendingButton, resolvedButton]) {
+    button.onclick = () => {
+        archive = button === resolvedButton;
+        pendingButton.setAttribute('aria-pressed', String(!archive));
+        resolvedButton.setAttribute('aria-pressed', String(archive));
+        load(0,true);
+    };
+}
 prev.onclick = () => load(page - 1, true);
 next.onclick = () => load(page + 1, true);
 retry.onclick = () => load(page, true);
@@ -106,6 +149,7 @@ if (!supabase) {
         if (id === userId && event === 'SIGNED_IN') return;
         const index = id === userId ? page : 0;
         userId = id;
+        element('filters').hidden = true;
         clear();
         if (!id) {
             status.textContent = zh ? '请使用站点所有者账号登录。' : 'Sign in with the site owner account.';

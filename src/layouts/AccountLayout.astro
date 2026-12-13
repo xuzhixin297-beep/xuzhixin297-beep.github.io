@@ -114,6 +114,7 @@ const links = [
 </script>
 
 <style>
+    [data-feedback-owner][data-unseen]::after { content: ''; display: inline-block; margin-inline-start: .5em; width: 9px; height: 9px; border-radius: 50%; background: #ef334f; }
     [data-feedback-owner][hidden] { display: none; }
     [data-feedback-owner][aria-current] { background: rgba(148, 163, 184, .18); font-weight: 600; }
 </style>

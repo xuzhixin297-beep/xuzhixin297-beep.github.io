@@ -47,3 +47,51 @@ create policy feedback_submit on public.page_feedback for insert to authenticate
 drop policy if exists feedback_owner_read on public.page_feedback;
 create policy feedback_owner_read on public.page_feedback for select to authenticated
     using ((select public.is_feedback_owner()));
+
+-- A resolution is itself the notification. No second write or DM friendship required.
+alter table public.page_feedback
+    add column if not exists viewed_at timestamptz,
+    add column if not exists resolved_at timestamptz,
+    add column if not exists notice_read_at timestamptz;
+create index if not exists feedback_unseen on public.page_feedback (id) where viewed_at is null;
+create index if not exists feedback_notices on public.page_feedback (reporter_id, resolved_at desc) where resolved_at is not null;
+
+create or replace function public.feedback_review(p_id uuid, p_resolve boolean default false)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+    if not public.is_feedback_owner() then return false; end if;
+    update public.page_feedback set viewed_at = coalesce(viewed_at, now()),
+        resolved_at = case when p_resolve then coalesce(resolved_at, now()) else resolved_at end
+    where id = p_id;
+    return found;
+end;
+$$;
+
+create or replace function public.feedback_badges()
+returns jsonb language sql stable security definer set search_path = '' as $$
+    select jsonb_build_object(
+        'unseen', case when public.is_feedback_owner() then
+            (select count(*) from public.page_feedback where viewed_at is null) else 0 end,
+        'unread', (select count(*) from public.page_feedback where reporter_id = auth.uid()
+            and resolved_at is not null and notice_read_at is null));
+$$;
+
+create or replace function public.feedback_notices()
+returns table(id uuid, page_path text, created_at timestamptz, resolved_at timestamptz, notice_read_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+    select f.id, f.page_path, f.created_at, f.resolved_at, f.notice_read_at
+    from public.page_feedback f where f.reporter_id = auth.uid() and f.resolved_at is not null
+    order by (f.notice_read_at is null) desc, f.resolved_at desc, f.id desc;
+$$;
+
+create or replace function public.feedback_ack(p_id uuid)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+    update public.page_feedback set notice_read_at = coalesce(notice_read_at, now())
+    where id = p_id and reporter_id = auth.uid() and resolved_at is not null;
+    return found;
+end;
+$$;
+
+revoke all on function public.feedback_review(uuid,boolean), public.feedback_badges(), public.feedback_notices(), public.feedback_ack(uuid) from public, anon, authenticated;
+grant execute on function public.feedback_review(uuid,boolean), public.feedback_badges(), public.feedback_notices(), public.feedback_ack(uuid) to authenticated;

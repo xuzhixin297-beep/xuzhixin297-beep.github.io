@@ -14,7 +14,7 @@ function setup(fragment='',owner=false){
     const d=$('feedback-dialog'); d.showModal=()=>d.open=true;d.close=()=>{d.open=false;d.onclose()};
     w.Range.prototype.getBoundingClientRect=()=>({top:100});
     Object.assign(w,{scrollBy(){},CSS:{highlights:new Map()},Highlight:class {constructor(range){this.range=range}},isChinesePage:()=>true,href:p=>p,
-        supabase:{auth:{getSession:async()=>({data:{session:{}}}),onAuthStateChange(){}},from:()=>({insert:async row=>{saved=row;return {}},select:()=>({eq:()=>({maybeSingle:async()=>({data:owner?saved:null})})})})}});
+        supabase:{rpc:async name=>{assert.equal(name,'feedback_review');return {data:true}},auth:{getSession:async()=>({data:{session:{}}}),onAuthStateChange(){}},from:()=>({insert:async row=>{saved=row;return {}},select:()=>({eq:()=>({maybeSingle:async()=>({data:owner?saved:null})})})})}});
     w.eval(script);return {w,$,main,d};
 }
 const {w,$,main,d}=setup();

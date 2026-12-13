@@ -177,7 +177,7 @@ async function showReview() {
     const id = location.hash.slice('#feedback='.length);
     if (!location.hash.startsWith('#feedback=') || !uuid.test(id) || !supabase) return;
     const token = ++epoch;
-    const {data:row,error} = await supabase.from('page_feedback').select('page_path,category,details,quote,quote_start').eq('id',id).maybeSingle();
+    const {data:row,error} = await supabase.from('page_feedback').select('page_path,category,details,quote,quote_start,viewed_at').eq('id',id).maybeSingle();
     if (token !== epoch || error || !row || row.page_path !== page() || dialog.open) return;
     mode(true);
     link.value = location.origin+row.page_path;
@@ -185,6 +185,11 @@ async function showReview() {
     note.value = row.details;
     attach(row.quote ? row : null);
     dialog.showModal();
+    if (!row.viewed_at) {
+        supabase.rpc('feedback_review',{p_id:id}).then(({data}) => {
+            if (data) window.dispatchEvent(new Event('feedback-changed'));
+        }, () => {});
+    }
     if (row.quote && !locate(row)) {
         status.textContent = t('Original location unavailable. See the excerpt above.','原文位置暂无法确定，请参考摘录。');
         observer = new MutationObserver(() => {

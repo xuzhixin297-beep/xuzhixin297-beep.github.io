@@ -11,6 +11,10 @@ const title = zh ? '反馈收件箱' : 'Feedback inbox';
             <h1>{title}</h1>
             <p>{zh ? '按时间从新到旧排列。打开原页面，查看读者标注的内容。' : 'Newest reports first. Open the original page to review the passage a reader marked.'}</p>
         </header>
+        <nav id="feedback-filters" hidden>
+            <button class="account-button" id="feedback-pending" aria-pressed="true"></button>
+            <button class="account-button" id="feedback-resolved" aria-pressed="false"></button>
+        </nav>
         <p id="feedback-status" role="status" tabindex="-1">{zh ? '正在核验权限…' : 'Checking access…'}</p>
         <a class="account-button" id="feedback-login" href={zh ? '/zh-cn/login/?next=/zh-cn/account/feedback/' : '/login/?next=/account/feedback/'} hidden>{zh ? '登录' : 'Sign in'}</a>
         <button class="account-button" id="feedback-retry" hidden>{zh ? '重试' : 'Try again'}</button>
@@ -21,14 +25,16 @@ const title = zh ? '反馈收件箱' : 'Feedback inbox';
         </nav>
         <template id="feedback-report">
             <article class="account-card">
-                <header><h2></h2><time></time></header>
-                <code dir="ltr"></code>
+                <details>
+                <summary><strong></strong> · <span></span> · <time></time><code dir="ltr"></code></summary>
                 <blockquote dir="auto"></blockquote>
                 <p dir="auto"></p>
                 <footer>
                     <small>{zh ? '反馈人' : 'Reporter'} · <bdi></bdi></small>
                     <a class="account-button" target="_blank" rel="noopener noreferrer">{zh ? '打开原页面 ↗' : 'Open page ↗'}</a>
+                    <button class="account-button"></button>
                 </footer>
+                </details>
             </article>
         </template>
     </div>
@@ -41,7 +47,10 @@ const title = zh ? '反馈收件箱' : 'Feedback inbox';
     #feedback-status, time, small, code { font-size: .85rem; color: var(--text-secondary, #94a3b8); }
     article { overflow-wrap: anywhere; line-height: 1.65; }
     article header, footer, nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; }
-    h2 { margin: 0; }
+    summary { cursor: pointer; }
+    #feedback-filters { justify-content: flex-start; }
+    #feedback-filters [aria-pressed=true] { outline: 2px solid currentColor; outline-offset: 2px; font-weight: 700; }
+    .unseen::before { content: ''; display: inline-block; width: .55rem; height: .55rem; margin-inline-end: .35rem; background: #ef334f; border-radius: 50%; }
     code { display: block; margin: .45rem 0 1rem; }
     blockquote, article p { white-space: pre-wrap; margin: 1rem 0; }
     blockquote { padding: .65rem 1rem; border-inline-start: 3px solid #8299b9; background: rgba(148,163,184,.1); }

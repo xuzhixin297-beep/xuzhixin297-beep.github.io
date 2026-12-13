@@ -10,8 +10,18 @@ for (const link of [messageLink, sidebar]) {
     if (!link) continue;
     link.href = localizePath('/account/messages/', locale);
 }
+import { watchFeedback } from './feedback-alerts.js';
+let dmUnread = 0, noticeUnread = 0;
 if (messageLink) subscribeMessages(({ user, inbox }) => {
-    const total = user ? inbox.reduce((sum, row) => sum + Number(row.unread), 0) : 0;
+    dmUnread = user ? inbox.reduce((sum, row) => sum + Number(row.unread), 0) : 0;
+    updateBadge();
+});
+if (isSupabaseConfigured && supabase) watchFeedback(count => {
+    noticeUnread = count;
+    if (messageLink) updateBadge();
+});
+function updateBadge() {
+    const total = dmUnread + noticeUnread;
     const label = locale === 'zh-cn' ? `消息，${total} 条未读` : `Messages, ${total} unread`;
     messageLink.setAttribute('aria-label', label);
     messageLink.title = label;
@@ -19,7 +29,7 @@ if (messageLink) subscribeMessages(({ user, inbox }) => {
         badge.hidden = !total;
         badge.textContent = total > 99 ? '99+' : total ? String(total) : '';
     }
-});
+}
 
 const anonEl = document.querySelector("[data-auth-anon]");
 const userEl = document.querySelector("[data-auth-user]");
