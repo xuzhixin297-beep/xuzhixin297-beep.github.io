@@ -10,4 +10,7 @@ assert.equal(sample('sqrt(x)',false,1,5).y[0],null);
 assert.ok(sample('sin(x)',false,1,5).y.every(Number.isFinite));
 assert.equal(sample('tan(x)',false,1,5).y.filter(v=>v===null).length,4);
 assert.equal(sample('a*x+y',true,2,5).z[0][64],5);
+assert.equal(sample('a*x+b',false,2,5,-3).y[1000],7);
+assert.equal(sample('a*x+b*y',true,2,5,-3).z[0][64],25);
+assert.equal(sample('sin(a*x+b)',false,1,5,0).y[500],0);
 console.log('Math Lab: scalar grammar, domains, discontinuities and surface orientation passed');

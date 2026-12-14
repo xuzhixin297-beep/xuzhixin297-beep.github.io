@@ -1,7 +1,7 @@
 ---
 import SiteLayout from '../../../layouts/SiteLayout.astro';
 ---
-<SiteLayout title="Math Lab — Antemundane sprǣc" description="Explore functions with interactive curves, surfaces and a live parameter slider.">
+<SiteLayout title="Math Lab — Antemundane sprǣc" description="Explore functions with interactive curves, surfaces and two live parameters.">
   <section id="lab" translate="no">
     <a href="/mathematics/" data-cn="← 数学">← Mathematics</a>
     <div class="row heading">
@@ -14,21 +14,31 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     <div class="desk">
       <div class="panel">
         <label for="expr" data-cn="函数表达式">Expression</label>
-        <div class="equation"><span id="lhs">y =</span><input id="expr" value="sin(a*x)" autocomplete="off" spellcheck="false" maxlength="160" aria-describedby="hint problem" /></div>
+        <div class="equation"><span id="lhs">y =</span><input id="expr" value="sin(a*x+b)" autocomplete="off" spellcheck="false" maxlength="160" aria-describedby="hint problem" /></div>
         <div id="problem" role="alert"></div>
-        <div class="row"><label for="param" data-cn="参数">Parameter</label><output for="param">a = 1</output></div>
+        <div id="comparison">
+          <label class="toggle"><input id="compare" type="checkbox" /><span data-cn="对比第二条曲线（虚线）">Compare a second curve (dashed)</span></label>
+          <div id="second" hidden>
+            <label class="equation"><span>y₂ =</span><input id="other" value="sin(x)" autocomplete="off" spellcheck="false" maxlength="160" aria-describedby="hint other-error" /></label>
+            <div id="other-error" role="alert"></div>
+          </div>
+        </div>
+        <div class="row"><label for="param" data-cn="参数 a">Parameter a</label><output for="param">a = 1</output></div>
         <input id="param" type="range" min="-5" max="5" step="0.1" value="1" />
+        <div class="row"><label for="param-b" data-cn="参数 b">Parameter b</label><output for="param-b">b = 0</output></div>
+        <input id="param-b" type="range" min="-5" max="5" step="0.1" value="0" />
         <div class="row"><label id="extent" for="radius">x range</label>
           <select id="radius">{[2,5,10,20].map(n => <option value={n} selected={n===5}>−{n} … {n}</option>)}</select>
         </div>
         <div class="examples"><strong data-cn="试试这些函数">Try an example</strong>
-          <div class="presets"><button></button><button></button><button></button></div>
+          <div class="presets"><button></button><button></button><button></button><button></button><button></button></div>
+          <p id="guide" role="status"></p>
         </div>
         <p id="hint" data-cn="使用弧度。支持 + − * / ^、pi、e、sin、cos、tan、sqrt、abs、exp、ln 等。">Use radians. Try + − * / ^, pi, e, sin, cos, tan, sqrt, abs, exp or ln.</p>
       </div>
       <div class="canvas">
         <div id="chart" role="img"></div>
-        <div class="row bottom"><span id="status" role="status" data-cn="正在加载绘图工具…">Loading graph…</span><button id="reset" data-cn="重置视角">Reset view</button></div>
+        <div class="row bottom"><span id="status" role="status" data-cn="正在加载绘图工具…">Loading graph…</span><button id="save" disabled data-cn="导出 PNG">Save PNG</button><button id="reset" data-cn="重置视角">Reset view</button></div>
       </div>
     </div>
     <noscript>Enable JavaScript to plot functions. 请启用 JavaScript 绘图。</noscript>
@@ -52,9 +62,18 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   button:hover,.equation:focus-within { border-color:var(--ink); }
   button[aria-pressed=true] { background:var(--ink); color:var(--page-background); font-weight:700; }
   .equation { margin-top:10px; font:16px/1.5 monospace; white-space:nowrap; }
-  #expr { min-width:0; width:100%; font:inherit; color:inherit; background:transparent; border:none; outline:none; }
-  #param { width:100%; margin:8px 0 18px; height:30px; accent-color:var(--ink); }
-  #problem { min-height:28px; font-size:14px; color:var(--text-color); padding:5px 0; }
+  .equation input { min-width:0; width:100%; font:inherit; color:inherit; background:transparent; border:none; outline:none; }
+  input[type=range] { width:100%; margin:8px 0 18px; height:30px; accent-color:var(--ink); }
+  #comparison { margin:4px 0 12px; }
+  .toggle { display:flex; align-items:center; gap:6px; min-height:40px; cursor:pointer; font-size:14px; }
+  .toggle input { accent-color:var(--ink); width:18px; height:18px; flex:none; }
+  #lhs,#guide { color:var(--ink); }
+  #guide { font-size:14px; line-height:1.5; margin:10px 0 0; }
+  #second span { color:var(--contrast); }
+  #lab { --contrast:#ffb573; }
+  :global(.light-theme) #lab { --contrast:#ad4300; }
+  [aria-invalid=true] { text-decoration:underline wavy var(--contrast); }
+  [role=alert]:not(:empty) { font-size:14px; color:var(--text-color); padding:5px 0; }
   .examples { margin-top:24px; border-top:1px solid var(--border-color); padding-top:20px; }
   .presets { flex-wrap:wrap; margin-top:10px; }
   .presets button { padding:6px 10px; }
@@ -62,15 +81,18 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   #hint { margin:16px 0 0; }
   .canvas { display:flex; flex-direction:column; min-width:0; }
   #chart { height:clamp(400px,52vh,660px); flex:1 0 auto; min-width:0; }
-  .bottom { padding:10px 16px; }
+  .bottom { padding:10px 16px; flex-wrap:wrap; }
+  #status { flex:1 1 180px; }
+  #save:disabled { opacity:.5; cursor:default; }
   #reset { flex:none; color:var(--text-color); }
   @media(max-width:760px){
     .desk { grid-template-columns:100%; }
     .panel { padding:16px; }
     #chart { height:340px; }
+    #status { flex-basis:100%; }
     .examples { margin-top:12px; padding-top:10px; }
     #hint { margin-top:8px; }
-    #param { margin-bottom:4px; }
+    input[type=range] { margin-bottom:4px; }
     .heading { margin-bottom:14px; }
   }
 </style>

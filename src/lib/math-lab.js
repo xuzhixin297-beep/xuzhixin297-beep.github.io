@@ -8,10 +8,10 @@ const operators = new Map([
 ]);
 
 // Interpret only scalar arithmetic. Never pass the input to a general evaluator.
-export function formula(source, surface) {
+export function formula(source, surface, b = 0) {
     if (source.length > 160) throw Error('length');
     const text = source.trim().replace(surface ? /^z\s*=/ : /^y\s*=/, '').replaceAll('π','pi').replaceAll('−','-').replaceAll('×','*');
-    const vars = { x: x => x, a: (_,y,a) => a, pi: () => Math.PI, e: () => Math.E };
+    const vars = { x: x => x, a: (_,y,a) => a, b: () => b, pi: () => Math.PI, e: () => Math.E };
     if (surface) vars.y = (_,y) => y;
     function visit(node) {
         if (node.isConstantNode && Number.isFinite(node.value)) return () => node.value;
@@ -25,8 +25,8 @@ export function formula(source, surface) {
     return visit(parse(text));
 }
 
-export function sample(source, surface, a, radius) {
-    const f = formula(source,surface);
+export function sample(source, surface, a, radius, b = 0) {
+    const f = formula(source,surface,b);
     const n = surface ? 64 : 1000;
     const x = Array.from({length:n+1}, (_,i) => radius * (2*i-n)/n);
     const value = (u,v) => {
