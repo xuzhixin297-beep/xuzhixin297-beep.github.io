@@ -19,6 +19,7 @@ const circle=trace('implicit','(x-b)^2+y^2=a^2');
 circle.x.forEach((x,i)=>{ if (x!==null) close(Math.hypot(x-1,circle.y[i]),2,.00002); });
 assert.equal(contour({...defaults,equation:'1/(x-0.012)'}).length,0);
 assert.throws(()=>validateExperiments({...defaults,equation:'x=a'}));
+assert.ok(trace('inequality','x<y<2').x.length);
 const disk=trace('inequality','(x-b)^2+y^2≤a^2');
 assert.equal(disk.fill,'toself');
 assert.equal(disk.fillcolor,color);
@@ -42,7 +43,7 @@ const arc=trace('parametric','a*cos(t),b*sin(t);-π/2;π/2');
 close(arc.x[500],2); close(arc.y[0],-1); close(arc.y.at(-1),1);
 assert.equal(trace('parametric','t,1/t;-1;1').x[500],null);
 for (const [kind,inputs] of Object.entries({
-    implicit:['x==y','z=eval(x)'], inequality:['x=y','x<y<2','x<=random()','x>=z=1'],
+    implicit:['x==y','z=eval(x)'], inequality:['x=y','x<y<','x<=random()','x>=z=1'],
     parametric:['t','t,t;0','t,t;2;1','t,t;0;1/0','t,t;0;t','t,x','t,import(t)','t,t;0;random()']
 })) for (const text of inputs) assert.throws(()=>trace(kind,text),text);
 console.log(`Math regions OK: ${circle.x.length/3} contour segments, disk area ${area.toFixed(4)}, ${p.x.length} parameter samples.`);

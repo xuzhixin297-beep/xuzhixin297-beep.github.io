@@ -2,7 +2,7 @@ import { samples as examples, names, geometry, lessonRows } from '../lib/math-ob
 import { resolveRows } from '../lib/math-symbols.js';
 import { removeVectorRow } from '../lib/math-vectors.js';
 import { pointHandles } from './math-handles.js';
-import { findPoints } from '../lib/math-points.js';
+import { solutions } from '../lib/math-solutions.js';
 import { setupVisual } from './visual-math.js';
 import './visual-math.css';
 import { setupMotion } from './math-motion.js';
@@ -172,24 +172,29 @@ $('#studio-add').onclick = () => {
     $('.desk').scrollIntoView({block:'center'});
 };
 const special = $('#special');
-special.onchange = () => update();
-function markers(series,a,b) {
-    $('#locations').hidden = !special.checked || !series.length;
+special.onchange = () => {
+    $('#locations').open = special.checked;
+    update();
+};
+function markers(series,r) {
+    const curves=series.filter(s=>s.relation?.residual);
+    $('#locations').hidden = !special.checked || !curves.length;
     if ($('#locations').hidden) return [];
-    const points = findPoints(series.map(({id,source,points})=>{
-        const fn = formula(source,false,+b);
-        return {id,x:points.x,y:points.y,f:x=>fn(x,0,+a)};
-    }));
-    const labels = {root:t('Root','零点'),min:t('Min','极小'),max:t('Max','极大'),cross:t('Intersection','交点')};
-    $('#locations summary').textContent = t('Estimated points','特殊点估计')+' · '+points.length;
-    const names = points.map(p=>labels[p.kind]+' '+p.ids.map(id=>'y'+id).join(' / '));
-    $('#point-list').replaceChildren(...points.map((p,i)=>{
+    const points = solutions(curves,r);
+    const labels = {root:t('x-intercept','横轴交点'),yroot:t('y solution','纵坐标解'),min:t('Min','极小'),max:t('Max','极大'),cross:t('Intersection','交点'),system:t('Common solution','公共解')};
+    $('#locations summary').textContent = t('Numerical results','数值结果')+' · '+points.length;
+    $('#search-range').textContent=t('Search range','搜索范围')+` [−${r}, ${r}] · `;
+    const names = points.map(p=>labels[p.kind]+' '+p.ids.map(id=>'#'+id).join(' / '));
+    const fmt=v=>format(Math.abs(v)<1e-11?0:v);
+    const list=$('#point-list');
+    list.replaceChildren(...points.map((p,i)=>{
         const line = document.createElement('div');
-        line.textContent = names[i]+' ≈ ('+format(p.x)+', '+format(p.y)+')';
+        line.textContent = names[i]+' ≈ ('+fmt(p.x)+', '+fmt(p.y)+')';
         return line;
     }));
+    if (!points.length) list.textContent=t('No isolated points found. Try another range.','未找到孤立点，可调整搜索范围。');
     return points.length ? [{type:'scatter',mode:'markers',x:points.map(p=>p.x),y:points.map(p=>p.y),text:names,
-        marker:{size:10,color:points.map(p=>({root:'#119f92',cross:'#e37b21',min:'#527fe0',max:'#cb5797'})[p.kind]),line:{color:'white',width:1}},
+        marker:{size:10,color:points.map(p=>({root:'#119f92',yroot:'#119f92',system:'#be427f',cross:'#e37b21',min:'#527fe0',max:'#cb5797'})[p.kind]),line:{color:'white',width:1}},
         hovertemplate:'%{text} (%{x:.5g}, %{y:.5g})<extra></extra>'}] : [];
 }
 const values = $('#values');
@@ -266,6 +271,7 @@ function update(reset=false, delay=0) {
     });
     keypad.refresh(mode,draft.rows.length>1);
     const noFunction = !!mode || !resolved.some(row=>row.visible && row.kind==='function');
+    $('#solver').hidden = !!mode || !resolved.some(row=>row.visible && row.relation?.residual);
     values.hidden = $('#calculus').hidden = noFunction;
     renderTable();
     save.disabled = true;
@@ -317,7 +323,7 @@ async function draw() {
                 Object.assign(data.trace,{mode:'markers+text',text:[name],textposition:'top center',name});
                 measurement.textContent = name+' = ('+format(data.trace.x[0])+', '+format(data.trace.y[0])+')';
             }
-            series.push({...data,id:i+1,color,source,kind,name});
+            series.push({...data,relation:list[i].relation,id:i+1,color,source,kind,name});
         } catch (err) {
             const issues = {
                 duplicate:t('Name in use. Rename one definition.','名称重复，请修改其中一个定义。'),
@@ -338,7 +344,7 @@ async function draw() {
         const functions = series.filter(s=>s.kind==='function');
         const geometric = functions.length!==series.length;
         const complex = series.some(s=>s.kind==='complex');
-        const extras = surface ? [] : markers(functions,a,b);
+        const extras = surface ? [] : markers(series,+r);
         const first = list.findIndex(item=>item.visible && item.kind==='function');
         if (!surface && first>=0) extras.push(...overlays({...drafts[0],text:list[first].text},functions.find(item=>item.id===first+1)?.points));
         if (!series.length) {
@@ -444,6 +450,8 @@ new ResizeObserver(()=>{
 select(0);
 if (embedded) expand(false);
 const presets = {
+    system:['x²+y²=5','y=a*x+1'],
+    limits:['x²<y<4','x²+y²=9{y≥0}','f(x)={x<0:-x,x≥0:x²}'],
     functions:['k=2','f(x)=k*sin(x)','g(x)=f(x+1)'],
     geometry:['A=(-1,0)','B=(2,1)','L=line(A,B)','M=midpoint(A,B)','distance(A,B)','N=perp(M,L)','C=circle(A,B)','P=intersect(N,C)']
 };
@@ -452,6 +460,10 @@ for (const button of lab.querySelectorAll('[data-preset]')) button.onclick = () 
     if (draft.rows.some(row=>row.text.trim()) && !confirm(t('Replace the 2D expressions with this example?','用此示例替换当前二维表达式？'))) return;
     draft.rows = incoming.map((text,i)=>curve(text,i));
     draft.r = '5';
+    if (button.dataset.preset==='system') {
+        draft.a='1';
+        special.checked = $('#locations').open = true;
+    }
     $('#syntax').open = false;
     select(0);
     rows[0].input.focus();

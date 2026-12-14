@@ -17,7 +17,7 @@ export function geometry(rows,i,a,b,r) {
     if (kind==='construction') return {trace:rows[i].trace};
     if (kind==='matrix') return mappedGraph(rows,text,a,b,r,color);
     if (Object.hasOwn(spaceExamples,kind)) return {trace:spaceTrace(kind,text,a,b,r,color)};
-    if (Object.hasOwn(regionExamples,kind)) return {trace:regionTrace(kind,text,a,b,r,color)};
+    if (Object.hasOwn(regionExamples,kind)) return {trace:regionTrace(kind,text,a,b,r,color,rows[i].relation)};
     if (kind==='vector') return {points:vectorResult(rows,i,a,b)};
     if (kind==='point') {
         const {x,y} = planePoints('vector',text,a,b);

@@ -50,10 +50,22 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           </div>)}
         </div>
         <div id="preview" tabindex="0"></div>
+        <div id="solver">
+          <label class="toggle"><input type="checkbox" id="special" /><span data-cn="数值求解 · 根、交点与极值">Solve · Roots, intersections & extrema</span></label>
+          <details id="locations" hidden><summary></summary>
+            <small id="search-range"></small>
+            <small data-cn="只估算可见有效方程的孤立解，可能遗漏。每组最多 16 个，共 64 个。">Isolated estimates for valid visible equations only. May miss solutions. Up to 16 per group, 64 total.</small>
+            <div id="point-list" aria-live="polite"></div>
+          </details>
+        </div>
         <details id="syntax">
-          <summary data-cn="自动识别 · 命名与几何示例">Auto input · Names & geometry</summary>
+          <summary data-cn="方程、函数与几何示例">Equations, functions & geometry</summary>
           <p data-cn="每行一个表达式。用「＋ 添加 → 自动识别」继续输入。a、b 是滑块参数。">One expression per row. Add → Auto expression for more. Sliders control a and b.</p>
-          <code>x²+y²=4 · y≤x² · A=(1,2)</code>
+          <code>xy=1 · sin(x)=y · x²+y²=4 · A=(1,2)</code>
+          <p data-cn="联立方程请分行输入，打开数值求解。拖动 a 改变直线斜率。">Enter equations on separate lines and enable Solve. Move a to change the line’s slope.</p>
+          <button data-preset="system" data-cn="载入方程组">Try a system</button>
+          <code>x²&lt;y&lt;4 · x²+y²=9&#123;y≥0&#125; · f(x)=&#123;x&lt;0:-x,x≥0:x²&#125;</code>
+          <button data-preset="limits" data-cn="载入范围与分段示例">Try restrictions & pieces</button>
           <p data-cn="定义变量或函数，再在其他行引用。">Define a variable or function, then reuse it.</p>
           <code>k=2 · f(x)=k*sin(x) · g(x)=f(x+1)</code>
           <button data-preset="functions" data-cn="载入函数示例">Try functions</button>
@@ -72,7 +84,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         </div>
         <div id="motion"></div>
         </details>
-        <details id="calculus"><summary data-cn="微积分与特殊点">Calculus & points</summary>
+        <details id="calculus"><summary data-cn="微积分">Calculus</summary>
           <div class="row"><label for="analysis" data-cn="微积分 · 首个可见函数">First visible function</label>
             <select id="analysis">
               <option value="off" data-cn="关闭">Off</option>
@@ -88,8 +100,6 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
             <label><span data-cn="下限">From</span><input id="from" type="number" step="any" value="0" /></label>
             <label><span data-cn="上限">To</span><input id="to" type="number" step="any" value="2" /></label>
           </div>
-          <label class="toggle"><input type="checkbox" id="special" /><span data-cn="标出零点、交点与极值">Mark roots, intersections & extrema</span></label>
-          <details id="locations" hidden><summary></summary><small data-cn="当前采样范围内的数值估计，可能遗漏。每条曲线或每对最多 16 个，共 64 个。">Estimates in the sampled range; may miss points. Up to 16 per curve or pair, 64 total.</small><div id="point-list"></div></details>
           <div id="result" role="status"></div>
           <small id="note"></small>
         </details>
@@ -104,6 +114,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         <div id="keys" hidden>
           <div class="row banks">
             <button aria-pressed="true" data-cn="基础">Basic</button><button aria-pressed="false" data-cn="函数">Functions</button>
+            <button aria-pressed="false" data-cn="关系">Relations</button>
             <button data-key="clear" data-cn="清空">Clear</button>
           </div>
           <div class="pad">
@@ -111,6 +122,9 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           </div>
           <div class="pad functions" hidden>
             {['sin','cos','tan','π','asin','acos','atan','e','ln','log10','exp','√','abs','floor','ceil','□/□','x','a','b','( )'].map(key=><button data-key={key}>{key}</button>)}
+          </div>
+          <div class="pad" hidden>
+            {['x','y','=','<','>','≤','≥','{','}',':',',','a','b','( )','x²'].map(key=><button data-key={key}>{key}</button>)}
           </div>
           <div class="pad tools">
             {['↶','↷','←','→','⌫'].map(key=><button data-key={key}>{key}</button>)}

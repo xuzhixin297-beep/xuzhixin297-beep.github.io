@@ -22,8 +22,8 @@ function field({equation,radius},a=0,b) {
 }
 
 // March square edges; refine sign changes and reject jumps across poles.
-export function contour(state,a=0,b) {
-    const f = field(state,a,b), r = state.radius, step = r/80;
+export function contour(state,a=0,b,fieldFn) {
+    const f = fieldFn ?? field(state,a,b), r = state.radius, step = r/80;
     const segments = [];
     function crossing([x,y,a],[u,v,b]) {
         if ((a<0)===(b<0)) return null;

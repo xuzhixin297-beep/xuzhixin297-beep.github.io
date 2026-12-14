@@ -10,13 +10,39 @@ const operators = new Map([
 // Interpret only scalar arithmetic. Never pass the input to a general evaluator.
 function compile(source, surface, b) {
     if (source.length > 160) throw Error('length');
-    const text = source.trim().replace(surface ? /^z\s*=/ : /^y\s*=/, '').replaceAll('π','pi').replaceAll('−','-').replaceAll('×','*');
+    let text = source.trim().replace(surface ? /^z\s*=/ : /^y\s*=/, '').replaceAll('π','pi').replaceAll('−','-').replaceAll('×','*');
+    // Translate a single brace group at a time. Never allow raw conditions or
+    // assignments through the scalar interpreter. First matching branch wins.
+    if (/[?:]/.test(text.replace(/\{[^{}]*\}/g,'')) || /[?=]/.test(text.replace(/<=|>=/g,''))) throw Error('syntax');
+    const conditional = text.includes('{');
+    if (conditional) {
+        text = text.replace(/\{([^{}]+)\}/g,(_,body)=>{
+            const branches=body.split(',');
+            if (branches.length>12) throw Error('length');
+            return '('+branches.reduceRight((rest,branch)=>{
+                const parts=branch.split(':');
+                if (parts.length!==2 || !/^[^<>≤≥]+(?:<=|>=|[<>≤≥])[^<>≤≥]+$/.test(parts[0])) throw Error('syntax');
+                return `(${parts[0].replaceAll('≤','<=').replaceAll('≥','>=')})?(${parts[1]}):(${rest})`;
+            },'0/0')+')';
+        });
+    }
     const vars = { x: x => x, a: (_,y,a) => a, b: () => b, pi: () => Math.PI, e: () => Math.E };
     if (surface) vars.y = (_,y) => y;
     function visit(node) {
         if (node.isConstantNode && Number.isFinite(node.value)) return () => node.value;
         if (node.isSymbolNode && Object.hasOwn(vars,node.name)) return vars[node.name];
         if (node.isParenthesisNode) return visit(node.content);
+        if (conditional && node.isConditionalNode) {
+            const test=node.condition.content;
+            if (!test?.isOperatorNode || !['<','>','<=','>='].includes(test.op)) throw Error('syntax');
+            const [l,r]=test.args.map(visit), yes=visit(node.trueExpr), no=visit(node.falseExpr);
+            return (x,y,a)=>{
+                const u=l(x,y,a),v=r(x,y,a);
+                if (!Number.isFinite(u) || !Number.isFinite(v)) return NaN;
+                const ok=test.op==='<'?u<v:test.op==='>'?u>v:test.op==='<='?u<=v:u>=v;
+                return (ok?yes:no)(x,y,a);
+            };
+        }
         const op = node.isOperatorNode ? operators.get(node.fn) : node.isFunctionNode && node.fn.isSymbolNode && functions.get(node.name);
         if (!op || node.args.length !== op.length) throw Error('syntax');
         const [left,right] = node.args.map(visit);

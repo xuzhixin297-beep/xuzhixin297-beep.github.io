@@ -1,4 +1,5 @@
 import { construct } from './math-geometry.js';
+import { relation, outside, hasY } from './math-relations.js';
 import { formula } from './math-lab.js';
 import { planePoints } from './math-plane.js';
 
@@ -15,18 +16,25 @@ function prepare(row) {
     if (typeof row.text!=='string' || /[#\r\n]/.test(bounded(row.text))) throw Error('syntax');
     let text = row.text.trim().replaceAll('，',',').replaceAll('−','-').replaceAll('×','*')
         .replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, s=>'^'+Array.from(s,c=>c==='⁻'?'-':digits.indexOf(c)).join(''));
+    text=text.replaceAll('＝','=').replaceAll('（','(').replaceAll('）',')').replaceAll('÷','/')
+        .replace(/(?<![A-Za-z_])([xy]{2,})\b/g,s=>s.split('').join('*'))
+        .replace(/(?<![A-Za-z_])([xy])\s*\(/g,'$1*(');
     let {kind} = row;
     const def = /^(?:function|point)$/.test(kind) && /^([A-Za-z][A-Za-z0-9_]*)(\s*\(\s*x\s*\))?\s*=\s*(.*)$/.exec(text);
-    const name = def && !['x','y'].includes(def[1]) ? def[1] : undefined;
+    const name = def && !['x','y'].includes(def[1]) && !(def[2] && reserved.has(def[1])) ? def[1] : undefined;
     if (name) {
         if (reserved.has(name)) throw Error('reserved');
         text = def[3];
     }
     if (kind==='function' && !(name && def[2])) {
         if (operations.has(/^([a-z]+)\s*\(/.exec(text)?.[1])) kind='construction';
-        else if (!name && /[<>≤≥]/.test(text)) kind='inequality';
-        else if (!name && text.includes('=') && !/^y\s*=[^=]*$/.test(text)) kind='implicit';
-        else if (text.includes(',')) kind=!name && /\bt\b|;/.test(text)?'parametric':'point';
+        else if (!name && /[<>≤≥]/.test(outside(text))) kind='inequality';
+        else if (!name && /\{[^{}:]+\}/.test(text)) {
+            if (!outside(text).includes('=')) text='y='+text;
+            kind='implicit';
+        }
+        else if (!name && outside(text).includes('=') && (!/^y\s*=/.test(text) || hasY(text.slice(text.indexOf('=')+1)))) kind='implicit';
+        else if (outside(text).includes(',')) kind=!name && /\bt\b|;/.test(text)?'parametric':'point';
         else if (name) kind='scalar';
     }
     return {...row,kind,text:bounded(text),...(name && {name})};
@@ -119,13 +127,11 @@ export function resolveRows(rows,a=0,b=0,r=5) {
                     if (!Number.isFinite(value)) throw Error('domain');
                     row.value=value;
                 } else if (row.kind==='function') {
-                    if (row.name && text.includes('=')) throw Error('syntax');
-                    formula(text,false,b);
+                    if (row.name && outside(text).includes('=')) throw Error('syntax');
+                    const fn=formula(text,false,b);
+                    row.relation={residual:(x,y)=>fn(x,0,a)-y, explicit:x=>fn(x,0,a)};
                 } else if (row.kind==='implicit' || row.kind==='inequality') {
-                    const sides=text.split(row.kind==='implicit'?/=/ : /<=|>=|[<>≤≥]/);
-                    if (row.kind==='implicit' && sides.length===1) sides.push('0');
-                    if (sides.length!==2 || sides.some(s=>s.includes('='))) throw Error('syntax');
-                    sides.forEach(s=>formula(s,true,b));
+                    row.relation=relation(text,row.kind,a,b);
                 }
                 row.text=text;
             }

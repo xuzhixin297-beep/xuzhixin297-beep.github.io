@@ -1,4 +1,6 @@
 import { contour } from './math-experiments.js';
+import { roots } from './math-solver.js';
+import { relation } from './math-relations.js';
 import { formula, sample } from './math-lab.js';
 
 export const regionExamples = {
@@ -29,13 +31,7 @@ function parametric(text,a,b) {
     return {x,y};
 }
 
-function inequality(text,a,b,r,color) {
-    const parts = text.split(/(<=|>=|<|>|≤|≥)/);
-    const [lhs,op,rhs] = parts;
-    if (parts.length!==3 || lhs.includes('=') || rhs.includes('=')) throw Error('syntax');
-    const left = formula(lhs,true,b), right = formula(rhs,true,b);
-    const sign = ['<','<=','≤'].includes(op) ? 1 : -1;
-    const strict = op==='<' || op==='>';
+function inequality(accepts,r,color) {
     const x=[], y=[], step=r/80;
     // Match contour's 240 × 160 grid. Each continuous run is a separate filled polygon.
     for (let j=-80;j<80;j++) {
@@ -43,8 +39,7 @@ function inequality(text,a,b,r,color) {
         let start=null;
         for (let i=-120;i<=120;i++) {
             const u=(i+.5)*step;
-            const d=sign*(left(u,v,a)-right(u,v,a));
-            if (i<120 && Number.isFinite(d) && (strict ? d<0 : d<=0)) {
+            if (i<120 && accepts(u,v)) {
                 if (start===null) start=i*step;
             } else if (start!==null) {
                 x.push(start,i*step,i*step,start,start,null);
@@ -56,15 +51,26 @@ function inequality(text,a,b,r,color) {
     return {x,y,fill:'toself',fillcolor:color,opacity:.32,line:{color,width:0,simplify:false},hoverinfo:'skip'};
 }
 
-export function regionTrace(kind,text,a,b,r,color) {
+export function regionTrace(kind,text,a,b,r,color,compiled) {
     if (typeof text!=='string' || text.length>160 || /[#\r\n]/.test(text)) throw Error('syntax');
     if (![a,b,r].every(Number.isFinite) || r<.1 || r>100) throw Error('range');
     const trace={type:'scatter',mode:'lines',line:{color,width:2},connectgaps:false};
     if (kind==='parametric') return {...trace,...parametric(text,a,b)};
-    if (kind==='inequality') return {...trace,...inequality(text,a,b,r,color)};
-    if (kind!=='implicit') throw Error('syntax');
+    if (!['implicit','inequality'].includes(kind)) throw Error('syntax');
+    const field=compiled ?? relation(text,kind,a,b);
+    if (kind==='inequality') return {...trace,...inequality(field.accepts,r,color)};
     const x=[], y=[];
-    for (const [[u,v],[s,t]] of contour({equation:text,radius:r},a,b)) {
+    // One-variable equations can touch zero without crossing a grid edge.
+    if (field.axis) {
+        const vertical=field.axis==='x';
+        const values=roots(vertical?field.residual:v=>field.residual(0,v),r);
+        for (const v of values) {
+            x.push(v,v,null);
+            y.push(-r,r,null);
+        }
+        return {...trace,x:vertical?x:y,y:vertical?y:x};
+    }
+    for (const [[u,v],[s,t]] of contour({equation:text,radius:r},a,b,field.residual)) {
         x.push(u,s,null);
         y.push(v,t,null);
     }
