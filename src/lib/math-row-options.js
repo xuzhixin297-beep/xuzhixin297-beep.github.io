@@ -5,8 +5,15 @@ export function validScale(scale) {
         scale.every(n=>Number(n.toFixed(6))===n);
 }
 
-export function rowOptions({scale,stroke}) {
-    const options={};
+export const rowTextLimits={folder:32,note:160};
+
+export function rowOptions(row) {
+    const {scale,stroke}=row, options={};
+    for (const [key,limit] of Object.entries(rowTextLimits)) {
+        if (typeof row[key]!=='string') continue;
+        const value=row[key].replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,limit).replace(/[\uD800-\uDBFF]$/,'').trimEnd();
+        if (value) options[key]=value;
+    }
     if (validScale(scale)) options.scale=[...scale];
     if (Array.isArray(stroke) && ['solid','dash','dot'].includes(stroke[0]) && [1,2,3,4,5,6].includes(stroke[1]))
         options.stroke=[stroke[0],stroke[1]];

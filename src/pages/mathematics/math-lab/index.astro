@@ -49,8 +49,14 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         </div>
         <div class="panel" id="expressions">
         <section id="entry">
+        <div class="edit-bar">
+          <button id="undo-edit" disabled data-cn="↶ 撤销">↶ Undo</button>
+          <button id="redo-edit" disabled data-cn="↷ 重做">↷ Redo</button>
+          <span id="row-count"></span>
+        </div>
+        <div id="folders"></div>
         <div id="curves">
-          {Array.from({length:8},(_,i)=><div class="curve" hidden={i>0}>
+          {[0].map(i=><div class="curve" hidden={i>0}>
             <div class="equation">
               <input type="color" class="swatch" />
               <label for={i===0?'expr':i===1?'other':'expr'+i}>y{i+1} =</label>
@@ -223,6 +229,9 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   .row-options label,.row-options button { flex:1; min-width:0; font-size:13px; }
   .row-options input,.row-options select { width:100%; color:inherit; background:var(--page-background); border:1px solid var(--border-color); border-radius:6px; }
   .row-options button:disabled { opacity:.45; cursor:default; }
+  .edit-bar,#folders { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .edit-bar button,#folders :global(button) { min-height:36px; padding:0 10px; font:inherit; font-size:14px; max-width:100%; overflow-wrap:anywhere; }
+  #row-count { margin-inline-start:auto; font:13px system-ui; opacity:.8; }
   .curve .coefficient { margin:0; }
   #suggest { width:100%; margin:6px 0; color:var(--ink); }
   #space-help button { margin:6px 0; }
