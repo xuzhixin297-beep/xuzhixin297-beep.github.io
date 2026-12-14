@@ -262,10 +262,10 @@ function update(reset=false, delay=0) {
     $('#syntax').hidden = !!mode;
     resolved.forEach(({kind,name},i)=>{
         const row = rows[i];
-        row.input.dataset.kind = kind;
+        row.input.dataset.kind = resolved[i].answer ? 'symbolic' : kind;
         if (!mode) {
             const prefix = names[0][kind]?.[0];
-            const explicit = name || !prefix || /[=<>≤≥]/.test(draft.rows[i].text);
+            const explicit = resolved[i].answer || name || !prefix || /[=<>≤≥]/.test(draft.rows[i].text);
             row.el.querySelector('label').textContent = explicit ? '#'+(i+1) : prefix+(kind==='function' && resolved.length===1?'':i+1)+' =';
         }
     });
@@ -300,7 +300,7 @@ async function draw() {
     const {a,b,r} = drafts[mode];
     const list = resolved;
     const series = [];
-    function add({text:source,visible,color,kind,name,error,value},i) {
+    function add({text:source,visible,color,kind,name,error,value,answer},i) {
         const {input,error:message} = rows[i];
         message.textContent = '';
         input.removeAttribute('aria-invalid');
@@ -309,6 +309,10 @@ async function draw() {
         if (!visible) return;
         try {
             if (error) throw Error(error);
+            if (answer) {
+                measurement.textContent = answer==='all' ? t('All real x','全体实数') : answer==='none' ? t('No real solution','无实数解') : answer==='infinite' ? t('Infinitely many solutions','无穷多组解') : '→ '+answer;
+                if (kind==='symbolic') return;
+            }
             if (kind==='scalar') {
                 measurement.textContent = (name || t('Value','数值'))+' = '+format(value);
                 return;
@@ -326,6 +330,7 @@ async function draw() {
             series.push({...data,relation:list[i].relation,id:i+1,color,source,kind,name});
         } catch (err) {
             const issues = {
+                unsupported:t('Check symbolic syntax and supported cases in the examples. For other equations, enter them directly and use numerical Solve.','请对照示例检查符号命令和适用范围。其他方程可直接分行输入，用数值求解。'),
                 duplicate:t('Name in use. Rename one definition.','名称重复，请修改其中一个定义。'),
                 reserved:t('Use another name. Try k, f or A.','名称已保留，请改用 k、f 或 A。'),
                 cycle:t('Circular reference. Change a definition.','循环引用，请修改定义。'),
@@ -350,7 +355,7 @@ async function draw() {
         if (!series.length) {
             handles([]);
             chart.style.visibility = 'hidden';
-            status.textContent = list.some(item=>item.visible && item.kind==='scalar' && !item.error) ? t('Add a function or point to plot.','添加函数或点即可绘图。') : list.every(item=>!item.visible) ? t('Show an object to plot it','请先显示一个对象') : t('Waiting for a valid formula','等待有效公式');
+            status.textContent = list.some(item=>item.visible && (item.kind==='scalar' || item.answer) && !item.error) ? t('Add a function or point to plot.','添加函数或点即可绘图。') : list.every(item=>!item.visible) ? t('Show an object to plot it','请先显示一个对象') : t('Waiting for a valid formula','等待有效公式');
             return;
         }
         if (surface && !gl) throw Error('WebGL');
@@ -450,6 +455,9 @@ new ResizeObserver(()=>{
 select(0);
 if (embedded) expand(false);
 const presets = {
+    algebra:['f(x)=x²-2','solve(f(x)=0,x)','factor(f(x))','expand((x+1)³)','simplify(sin(x)²+cos(x)²)'],
+    calculus:['f(x)=x³+sin(x)','g(x)=diff(f(x),x)','integrate(x²,x)','limit((x²-1)/(x-1),x,1)'],
+    linear:['x+y=3','x-y=1','solve([x+y=3,x-y=1],[x,y])'],
     system:['x²+y²=5','y=a*x+1'],
     limits:['x²<y<4','x²+y²=9{y≥0}','f(x)={x<0:-x,x≥0:x²}'],
     functions:['k=2','f(x)=k*sin(x)','g(x)=f(x+1)'],
@@ -460,7 +468,7 @@ for (const button of lab.querySelectorAll('[data-preset]')) button.onclick = () 
     if (draft.rows.some(row=>row.text.trim()) && !confirm(t('Replace the 2D expressions with this example?','用此示例替换当前二维表达式？'))) return;
     draft.rows = incoming.map((text,i)=>curve(text,i));
     draft.r = '5';
-    if (button.dataset.preset==='system') {
+    if (['system','algebra','linear'].includes(button.dataset.preset)) {
         draft.a='1';
         special.checked = $('#locations').open = true;
     }

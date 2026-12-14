@@ -1,10 +1,11 @@
+import { commands, symbolic } from './math-cas.js';
 import { construct } from './math-geometry.js';
 import { relation, outside, hasY } from './math-relations.js';
 import { formula } from './math-lab.js';
 import { planePoints } from './math-plane.js';
 
 const operations = new Set(['line','segment','midpoint','distance','perp','circle','intersect']);
-const reserved = new Set(['x','y','a','b','pi','e','sin','cos','tan','asin','acos','atan','sqrt','abs','exp','log','log10','floor','ceil','ln',...operations]);
+const reserved = new Set(['x','y','a','b','pi','e','sin','cos','tan','asin','acos','atan','sqrt','abs','exp','log','log10','floor','ceil','ln',...operations,...commands]);
 const maxDepth = 12;
 const digits = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 function bounded(text) {
@@ -26,7 +27,10 @@ function prepare(row) {
         if (reserved.has(name)) throw Error('reserved');
         text = def[3];
     }
-    if (kind==='function' && !(name && def[2])) {
+    if (kind==='function' && commands.includes(/^([a-z]+)\s*\(/.exec(text)?.[1])) {
+        if (name && !def[2]) throw Error('unsupported');
+        kind='symbolic';
+    } else if (kind==='function' && !(name && def[2])) {
         if (operations.has(/^([a-z]+)\s*\(/.exec(text)?.[1])) kind='construction';
         else if (!name && /[<>≤≥]/.test(outside(text))) kind='inequality';
         else if (!name && /\{[^{}:]+\}/.test(text)) {
@@ -42,7 +46,7 @@ function prepare(row) {
 
 // Only splice whole identifiers and balanced one-argument calls. Arithmetic,
 // including arguments discarded by constant functions, stays on formula's whitelist.
-function expand(text,get,depth=0) {
+function expand(text,get,depth=0,exact=false) {
     if (depth>maxDepth) throw Error('depth');
     const tokens = /[A-Za-z][A-Za-z0-9_]*/g;
     let out='', start=0, match;
@@ -50,7 +54,10 @@ function expand(text,get,depth=0) {
         const ref = get(match[0],depth);
         if (!ref) continue;
         out+=text.slice(start,match.index);
-        if (ref.kind==='scalar') out+=`(${ref.value})`;
+        if (ref.kind==='scalar') {
+            if (exact && !ref.exactText) throw Error('unsupported');
+            out+='('+(exact?ref.exactText:ref.value)+')';
+        }
         else if (ref.kind==='function') {
             const open = /^\s*\(/.exec(text.slice(tokens.lastIndex));
             if (!open) throw Error('argument');
@@ -61,10 +68,11 @@ function expand(text,get,depth=0) {
                 if (text[end]===')') level--;
             }
             if (level) throw Error('argument');
-            const arg=expand(text.slice(begin,end-1),get,depth+1);
+            const arg=expand(text.slice(begin,end-1),get,depth+1,exact);
             if (arg.includes('=')) throw Error('argument');
             formula(arg,true);
-            out+=`(${ref.text.replace(/(?<![A-Za-z_])x\b/g,()=>`(${arg})`)})`;
+            if (exact && !ref.exactText) throw Error('unsupported');
+            out+=`(${(exact?ref.exactText:ref.text).replace(/(?<![A-Za-z_])x\b/g,()=>`(${arg})`)})`;
             tokens.lastIndex=end;
         } else throw Error('type');
         bounded(out);
@@ -114,10 +122,31 @@ export function resolveRows(rows,a=0,b=0,r=5) {
                 else row.trace=object.trace;
                 if (row.name) objects.set(row.name,object);
             } else {
-                const text=expand(row.text,(name,nesting)=>{
+                const lookup=(name,nesting)=>{
                     if (row.kind==='parametric' && name==='t') return;
                     return get(name,nesting);
-                });
+                };
+                let text;
+                if (row.kind==='symbolic') {
+                    try {
+                        const op=/^[a-z]+/.exec(row.text)[0];
+                        row.answer=symbolic(expand(row.text,lookup,0,true));
+                        if (op==='solve' || op==='limit') {
+                            if (row.name) throw Error('unsupported');
+                            text=row.text;
+                        } else {
+                            text=row.exactText=row.answer;
+                            row.kind='function';
+                            if (op==='integrate') row.answer+=' + C';
+                        }
+                    } catch { throw Error('unsupported'); }
+                } else {
+                    text=expand(row.text,lookup);
+                    if (row.name && ['function','scalar'].includes(row.kind)) {
+                        // Never substitute rounded numerical values into exact algebra.
+                        try { row.exactText=expand(row.text,lookup,0,true); } catch { /* numerical use only */ }
+                    }
+                }
                 if (row.kind==='point') {
                     const {x,y}=planePoints('vector',text,a,b);
                     if (row.name) objects.set(row.name,{type:'point',x:x[1],y:y[1]});
@@ -140,7 +169,7 @@ export function resolveRows(rows,a=0,b=0,r=5) {
         } finally { visiting.delete(i); }
     }
     result.forEach((row,i)=>{
-        if (!['function','point','implicit','inequality','parametric','construction','scalar'].includes(row.kind)) return;
+        if (!['function','point','implicit','inequality','parametric','construction','scalar','symbolic'].includes(row.kind)) return;
         try { resolve(i,0); }
         catch (err) { row.error=err.message || 'syntax'; }
     });

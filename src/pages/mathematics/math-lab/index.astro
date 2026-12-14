@@ -46,7 +46,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
               <input type="text" id={i===0?'expr':i===1?'other':'expr'+i} autocomplete="off" spellcheck="false" maxlength="160" aria-describedby={'err'+i} />
               <button class="visibility" aria-pressed="true">●</button><button class="remove">×</button>
             </div>
-            <small class="measurement"></small><div id={'err'+i} role="alert"></div>
+            <small class="measurement" aria-live="polite"></small><div id={'err'+i} role="alert"></div>
           </div>)}
         </div>
         <div id="preview" tabindex="0"></div>
@@ -59,11 +59,18 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           </details>
         </div>
         <details id="syntax">
-          <summary data-cn="方程、函数与几何示例">Equations, functions & geometry</summary>
+          <summary data-cn="方程、符号计算与几何示例">Equations, symbolic math & geometry</summary>
           <p data-cn="每行一个表达式。用「＋ 添加 → 自动识别」继续输入。a、b 是滑块参数。">One expression per row. Add → Auto expression for more. Sliders control a and b.</p>
           <code>xy=1 · sin(x)=y · x²+y²=4 · A=(1,2)</code>
           <p data-cn="联立方程请分行输入，打开数值求解。拖动 a 改变直线斜率。">Enter equations on separate lines and enable Solve. Move a to change the line’s slope.</p>
           <button data-preset="system" data-cn="载入方程组">Try a system</button>
+          <p data-cn="精确求解一元一次、二次方程，或二元线性方程组。多项式可展开、合并同类项，二次式可分解。">Solve linear and quadratic equations or linear pairs exactly. Expand or simplify polynomials and factor quadratics.</p>
+          <code>solve(x²=2,x) · factor(x²-1) · expand((x+1)³) · simplify(2x+x)</code>
+          <button data-preset="algebra" data-cn="精确根与曲线">Roots & curves</button>
+          <button data-preset="linear" data-cn="联立求精确解">Exact system</button>
+          <p data-cn="多项式和部分初等函数可求导。原函数支持多项式、sin(x)、cos(x)、exp(x)，绘图取 C=0。多项式之商可求整数点的有限极限。">Differentiate polynomials and selected elementary functions. Integrate polynomials, sin(x), cos(x) or exp(x); plots use C=0. Find finite limits of polynomial ratios at integers.</p>
+          <code>diff(x³+sin(x),x) · integrate(x²,x) · limit((x²-1)/(x-1),x,1)</code>
+          <button data-preset="calculus" data-cn="原函数与导数">Symbolic calculus</button>
           <code>x²&lt;y&lt;4 · x²+y²=9&#123;y≥0&#125; · f(x)=&#123;x&lt;0:-x,x≥0:x²&#125;</code>
           <button data-preset="limits" data-cn="载入范围与分段示例">Try restrictions & pieces</button>
           <p data-cn="定义变量或函数，再在其他行引用。">Define a variable or function, then reuse it.</p>
