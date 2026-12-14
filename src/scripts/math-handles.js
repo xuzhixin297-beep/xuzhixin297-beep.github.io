@@ -32,14 +32,14 @@ export function pointHandles(layer,chart,t,move) {
             button.remove(); buttons.delete(id);
         }
         if (!x || !y) return;
-        for (const {id,trace} of points) {
+        for (const {id,trace,name} of points) {
             const u=trace.x[0], v=trace.y[0], px=x.d2p(u), py=y.d2p(v);
             const button = buttons.get(id) ?? create(id);
             button.hidden = !(px>=0 && py>=0 && px<=x._length && py<=y._length);
             button.style.left = `${x._offset+px}px`;
             button.style.top = `${y._offset+py}px`;
             Object.assign(button.dataset,{x:u,y:v});
-            button.setAttribute('aria-label',`P${id} (${u}, ${v}) · `+t('Drag or use arrows to replace coordinates','拖动或按方向键替换坐标'));
+            button.setAttribute('aria-label',`${name || 'P'+id} (${u}, ${v}) · `+t('Drag or use arrows to replace coordinates','拖动或按方向键替换坐标'));
         }
     }
     return series => {

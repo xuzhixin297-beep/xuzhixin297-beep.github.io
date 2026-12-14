@@ -1,0 +1,30 @@
+figure.lab-embed {
+    margin: 1.5rem 0;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+}
+
+.lab-embed > figcaption {
+    padding: .6rem 1rem;
+    text-align: end;
+    font-size: .9rem;
+}
+
+.lab-embed > figcaption a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+.lab-embed > iframe {
+    display: block;
+    width: 100%;
+    height: clamp(28rem, 75vh, 48rem);
+    border: 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.editor-preview .lab-embed > iframe {
+    height: 24rem;
+}

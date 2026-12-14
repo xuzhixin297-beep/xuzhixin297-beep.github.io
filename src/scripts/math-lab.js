@@ -1,4 +1,5 @@
 import { samples as examples, names, geometry, lessonRows } from '../lib/math-objects.js';
+import { resolveRows } from '../lib/math-symbols.js';
 import { removeVectorRow } from '../lib/math-vectors.js';
 import { pointHandles } from './math-handles.js';
 import { findPoints } from '../lib/math-points.js';
@@ -26,7 +27,9 @@ const rows = [...lab.querySelectorAll('.curve')].map(el=>({
     el, input:el.querySelector('[type=text]'), swatch:el.querySelector('.swatch'),
     toggle:el.querySelector('.visibility'), remove:el.querySelector('.remove'), error:el.querySelector('[role=alert]')
 }));
-let restoredView;
+// Only the original rows are saved. All views consume the same derived snapshot.
+let resolved = [], restoredView;
+const embedded = document.documentElement.classList.contains('lab-embed');
 let generation = 0;
 let mode = 0, revision = 0, timer, busy = false, queued = false, plot;
 const gl = !!document.createElement('canvas').getContext('webgl2');
@@ -83,7 +86,7 @@ function syncRows() {
     if (addMenu.dataset.mode!==String(mode)) {
         addMenu.dataset.mode = String(mode);
         addMenu.options.length = 1;
-        for (const [kind,[,en,cn]] of Object.entries(names[mode])) addMenu.add(new Option(t(en,cn),kind));
+        for (const [kind,[,en,cn]] of Object.entries(names[mode])) addMenu.add(new Option(!mode && kind==='function' ? t('Auto expression','自动识别') : t(en,cn),kind));
     }
     $('#add-curve').disabled = list.length===rows.length;
     rows.forEach(({el,input,swatch,toggle,remove,error},i)=>{
@@ -136,8 +139,10 @@ addMenu.onchange = () => {
 };
 const handles = pointHandles($('#handles'),chart,t,(id,x,y)=>{
     const item = drafts[mode].rows[id-1];
-    if (item?.kind!=='point') return;
-    item.text = rows[id-1].input.value = '('+(+x.toFixed(3))+', '+(+y.toFixed(3))+')';
+    const field = resolved[id-1];
+    if (mode || field?.kind!=='point' || field.error) return;
+    const prefix = field.name ? field.name+'=' : '';
+    item.text = rows[id-1].input.value = prefix+'('+(+x.toFixed(3))+', '+(+y.toFixed(3))+')';
     update();
 });
 $('#studio-add').onclick = () => {
@@ -193,8 +198,8 @@ function renderTable() {
     const body = $('#values tbody');
     body.replaceChildren();
     const center = $('#center').valueAsNumber;
-    const visible = drafts[0].rows.map((item,i)=>({...item,id:i+1})).filter(item=>item.visible && item.kind==='function');
-    $('#values thead tr').replaceChildren(...['x',...visible.map(item=>'y'+item.id)].map(name=>{
+    const visible = resolved.map((item,i)=>({...item,id:i+1})).filter(item=>item.visible && !item.error && item.kind==='function');
+    $('#values thead tr').replaceChildren(...['x',...visible.map(item=>item.name || 'y'+item.id)].map(name=>{
         const th = document.createElement('th'); th.textContent = name; return th;
     }));
     if (!Number.isFinite(center)) {
@@ -248,8 +253,19 @@ function update(reset=false, delay=0) {
     motion.refresh();
     $('output').textContent = 'a = '+draft.a;
     $('output[for="param-b"]').textContent = 'b = '+draft.b;
+    resolved = mode ? draft.rows : resolveRows(draft.rows,+draft.a,+draft.b,+draft.r);
+    $('#syntax').hidden = !!mode;
+    resolved.forEach(({kind,name},i)=>{
+        const row = rows[i];
+        row.input.dataset.kind = kind;
+        if (!mode) {
+            const prefix = names[0][kind]?.[0];
+            const explicit = name || !prefix || /[=<>≤≥]/.test(draft.rows[i].text);
+            row.el.querySelector('label').textContent = explicit ? '#'+(i+1) : prefix+(kind==='function' && resolved.length===1?'':i+1)+' =';
+        }
+    });
     keypad.refresh(mode,draft.rows.length>1);
-    const noFunction = !!mode || !draft.rows.some(row=>row.visible && row.kind==='function');
+    const noFunction = !!mode || !resolved.some(row=>row.visible && row.kind==='function');
     values.hidden = $('#calculus').hidden = noFunction;
     renderTable();
     save.disabled = true;
@@ -275,9 +291,10 @@ async function draw() {
     busy = true;
     const surface = mode === 1;
     const current = generation;
-    const {rows:list,a,b,r} = drafts[mode];
+    const {a,b,r} = drafts[mode];
+    const list = resolved;
     const series = [];
-    function add({text:source,visible,color,kind},i) {
+    function add({text:source,visible,color,kind,name,error,value},i) {
         const {input,error:message} = rows[i];
         message.textContent = '';
         input.removeAttribute('aria-invalid');
@@ -285,15 +302,34 @@ async function draw() {
         measurement.textContent = '';
         if (!visible) return;
         try {
+            if (error) throw Error(error);
+            if (kind==='scalar') {
+                measurement.textContent = (name || t('Value','数值'))+' = '+format(value);
+                return;
+            }
             const data = kind==='function' ? {points:sample(source,surface,+a,+r,+b)} : geometry(list,i,+a,+b,+r);
             if (data.points?.info) {
                 measurement.textContent = data.points.info.replace('点积',t('Dot product','点积')).replace('夹角',t('Angle','夹角'));
                 return;
             }
             if (kind==='vector' && /v\d+/.test(source)) measurement.textContent = '('+format(data.points.x[1])+', '+format(data.points.y[1])+')';
-            series.push({...data,id:i+1,color,source,kind});
+            if (name && data.trace?.mode==='markers') {
+                Object.assign(data.trace,{mode:'markers+text',text:[name],textposition:'top center',name});
+                measurement.textContent = name+' = ('+format(data.trace.x[0])+', '+format(data.trace.y[0])+')';
+            }
+            series.push({...data,id:i+1,color,source,kind,name});
         } catch (err) {
-            message.textContent = err.message==='graph' ? t('Use g and an original row number, e.g. g1.','用 g 加原图行号，例如 g1，不能引用另一变换行。') : err.message==='reference' ? t('Replace missing references with a vector row, e.g. v2.','请将失效引用改为现有向量行，如 v2。') : err.message==='cycle' ? t('Circular reference. Change a row number.','引用成环，请更换行号。') : examples[kind] ? t('Try ','请尝试 ')+examples[kind] : !source.trim() ? t('Start with x.','请输入 x。') : source.includes('()') ? t('Fill the empty parentheses.','请填入空括号中的内容。') : err.message === 'domain' ? t('No real samples. Change the range or formula.','采样点没有实数值，请调整范围或公式。') : t('Check the formula. Try ','请检查公式，例如 ')+defaults[mode];
+            const issues = {
+                duplicate:t('Name in use. Rename one definition.','名称重复，请修改其中一个定义。'),
+                reserved:t('Use another name. Try k, f or A.','名称已保留，请改用 k、f 或 A。'),
+                cycle:t('Circular reference. Change a definition.','循环引用，请修改定义。'),
+                length:t('Simplify the expression.','请简化表达式。'),
+                reference:t('Check object names and types.','请检查引用的名称和对象类型。'),
+                domain:t('Construction undefined. Move the points or check the intersection.','当前构造无解，请移动点或检查交点。'),
+                unknown:t('Define the name first.','请先定义引用的名称。')
+            };
+            if (error && Object.hasOwn(issues,error)) message.textContent = issues[error];
+            else message.textContent = err.message==='graph' ? t('Use g and an original row number, e.g. g1.','用 g 加原图行号，例如 g1，不能引用另一变换行。') : err.message==='reference' ? t('Replace missing references with a vector row, e.g. v2.','请将失效引用改为现有向量行，如 v2。') : err.message==='cycle' ? t('Circular reference. Change a row number.','引用成环，请更换行号。') : examples[kind] ? t('Try ','请尝试 ')+examples[kind] : !source.trim() ? t('Start with x.','请输入 x。') : source.includes('()') ? t('Fill the empty parentheses.','请填入空括号中的内容。') : err.message === 'domain' ? t('No real samples. Change the range or formula.','采样点没有实数值，请调整范围或公式。') : t('Check the formula. Try ','请检查公式，例如 ')+defaults[mode];
             input.setAttribute('aria-invalid','true');
         }
     }
@@ -308,7 +344,7 @@ async function draw() {
         if (!series.length) {
             handles([]);
             chart.style.visibility = 'hidden';
-            status.textContent = list.every(item=>!item.visible) ? t('Show an object to plot it','请先显示一个对象') : t('Waiting for a valid formula','等待有效公式');
+            status.textContent = list.some(item=>item.visible && item.kind==='scalar' && !item.error) ? t('Add a function or point to plot.','添加函数或点即可绘图。') : list.every(item=>!item.visible) ? t('Show an object to plot it','请先显示一个对象') : t('Waiting for a valid formula','等待有效公式');
             return;
         }
         if (surface && !gl) throw Error('WebGL');
@@ -345,7 +381,7 @@ async function draw() {
             showlegend:false,hovermode:surface||geometric?'closest':'x unified',
             ...axes, autosize:true, uirevision:String(revision), margin:surface?{l:0,r:0,b:0,t:0}:{l:56,r:25,b:48,t:28},
             font:{color:color('text-color')},paper_bgcolor:getComputedStyle(chart.parentElement.parentElement).backgroundColor,plot_bgcolor:'transparent'
-        },{responsive:true,displaylogo:false,displayModeBar:false,scrollZoom:true});
+        },{responsive:true,displaylogo:false,displayModeBar:false,scrollZoom:!embedded});
         if (current !== generation) return;
         restoredView = undefined;
         handles(series);
@@ -406,6 +442,20 @@ new ResizeObserver(()=>{
     if (plot && chart.data) plot.Plots.resize(chart);
 }).observe(chart);
 select(0);
+if (embedded) expand(false);
+const presets = {
+    functions:['k=2','f(x)=k*sin(x)','g(x)=f(x+1)'],
+    geometry:['A=(-1,0)','B=(2,1)','L=line(A,B)','M=midpoint(A,B)','distance(A,B)','N=perp(M,L)','C=circle(A,B)','P=intersect(N,C)']
+};
+for (const button of lab.querySelectorAll('[data-preset]')) button.onclick = () => {
+    const draft = drafts[0], incoming = presets[button.dataset.preset];
+    if (draft.rows.some(row=>row.text.trim()) && !confirm(t('Replace the 2D expressions with this example?','用此示例替换当前二维表达式？'))) return;
+    draft.rows = incoming.map((text,i)=>curve(text,i));
+    draft.r = '5';
+    $('#syntax').open = false;
+    select(0);
+    rows[0].input.focus();
+};
 
 setupStorage(lab,t,()=>({mode,drafts}),state=>{
     drafts.splice(0,2,...state.drafts);

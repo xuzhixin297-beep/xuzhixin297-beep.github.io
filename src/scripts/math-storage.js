@@ -54,7 +54,7 @@ export function setupStorage(lab,t,current,apply) {
             for (const id of ['analysis','from','to']) $(id).value = state[id];
             $('special').checked = state.special;
             apply(state);
-            receipt.textContent = t('Experiment restored.','已恢复实验。');
+            receipt.textContent = document.documentElement.classList.contains('lab-embed') ? '' : t('Experiment restored.','已恢复实验。');
         } catch {
             receipt.textContent = t('Missing or invalid experiment.','找不到实验或数据无效。');
         }
@@ -73,7 +73,7 @@ export function setupStorage(lab,t,current,apply) {
         try {
             await navigator.clipboard.writeText(link);
             url.hidden = true;
-            receipt.textContent = t('Link copied. It includes both modes and the studio.','链接已复制，包含二维、三维及下方实验。');
+            receipt.textContent = t('Copied both modes and the studio. Paste the link as its own paragraph in an article or forum post to embed the graph.','已复制二维、三维及主题实验。把链接单独粘贴为文章或论坛帖子中的一段，即可嵌入图形。');
         } catch {
             url.hidden = false;
             url.select();

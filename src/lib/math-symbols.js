@@ -1,0 +1,142 @@
+import { construct } from './math-geometry.js';
+import { formula } from './math-lab.js';
+import { planePoints } from './math-plane.js';
+
+const operations = new Set(['line','segment','midpoint','distance','perp','circle','intersect']);
+const reserved = new Set(['x','y','a','b','pi','e','sin','cos','tan','asin','acos','atan','sqrt','abs','exp','log','log10','floor','ceil','ln',...operations]);
+const maxDepth = 12;
+const digits = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function bounded(text) {
+    if (text.length>160) throw Error('length');
+    return text;
+}
+
+function prepare(row) {
+    if (typeof row.text!=='string' || /[#\r\n]/.test(bounded(row.text))) throw Error('syntax');
+    let text = row.text.trim().replaceAll('，',',').replaceAll('−','-').replaceAll('×','*')
+        .replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, s=>'^'+Array.from(s,c=>c==='⁻'?'-':digits.indexOf(c)).join(''));
+    let {kind} = row;
+    const def = /^(?:function|point)$/.test(kind) && /^([A-Za-z][A-Za-z0-9_]*)(\s*\(\s*x\s*\))?\s*=\s*(.*)$/.exec(text);
+    const name = def && !['x','y'].includes(def[1]) ? def[1] : undefined;
+    if (name) {
+        if (reserved.has(name)) throw Error('reserved');
+        text = def[3];
+    }
+    if (kind==='function' && !(name && def[2])) {
+        if (operations.has(/^([a-z]+)\s*\(/.exec(text)?.[1])) kind='construction';
+        else if (!name && /[<>≤≥]/.test(text)) kind='inequality';
+        else if (!name && text.includes('=') && !/^y\s*=[^=]*$/.test(text)) kind='implicit';
+        else if (text.includes(',')) kind=!name && /\bt\b|;/.test(text)?'parametric':'point';
+        else if (name) kind='scalar';
+    }
+    return {...row,kind,text:bounded(text),...(name && {name})};
+}
+
+// Only splice whole identifiers and balanced one-argument calls. Arithmetic,
+// including arguments discarded by constant functions, stays on formula's whitelist.
+function expand(text,get,depth=0) {
+    if (depth>maxDepth) throw Error('depth');
+    const tokens = /[A-Za-z][A-Za-z0-9_]*/g;
+    let out='', start=0, match;
+    while ((match=tokens.exec(text))) {
+        const ref = get(match[0],depth);
+        if (!ref) continue;
+        out+=text.slice(start,match.index);
+        if (ref.kind==='scalar') out+=`(${ref.value})`;
+        else if (ref.kind==='function') {
+            const open = /^\s*\(/.exec(text.slice(tokens.lastIndex));
+            if (!open) throw Error('argument');
+            const begin=tokens.lastIndex+open[0].length;
+            let end=begin, level=1;
+            for (;end<text.length && level;end++) {
+                if (text[end]==='(') level++;
+                if (text[end]===')') level--;
+            }
+            if (level) throw Error('argument');
+            const arg=expand(text.slice(begin,end-1),get,depth+1);
+            if (arg.includes('=')) throw Error('argument');
+            formula(arg,true);
+            out+=`(${ref.text.replace(/(?<![A-Za-z_])x\b/g,()=>`(${arg})`)})`;
+            tokens.lastIndex=end;
+        } else throw Error('type');
+        bounded(out);
+        start=tokens.lastIndex;
+    }
+    return bounded(out+text.slice(start));
+}
+
+export function resolveRows(rows,a=0,b=0,r=5) {
+    const names=new Map(), duplicate=new Set();
+    const result=rows.map((row,i)=>{
+        if (!['function','point','implicit','inequality','parametric'].includes(row.kind)) return {...row};
+        try {
+            const item=prepare(row);
+            if (item.name) {
+                if (names.has(item.name)) duplicate.add(item.name);
+                names.set(item.name,i);
+            }
+            return item;
+        } catch (err) { return {...row,error:err.message}; }
+    });
+    const visiting=new Set(), done=new Set(), objects=new Map(), heights=[];
+    function resolve(i,depth) {
+        if (depth>maxDepth) throw Error('depth');
+        if (visiting.has(i)) throw Error('cycle');
+        const row=result[i];
+        if (row.error) throw Error(row.error);
+        if (done.has(i)) return row;
+        if (duplicate.has(row.name)) throw Error('duplicate');
+        visiting.add(i);
+        heights[i]=0;
+        // Count cached dependencies too, independently of input order.
+        function get(name,nesting=0) {
+            if (!names.has(name)) return;
+            const j=names.get(name), ref=resolve(j,depth+nesting+1);
+            heights[i]=Math.max(heights[i],heights[j]+nesting+1);
+            if (heights[i]>maxDepth) throw Error('depth');
+            return ref;
+        }
+        try {
+            if (row.kind==='construction') {
+                const object=construct(row.text,name=>{
+                    get(name);
+                    return objects.get(name);
+                },r,row.color);
+                if (object.type==='scalar') Object.assign(row,{kind:'scalar',value:object.value});
+                else row.trace=object.trace;
+                if (row.name) objects.set(row.name,object);
+            } else {
+                const text=expand(row.text,(name,nesting)=>{
+                    if (row.kind==='parametric' && name==='t') return;
+                    return get(name,nesting);
+                });
+                if (row.kind==='point') {
+                    const {x,y}=planePoints('vector',text,a,b);
+                    if (row.name) objects.set(row.name,{type:'point',x:x[1],y:y[1]});
+                } else if (row.kind==='scalar') {
+                    if (/[=<>≤≥]|(?<![A-Za-z_])x\b/.test(text)) throw Error('syntax');
+                    const value=formula(text,false,b)(NaN,0,a);
+                    if (!Number.isFinite(value)) throw Error('domain');
+                    row.value=value;
+                } else if (row.kind==='function') {
+                    if (row.name && text.includes('=')) throw Error('syntax');
+                    formula(text,false,b);
+                } else if (row.kind==='implicit' || row.kind==='inequality') {
+                    const sides=text.split(row.kind==='implicit'?/=/ : /<=|>=|[<>≤≥]/);
+                    if (row.kind==='implicit' && sides.length===1) sides.push('0');
+                    if (sides.length!==2 || sides.some(s=>s.includes('='))) throw Error('syntax');
+                    sides.forEach(s=>formula(s,true,b));
+                }
+                row.text=text;
+            }
+            done.add(i);
+            return row;
+        } finally { visiting.delete(i); }
+    }
+    result.forEach((row,i)=>{
+        if (!['function','point','implicit','inequality','parametric','construction','scalar'].includes(row.kind)) return;
+        try { resolve(i,0); }
+        catch (err) { row.error=err.message || 'syntax'; }
+    });
+    return result;
+}

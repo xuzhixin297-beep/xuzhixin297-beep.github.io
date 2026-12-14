@@ -21,6 +21,7 @@ import {
     REPORT_REASONS,
     ForumError,
 } from "../lib/forum.js";
+import { embedLabLinks } from "../lib/lab-embeds.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 import { t, reasonLabel, href, readerUrl } from "../lib/forum-i18n.js";
 
@@ -122,6 +123,7 @@ if (root && article && commentsEl) {
             </div>
         `;
 
+        embedLabLinks(article.querySelector(".forum-post__body"));
         article.querySelector('[data-action="like"]')?.addEventListener("click", () => react("forum_likes"));
         article.querySelector('[data-action="heart"]')?.addEventListener("click", () => react("forum_hearts"));
         article.querySelector('[data-action="share"]')?.addEventListener("click", share);

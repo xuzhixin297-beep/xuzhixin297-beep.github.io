@@ -13,6 +13,8 @@ export const names = [
 
 export function geometry(rows,i,a,b,r) {
     const {kind,text,color} = rows[i];
+    if (rows[i].error || kind==='scalar') throw Error('graph');
+    if (kind==='construction') return {trace:rows[i].trace};
     if (kind==='matrix') return mappedGraph(rows,text,a,b,r,color);
     if (Object.hasOwn(spaceExamples,kind)) return {trace:spaceTrace(kind,text,a,b,r,color)};
     if (Object.hasOwn(regionExamples,kind)) return {trace:regionTrace(kind,text,a,b,r,color)};
@@ -59,8 +61,8 @@ function mappedGraph(rows,text,a,b,r,color) {
     });
     const trace = {type:'scatter',x,y,mode:'lines',line:{color,width:2.5},connectgaps:false};
     if (original.fill) Object.assign(trace,{fill:original.fill,fillcolor:color,opacity:.32,line:{width:0,simplify:false},hoverinfo:'skip'});
-    if (['point','vector','complex'].includes(source.kind)) {
-        trace.mode = source.kind==='point'?'markers':'lines+markers';
+    if (['point','vector','complex'].includes(source.kind) || original.mode?.startsWith('markers')) {
+        trace.mode = ['vector','complex'].includes(source.kind)?'lines+markers':'markers';
         trace.marker = {color,size:10};
     }
     return {trace};

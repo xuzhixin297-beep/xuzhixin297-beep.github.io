@@ -106,6 +106,7 @@ const ZH = {
     Right: "右对齐",
     Justify: "两端对齐",
     "Live preview": "实时预览",
+    "Paste a Math Lab share link in its own paragraph to embed it (up to 3).": "将数学实验室的分享链接单独粘贴成段，即可嵌入实验（最多 3 个）。",
     Drawing: "画图",
     "Drawing board": "画图板",
     "Open drawing board": "打开画图板",

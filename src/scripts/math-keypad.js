@@ -53,7 +53,7 @@ export function setupKeypad(lab, inputs, t) {
         $('[data-key="↶"]').disabled = !undo.length;
         $('[data-key="↷"]').disabled = !redo.length;
         if (kind!=='function') {
-            preview.textContent = hints[kind];
+            preview.textContent = hints[kind] ?? field.value;
             if (kind==='complex' || kind==='vector') {
                 try {
                     const {x:[,x],y:[,y]} = planePoints(kind,field.value,+$('#param').value,+$('#param-b').value);

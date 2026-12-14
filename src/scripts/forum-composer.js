@@ -8,6 +8,7 @@ import {
     forumBase,
     ForumError,
 } from "../lib/forum.js";
+import { embedLabLinks } from "../lib/lab-embeds.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 import { t, localizeTree, wordLabel, href } from "../lib/forum-i18n.js";
 
@@ -219,6 +220,7 @@ if (page && form) {
         clearTimeout(previewTimer);
         previewTimer = setTimeout(() => {
             preview.innerHTML = renderMarkdown(bodyInput.value);
+            embedLabLinks(preview);
         }, 180);
     }
 

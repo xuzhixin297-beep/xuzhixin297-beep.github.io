@@ -4,6 +4,9 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
 ---
 <SiteLayout title="Math Lab — Antemundane sprǣc" description="Explore functions with interactive curves, surfaces and two live parameters.">
   <section id="lab" translate="no">
+    <script is:inline>
+      if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('lab-embed');
+    </script>
     <a href="/mathematics/" data-cn="← 数学">← Mathematics</a>
     <div class="row heading">
       <h1 data-cn="数学实验室">Math Lab</h1>
@@ -47,6 +50,17 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           </div>)}
         </div>
         <div id="preview" tabindex="0"></div>
+        <details id="syntax">
+          <summary data-cn="自动识别 · 命名与几何示例">Auto input · Names & geometry</summary>
+          <p data-cn="每行一个表达式。用「＋ 添加 → 自动识别」继续输入。a、b 是滑块参数。">One expression per row. Add → Auto expression for more. Sliders control a and b.</p>
+          <code>x²+y²=4 · y≤x² · A=(1,2)</code>
+          <p data-cn="定义变量或函数，再在其他行引用。">Define a variable or function, then reuse it.</p>
+          <code>k=2 · f(x)=k*sin(x) · g(x)=f(x+1)</code>
+          <button data-preset="functions" data-cn="载入函数示例">Try functions</button>
+          <p data-cn="拖动 A、B 或用方向键微调。圆以 A 为圆心、经过 B。交点可加第三个参数 2 选择另一解。">Drag A and B or use arrow keys. The circle is centered at A through B. Add a third argument 2 for the other intersection.</p>
+          <code>L=line(A,B) · segment(A,B) · M=midpoint(A,B) · distance(A,B) · N=perp(M,L) · C=circle(A,B) · P=intersect(N,C)</code>
+          <button data-preset="geometry" data-cn="载入动态几何示例">Try geometry</button>
+        </details>
         <div id="visual"></div>
         <details id="parameters"><summary data-cn="参数与动画">Parameters & animation</summary>
         <div class="row"><label for="param" data-cn="参数 a">Parameter a</label><output for="param">a = 1</output></div>
@@ -217,4 +231,14 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .bottom { padding:6px; }
     #status { flex-basis:100%; }
   }
+  #syntax { font-size:14px; line-height:1.5; }
+  #syntax p { margin:6px 0; }
+  #syntax code { display:block; overflow-wrap:anywhere; color:var(--ink); }
+  #syntax button { margin:8px 0; }
+  .measurement { overflow-wrap:anywhere; }
+  :global(html.lab-embed body) { margin:0; padding:0; }
+  :global(html.lab-embed body > :not(main)), :global(html.lab-embed) #lab > :not(.desk, #receipt) { display:none !important; }
+  :global(html.lab-embed main), :global(html.lab-embed) #lab { width:100%; max-width:none; margin:0; padding:0; }
+  :global(html.lab-embed) .desk { height:100dvh; box-sizing:border-box; }
+  :global(html.lab-embed) #receipt { position:absolute; bottom:0; z-index:3; background:var(--card-background); }
 </style>
