@@ -1,3 +1,4 @@
+import { validTrail } from './math-locus.js';
 import { rowLimit } from './math-editing.js';
 import { rowOptions } from '../lib/math-row-options.js';
 import { experiments } from '../lib/math-experiments.js';
@@ -32,7 +33,9 @@ function decode(text) {
             if (typeof kind!=='string' || !Object.hasOwn(names[i],kind)) throw Error('kind');
             if (typeof text!=='string' || text.length>160 || /[\r\n]/.test(text) || typeof color!=='string' ||
                 !/^#[a-f0-9]{6}$/i.test(color) || typeof visible!=='boolean') throw Error('row');
-            return {text,color,visible,kind,...rowOptions(options)};
+            const row={text,color,visible,kind,...rowOptions(options)};
+            if (!i && validTrail(options.trail)) row.trail=options.trail;
+            return row;
         })};
     });
     state.view = viewOf(mode,state.view);

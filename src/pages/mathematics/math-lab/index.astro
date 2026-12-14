@@ -35,6 +35,15 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     <div class="desk">
       <div class="canvas" id="graph">
         <div id="chart" role="img"></div><div id="handles"></div>
+        <div id="explore-tools" hidden>
+          <button type="button" id="locus-toggle" aria-expanded="false" aria-controls="locus-panel" hidden data-cn="轨迹">Trail</button>
+          <div id="locus-panel" hidden>
+            <label><span data-cn="追踪点">Point</span> <select></select></label>
+            <button type="button" id="locus-record" data-cn="记录">Record</button>
+            <button type="button" id="locus-clear" data-cn="清除">Clear</button>
+            <small></small>
+          </div>
+        </div>
       </div>
       <div class="zoom"><button id="float-settings">⚙</button><button id="plus">+</button><button id="minus">−</button><button id="reset">⌂</button></div>
       <div class="dock">
@@ -114,6 +123,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <code>L=line(A,B) · segment(A,B) · M=midpoint(A,B) · distance(A,B) · N=perp(M,L) · C=circle(A,B) · P=intersect(N,C)</code>
           <p data-cn="过 P 作平行线、垂足和镜像点。由公式决定的点请调整源参数。">Construct a parallel, foot and reflection. For dependent points, adjust the source parameter.</p>
           <code>parallel(P,L) · foot(P,L) · reflect(P,L)</code>
+          <button data-preset="orbit" data-cn="椭圆轨迹 · 记录 M 后播放 k">Ellipse · record M, then play k</button>
           <button data-preset="mirror" data-cn="探索轴对称">Explore reflection</button>
           <button data-preset="geometry" data-cn="载入动态几何示例">Try geometry</button>
         </details>

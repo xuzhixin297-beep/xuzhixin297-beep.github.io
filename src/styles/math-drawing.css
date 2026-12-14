@@ -18,9 +18,24 @@
 #lab #drawing-layer svg { display:block; pointer-events:none; width:100%; height:100%; fill:none; stroke:var(--ink); stroke-width:2; stroke-dasharray:5 3; }
 #lab #drawing-layer circle { fill:var(--ink); stroke:white; stroke-dasharray:none; }
 #lab #drawing-layer text { font:600 13px system-ui,sans-serif; fill:var(--text-color); stroke:var(--card-background); stroke-width:4; stroke-dasharray:none; paint-order:stroke; }
+#lab #drawing-advanced {
+    flex:none; width:78px; min-height:38px; padding-inline:6px; font:inherit; color:inherit;
+    background:var(--card-background); border:1px solid var(--border-color); border-radius:7px; cursor:pointer;
+}
+#lab #drawing-tools[data-advanced=true] #drawing-advanced { width:min(190px,45vw); border-color:var(--ink); }
+#lab #drawing-measures { position:absolute; pointer-events:none; overflow:hidden; }
+#lab #drawing-measures svg { width:100%; height:100%; fill:none; stroke-dasharray:5 4; stroke-width:1.5; }
+#lab #drawing-measures span {
+    position:absolute; background:var(--card-background); color:var(--text-color); border:1px solid;
+    border-radius:6px; padding:2px 5px; font:600 12px/1.35 system-ui,sans-serif;
+    white-space:nowrap; max-width:100%; box-sizing:border-box; overflow:hidden; text-overflow:ellipsis;
+}
 @media(max-width:760px) {
     #lab #drawing-tools button { padding-inline:6px; }
-    #lab #drawing-tools:has([aria-pressed=true]) button[aria-pressed=false] { display:none; }
+    #lab #drawing-tools:has([aria-pressed=true]) button[aria-pressed=false],
+    #lab #drawing-tools:has([aria-pressed=true]) select,
+    #lab #drawing-tools[data-advanced=true] button[aria-pressed=false] { display:none; }
+    #lab #drawing-advanced { order:-1; width:70px; }
 }
 
 #lab #drawing-tools[hidden], .lab-embed #lab #drawing-tools { display:none; }

@@ -1,0 +1,16 @@
+#lab #explore-tools {
+    position:absolute; top:6px; left:8px; display:flex; gap:5px; z-index:3;
+    font:500 13px/1.35 system-ui,sans-serif;
+}
+#lab #explore-tools[hidden], #lab #graph:has(#drawing-layer:not([hidden])) #explore-tools,
+#lab #locus-panel[hidden], #lab #explore-tools button[hidden] { display:none; }
+#lab #explore-tools button, #lab #locus-panel select, #lab #locus-panel {
+    color:var(--text-color); background:var(--card-background); border:1px solid var(--border-color);
+    border-radius:9px; padding:5px 10px; min-height:36px; font:inherit; cursor:pointer;
+}
+#lab #explore-tools button:is(:hover,[aria-pressed=true],[aria-expanded=true]) { color:white; background:#14746c; }
+#lab #locus-panel { position:absolute; top:calc(100% + 5px); left:0; display:flex; align-items:center; flex-wrap:wrap;
+    width:min(265px,calc(100vw - 78px)); gap:6px; padding:9px; box-shadow:0 4px 16px #0002; cursor:auto; }
+#lab #locus-panel select { max-width:90px; }
+#lab #locus-panel small { flex-basis:100%; color:var(--secondary-text); font-size:12px; }
+#lab #locus-panel button:disabled { opacity:.55; cursor:default; }

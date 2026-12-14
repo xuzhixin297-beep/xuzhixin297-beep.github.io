@@ -1,0 +1,40 @@
+#lab #probe-panel, #lab #probe-layer { position:absolute; box-sizing:border-box; }
+#lab #probe-panel[hidden], #lab #probe-layer[hidden], #lab #probe-panel [hidden], #lab #function-probe[hidden] { display:none; }
+#lab #probe-panel {
+    left:8px; width:min(320px,calc(100% - 70px)); max-height:min(65%,calc(100% - 98px));
+    padding:8px; overflow:auto; overscroll-behavior:contain; border-radius:12px;
+    color:var(--text-color); background:var(--card-background); border:1px solid var(--border-color);
+    box-shadow:0 3px 14px #0002; font:500 13px/1.45 system-ui,sans-serif; overflow-wrap:anywhere;
+}
+#lab #probe-panel div { display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
+#lab #probe-panel section>div { margin-block:5px; }
+#lab #probe-panel :is(button,select,input) {
+    background:var(--page-background); color:inherit; border:1px solid var(--border-color);
+    border-radius:7px; font:inherit; padding:4px 7px; box-sizing:border-box;
+    min-width:0; max-width:100%; min-height:36px; cursor:pointer; accent-color:var(--ink);
+}
+#lab #probe-panel :is(select,input[type=range]) { flex:1; width:0; }
+#lab #probe-panel input[type=number] { width:6em; cursor:text; }
+#lab #probe-panel label { display:flex; gap:4px; align-items:center; cursor:pointer; min-height:34px; }
+#lab #probe-panel input[type=checkbox] { width:17px; height:17px; min-height:0; margin:0; }
+#lab #probe-panel button { min-width:36px; }
+#lab #probe-panel button:disabled { opacity:.5; cursor:default; }
+#lab #probe-panel button:enabled:hover { background:color-mix(in srgb,var(--ink) 14%,transparent); }
+#lab #probe-panel button[aria-pressed=true], #lab #function-probe[aria-pressed=true] { color:white; background:#14746c; }
+#lab #probe-panel :focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+#lab #probe-panel .probe-result { display:block; white-space:pre-line; user-select:text; font-variant-numeric:tabular-nums; color:var(--ink); margin-top:4px; }
+#lab #probe-panel small { font-size:12px; color:var(--secondary-text); }
+#lab #probe-panel .probe-list { display:grid; gap:4px; margin:4px 0; }
+#lab #probe-panel .probe-list button { white-space:normal; text-align:left; }
+#lab #probe-layer { touch-action:none; cursor:crosshair; overflow:hidden; }
+#lab #probe-layer svg { display:block; width:100%; height:100%; pointer-events:none; stroke:var(--ink); fill:none; stroke-width:2; }
+#lab #probe-layer polygon { fill:var(--ink); fill-opacity:.19; stroke:none; }
+#lab #probe-layer .normal { stroke-dasharray:6 3; }
+#lab #probe-layer ellipse { stroke:#c87814; }
+#lab #probe-layer circle { stroke:var(--card-background); }
+#lab #probe-layer circle.candidate { fill:#c87814; }
+#lab #probe-layer line.candidate { stroke:#c87814; stroke-dasharray:2 4; }
+@media(max-width:760px) {
+    #lab #probe-panel { max-height:min(51%,calc(100% - 90px)); padding:5px; }
+    #lab #probe-panel :is(input[type=number],select) { font-size:16px; }
+}
