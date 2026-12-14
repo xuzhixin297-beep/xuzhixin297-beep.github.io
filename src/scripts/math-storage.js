@@ -1,3 +1,4 @@
+import { names } from '../lib/math-objects.js';
 const key = 'antemundane:math-lab:1';
 const finite = n => Number.isFinite(n) && Math.abs(n)<=1e15;
 const range = pair => Array.isArray(pair) && pair.length===2 && pair.every(finite) && pair[0]<pair[1];
@@ -22,11 +23,11 @@ function decode(text) {
         ![point,from,to].every(n=>typeof n==='string' && Number.isFinite(+n))) throw Error('state');
     state.drafts = drafts.map(({rows,a,b,r},i)=>{
         if (![a,b].every(v=>typeof v==='string' && /^-?\d(\.\d)?$/.test(v) && Math.abs(+v)<=5) ||
-            !['2','5','10','20'].includes(r) || !Array.isArray(rows) || !rows.length || rows.length>(i?1:8)) throw Error('draft');
+            !['2','5','10','20'].includes(r) || !Array.isArray(rows) || !rows.length || rows.length>8) throw Error('draft');
         return {a,b,r,guide:'',rows:rows.map(({text,color,visible,kind='function'})=>{
-            if (kind!=='function' && (i || !['vector','complex','polar'].includes(kind))) throw Error('kind');
+            if (typeof kind!=='string' || !Object.hasOwn(names[i],kind)) throw Error('kind');
             if (typeof text!=='string' || text.length>160 || /[\r\n]/.test(text) || typeof color!=='string' ||
-                !/^#[a-f0-9]{6}$/i.test(color) || typeof visible!=='boolean' || (i && !visible)) throw Error('row');
+                !/^#[a-f0-9]{6}$/i.test(color) || typeof visible!=='boolean') throw Error('row');
             return {text,color,visible,kind};
         })};
     });

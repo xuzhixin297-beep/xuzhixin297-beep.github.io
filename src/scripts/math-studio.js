@@ -93,6 +93,9 @@ export function mountStudio(root, zh) {
         if (Object.hasOwn(experiments,next.mode)) $('result').textContent = plotExperiment($('plot'),next,t);
         else renderOriginal(next);
         $('error').textContent = '';
+        $('add').hidden = ['probability','ode'].includes(next.mode);
+        $('add').disabled = false;
+        $('feedback').textContent = '';
         state = next;
         guide();
     }
@@ -145,6 +148,7 @@ export function mountStudio(root, zh) {
             next.to = state.to;
         }
         try { render(next); } catch (error) {
+            $('add').disabled = true;
             $('plot').replaceChildren();
             $('result').textContent = '';
             const messages = {

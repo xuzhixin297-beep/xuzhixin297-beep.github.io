@@ -1,4 +1,6 @@
-import { examples, planePoints } from '../lib/math-plane.js';
+import { samples as examples, names, geometry, lessonRows } from '../lib/math-objects.js';
+import { removeVectorRow } from '../lib/math-vectors.js';
+import { pointHandles } from './math-handles.js';
 import { findPoints } from '../lib/math-points.js';
 import { setupVisual } from './visual-math.js';
 import './visual-math.css';
@@ -78,7 +80,11 @@ setupVisual($('#visual'),t,keypad.active,()=>!!mode);
 const motion = setupMotion(lab,t,loadExample,()=>update());
 function syncRows() {
     const list = drafts[mode].rows;
-    $('#add-curve').hidden = !!mode;
+    if (addMenu.dataset.mode!==String(mode)) {
+        addMenu.dataset.mode = String(mode);
+        addMenu.options.length = 1;
+        for (const [kind,[,en,cn]] of Object.entries(names[mode])) addMenu.add(new Option(t(en,cn),kind));
+    }
     $('#add-curve').disabled = list.length===rows.length;
     rows.forEach(({el,input,swatch,toggle,remove,error},i)=>{
         el.hidden = !list[i];
@@ -88,9 +94,9 @@ function syncRows() {
         input.dataset.kind = kind;
         input.value = text;
         swatch.value = color;
-        toggle.hidden = swatch.hidden = !!mode;
+        el.querySelector('.measurement').textContent = '';
         remove.hidden = list.length===1;
-        const label = mode ? 'z' : ({vector:'v',complex:'z',polar:'r',function:'y'})[kind]+(list.length===1?'':i+1);
+        const label = names[mode][kind][0]+(list.length===1 && kind==='function'?'':i+1);
         el.querySelector('label').textContent = label+' =';
         toggle.textContent = visible ? '●' : '○';
         toggle.setAttribute('aria-pressed',String(visible));
@@ -111,7 +117,7 @@ rows.forEach(({input,swatch,toggle,remove},i)=>{
         syncRows(); update(true);
     };
     remove.onclick = () => {
-        drafts[mode].rows.splice(i,1);
+        removeVectorRow(drafts[mode].rows,i);
         keypad.reset(); syncRows(); changed();
     };
 });
@@ -121,10 +127,44 @@ addMenu.onchange = () => {
     const kind = addMenu.value;
     addMenu.value = '';
     const list = drafts[mode].rows;
-    list.push(curve(examples[kind] ?? (list.length===1?'cos(x)':''),list.length,kind));
+    const first = list.findIndex(row=>row.kind!=='matrix');
+    const text = kind==='matrix' && first>=0 ? examples.matrix.replace('g1','g'+(first+1)) : examples[kind];
+    list.push(curve(text ?? (mode?'x+y':list.length===1?'cos(x)':''),list.length,kind));
     syncRows(); changed();
     const input = rows[list.length-1].input;
     input.focus(); input.select();
+};
+const handles = pointHandles($('#handles'),chart,t,(id,x,y)=>{
+    const item = drafts[mode].rows[id-1];
+    if (item?.kind!=='point') return;
+    item.text = rows[id-1].input.value = '('+(+x.toFixed(3))+', '+(+y.toFixed(3))+')';
+    update();
+});
+$('#studio-add').onclick = () => {
+    const state = $('#studio').snapshot(), draft = drafts[0], list = draft.rows;
+    const incoming = lessonRows(state,list.length);
+    const feedback = $('#studio-feedback');
+    if (!incoming) return;
+    if (list.length+incoming.length>rows.length) {
+        feedback.textContent = t('Free up '+incoming.length+' rows in 2D first.','请先在二维绘图中留出 '+incoming.length+' 行。');
+        return;
+    }
+    const next = list.concat(incoming.map(({kind,text},i)=>curve(text,list.length+i,kind)));
+    try {
+        for (let i=list.length;i<next.length;i++) {
+            if (next[i].text.length>160) throw Error('length');
+            geometry(next,i,+draft.a,+draft.b,+draft.r);
+        }
+    } catch {
+        feedback.textContent = t('Cannot import. Shorten or simplify the expression.','无法导入，请缩短或简化表达式。');
+        return;
+    }
+    draft.rows = next;
+    feedback.textContent = t('Added to 2D.','已加入二维绘图。');
+    select(0); expand(true);
+    rows[list.length].input.focus({preventScroll:true});
+    rows[list.length].el.scrollIntoView({block:'nearest'});
+    $('.desk').scrollIntoView({block:'center'});
 };
 const special = $('#special');
 special.onchange = () => update();
@@ -181,6 +221,7 @@ point.oninput = $('#from').oninput = $('#to').oninput = () => update(false,30);
 
 function select(next) {
     motion.stop();
+    handles([]);
     mode = next;
     keypad.reset();
     modes.forEach((button,i) => button.setAttribute('aria-pressed',String(i===mode)));
@@ -240,12 +281,19 @@ async function draw() {
         const {input,error:message} = rows[i];
         message.textContent = '';
         input.removeAttribute('aria-invalid');
+        const measurement = rows[i].el.querySelector('.measurement');
+        measurement.textContent = '';
         if (!visible) return;
         try {
-            const points = kind==='function' ? sample(source,surface,+a,+r,+b) : planePoints(kind,source,+a,+b);
-            series.push({points,id:i+1,color,source,kind});
+            const data = kind==='function' ? {points:sample(source,surface,+a,+r,+b)} : geometry(list,i,+a,+b,+r);
+            if (data.points?.info) {
+                measurement.textContent = data.points.info.replace('点积',t('Dot product','点积')).replace('夹角',t('Angle','夹角'));
+                return;
+            }
+            if (kind==='vector' && /v\d+/.test(source)) measurement.textContent = '('+format(data.points.x[1])+', '+format(data.points.y[1])+')';
+            series.push({...data,id:i+1,color,source,kind});
         } catch (err) {
-            message.textContent = examples[kind] ? t('Try ','请尝试 ')+examples[kind] : !source.trim() ? t('Start with x.','请输入 x。') : source.includes('()') ? t('Fill the empty parentheses.','请填入空括号中的内容。') : err.message === 'domain' ? t('No real samples. Change the range or formula.','采样点没有实数值，请调整范围或公式。') : t('Check the formula. Try ','请检查公式，例如 ')+defaults[mode];
+            message.textContent = err.message==='graph' ? t('Use g and an original row number, e.g. g1.','用 g 加原图行号，例如 g1，不能引用另一变换行。') : err.message==='reference' ? t('Replace missing references with a vector row, e.g. v2.','请将失效引用改为现有向量行，如 v2。') : err.message==='cycle' ? t('Circular reference. Change a row number.','引用成环，请更换行号。') : examples[kind] ? t('Try ','请尝试 ')+examples[kind] : !source.trim() ? t('Start with x.','请输入 x。') : source.includes('()') ? t('Fill the empty parentheses.','请填入空括号中的内容。') : err.message === 'domain' ? t('No real samples. Change the range or formula.','采样点没有实数值，请调整范围或公式。') : t('Check the formula. Try ','请检查公式，例如 ')+defaults[mode];
             input.setAttribute('aria-invalid','true');
         }
     }
@@ -258,6 +306,7 @@ async function draw() {
         const first = list.findIndex(item=>item.visible && item.kind==='function');
         if (!surface && first>=0) extras.push(...overlays({...drafts[0],text:list[first].text},functions.find(item=>item.id===first+1)?.points));
         if (!series.length) {
+            handles([]);
             chart.style.visibility = 'hidden';
             status.textContent = list.every(item=>!item.visible) ? t('Show an object to plot it','请先显示一个对象') : t('Waiting for a valid formula','等待有效公式');
             return;
@@ -268,19 +317,19 @@ async function draw() {
         const color = name => styles.getPropertyValue('--'+name).trim();
         const axis = {gridcolor:color('border-color'),zerolinecolor:color('secondary-text'),showbackground:false};
         if (current !== generation) return;
-        const traces = series.map(({points,id,color,kind}) => kind!=='function' ? planeTrace(kind,points,id,color) : surface ? {
-            ...points,type:'surface',colorscale:'Viridis',showscale:false,connectgaps:false,
+        const traces = series.map(({points,id,color,kind,trace}) => trace ?? (kind!=='function' ? planeTrace(kind,points,id,color) : surface ? {
+            ...points,type:'surface',colorscale:list.length===1?'Viridis':[[0,color],[1,color]],opacity:list.length===1?1:.65,showscale:false,connectgaps:false,
             hovertemplate:'x=%{x:.3g}<br>y=%{y:.3g}<br>z=%{z:.4g}<extra></extra>'
         } : {
             ...points,type:'scatter',mode:'lines',connectgaps:false,
             line:{color,width:3,dash:id===2?'dash':'solid'},
             hovertemplate:(list.length>1 ? 'y'+id : 'y')+'=%{y:.4g}<extra></extra>'
-        });
+        }));
         traces.push(...extras);
-        const axes = surface ? {scene:{xaxis:axis,yaxis:axis,zaxis:axis,aspectmode:'cube'}} : {
+        const axes = surface ? {scene:{xaxis:axis,yaxis:axis,zaxis:axis,aspectmode:geometric?'data':'cube'}} : {
             xaxis:{...axis,range:[-r,+r],title:{text:'x'}}, yaxis:{...axis,title:{text:'y'}}, dragmode:'pan'
         };
-        if (geometric) {
+        if (!surface && geometric) {
             Object.assign(axes.yaxis,{scaleanchor:'x',scaleratio:1,range:[-r,+r]});
             if (complex) {
                 axes.xaxis.title.text = 'x · Re';
@@ -299,10 +348,12 @@ async function draw() {
         },{responsive:true,displaylogo:false,displayModeBar:false,scrollZoom:true});
         if (current !== generation) return;
         restoredView = undefined;
+        handles(series);
         save.disabled = false;
         chart.setAttribute('aria-label',series.map(item=>item.source).join('; ')+', a = '+a+', b = '+b+' '+result.textContent);
         status.textContent = surface ? t('Drag to rotate · Scroll to zoom','拖动旋转 · 滚轮缩放') : t('Drag to pan · Scroll to zoom','拖动平移 · 滚轮缩放');
     } catch (error) {
+        handles([]);
         console.error(error);
         chart.style.visibility = 'hidden';
         status.textContent = surface ? t('3D unavailable. Check WebGL or switch to 2D.','三维绘图不可用，请检查 WebGL 或切换至二维。') : t('Graph unavailable. Reload to retry.','绘图工具加载失败，请刷新重试。');

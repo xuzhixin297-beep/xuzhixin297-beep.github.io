@@ -8,8 +8,8 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     <div class="row heading">
       <h1 data-cn="数学实验室">Math Lab</h1>
       <div class="modes">
-        <button aria-pressed="true" data-cn="二维曲线">2D Curves</button>
-        <button aria-pressed="false" data-cn="三维曲面">3D Surfaces</button>
+        <button aria-pressed="true" data-cn="二维绘图">2D Graph</button>
+        <button aria-pressed="false" data-cn="三维绘图">3D Graph</button>
       </div>
     </div>
     <nav class="workbar">
@@ -22,17 +22,13 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     <input hidden readonly id="share-url" aria-label="URL" />
     <div class="desk">
       <div class="canvas" id="graph">
-        <div id="chart" role="img"></div>
+        <div id="chart" role="img"></div><div id="handles"></div>
       </div>
       <div class="dock">
         <div class="row rail">
           <button id="panel-toggle" aria-controls="expressions" aria-expanded="true"><span aria-hidden="true">ƒx</span><span data-cn="表达式">Expressions</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
           <select id="add-curve" aria-label="Add">
             <option value="" disabled selected data-cn="＋ 添加">＋ Add</option>
-            <option value="function" data-cn="函数">Function</option>
-            <option value="vector" data-cn="向量">Vector</option>
-            <option value="complex" data-cn="复数">Complex</option>
-            <option value="polar" data-cn="极坐标">Polar</option>
           </select>
           <button id="keyboard-toggle" aria-expanded="false" aria-controls="keys">
             <svg width="25" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1" y="2" width="24" height="16" rx="3"/><path d="M5 7h2m2 0h2m2 0h2m2 0h3M5 10.5h2m2 0h2m2 0h2m2 0h3M8 14h10"/></svg>
@@ -47,7 +43,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
               <input type="text" id={i===0?'expr':i===1?'other':'expr'+i} autocomplete="off" spellcheck="false" maxlength="160" aria-describedby={'err'+i} />
               <button class="visibility" aria-pressed="true">●</button><button class="remove">×</button>
             </div>
-            <div id={'err'+i} role="alert"></div>
+            <small class="measurement"></small><div id={'err'+i} role="alert"></div>
           </div>)}
         </div>
         <div id="preview" tabindex="0"></div>
@@ -126,6 +122,10 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   h1 { font:600 clamp(26px,3vw,38px)/1.12 'Source Serif 4',serif; margin:0; }
   .desk { position:relative; isolation:isolate; border:1px solid var(--border-color); background:var(--section-background); border-radius:16px; overflow:hidden; height:clamp(510px,calc(100dvh - 235px),980px); }
   .canvas,#chart { width:100%; height:100%; min-height:0; }
+  #handles { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+  #handles :global(button) { position:absolute; transform:translate(-50%,-50%); background:transparent; border:0; padding:0; width:28px; height:28px; min-height:0; pointer-events:auto; touch-action:none; cursor:grab; }
+  #handles :global(button:focus-visible) { outline:2px solid var(--ink); }
+  .canvas { position:relative; }
   .dock { position:absolute; top:14px; left:14px; width:clamp(320px,28%,380px); max-height:calc(100% - 28px); display:flex; flex-direction:column; background:var(--card-background); border:1px solid var(--border-color); border-radius:14px; box-shadow:0 5px 22px #0002; overflow:hidden; }
   .rail { padding:5px 8px; flex:none; }
   #add-curve { width:6.3em; padding:0 3px; background:transparent; border:0; cursor:pointer; }

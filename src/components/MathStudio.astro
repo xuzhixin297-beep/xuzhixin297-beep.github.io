@@ -90,9 +90,11 @@
   <div class="view">
     <svg id="studio-plot" viewBox="0 0 600 400" role="img" aria-labelledby="studio-mode studio-result"></svg>
     <label id="studio-scrub"><span data-cn="沿曲线移动">Trace curve</span><input id="studio-trace" type="range" min="0" max="1000" /></label>
+    <div id="studio-feedback" role="status"></div>
     <div id="studio-result" role="status"></div>
     <div class="lesson">
       <span id="studio-guide" aria-live="polite"></span>
+      <button id="studio-add" type="button" data-cn="加入主图">Add to graph</button>
       <button id="studio-next" type="button" data-cn="下一步">Next step</button>
     </div>
   </div>

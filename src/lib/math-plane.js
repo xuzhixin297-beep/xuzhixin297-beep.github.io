@@ -28,7 +28,11 @@ function complex(text, scalar) {
 export function planePoints(kind,text,a,b) {
     if (text.length>160 || /[=#\n]/.test(text)) throw Error('syntax');
     if (kind==='polar') {
-        const {x:t,y:r} = sample(text.replaceAll('θ','x').replace(/\b(theta|t)\b/g,'x'),false,a,Math.PI,b,Math.PI);
+        const [source,...bounds] = text.split(';');
+        if (bounds.length && bounds.length!==2) throw Error('range');
+        const [lo,hi] = bounds.length ? bounds.map(s=>formula(s,false,b)(NaN,0,a)) : [0,2*Math.PI];
+        if (!(lo<hi && lo>=-100*Math.PI && hi<=100*Math.PI)) throw Error('range');
+        const {x:t,y:r} = sample(source.replaceAll('θ','x').replace(/\b(theta|t)\b/g,'x'),false,a,(hi-lo)/2,b,(hi+lo)/2);
         return {x:t.map((u,i)=>r[i]===null?null:r[i]*Math.cos(u)),y:t.map((u,i)=>r[i]===null?null:r[i]*Math.sin(u)),customdata:t};
     }
     const scalar = s => formula(s,false,b)(NaN,0,a);

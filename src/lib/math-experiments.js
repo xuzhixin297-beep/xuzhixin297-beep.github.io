@@ -8,22 +8,22 @@ export const experiments = {
 };
 export const defaults = Object.assign({}, ...Object.values(experiments));
 const within = (n,min,max) => Number.isFinite(n) && n>=min && n<=max;
-function scalar(text) {
-    if (typeof text!=='string' || !text.trim() || text.length>160 || /[=\r\n]|\b[ab]\b/.test(text)) throw Error('syntax');
-    return formula(text,true);
+function scalar(text,b) {
+    if (typeof text!=='string' || !text.trim() || text.length>160 || /[=\r\n]/.test(text) || (b===undefined && /\b[ab]\b/.test(text))) throw Error('syntax');
+    return formula(text,true,b);
 }
-function field({equation,radius}) {
+function field({equation,radius},a=0,b) {
     if (!within(radius,.1,100)) throw Error('radius');
     if (typeof equation!=='string' || equation.length>160) throw Error('syntax');
     const sides = equation.split('=');
     if (sides.length>2) throw Error('syntax');
-    const left = scalar(sides[0]), right = scalar(sides[1] ?? '0');
-    return (x,y) => left(x,y,0)-right(x,y,0);
+    const left = scalar(sides[0],b), right = scalar(sides[1] ?? '0',b);
+    return (x,y) => left(x,y,a)-right(x,y,a);
 }
 
 // March square edges; refine sign changes and reject jumps across poles.
-export function contour(state) {
-    const f = field(state), r = state.radius, step = r/80;
+export function contour(state,a=0,b) {
+    const f = field(state,a,b), r = state.radius, step = r/80;
     const segments = [];
     function crossing([x,y,a],[u,v,b]) {
         if ((a<0)===(b<0)) return null;

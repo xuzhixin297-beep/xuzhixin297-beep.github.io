@@ -1,3 +1,4 @@
+import { hints } from '../lib/math-objects.js';
 import { planePoints } from '../lib/math-plane.js';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
@@ -40,20 +41,20 @@ export function setupKeypad(lab, inputs, t) {
     }
     function refresh(mode,compare) {
         surface = !!mode;
-        paired = !surface && compare;
+        paired = compare;
         if (!paired || field.closest('.curve').hidden) field = first;
         const kind = field.dataset.kind;
-        const variableKey = ({vector:',',complex:'i',polar:'θ'})[kind] ?? 'x';
+        const variableKey = ({point:',',vector:',',vector3:',',parametric:'t',parametric3:'u',spherical:'θ',cylindrical:'θ',complex:'i',polar:'θ'})[kind] ?? 'x';
         for (const key of [pads[0].children[0],pads[1].children[16]]) key.textContent = key.dataset.key = variableKey;
         $('#visual').hidden = kind!=='function';
         const variable = pads[0].children[4];
-        variable.textContent = variable.dataset.key = surface ? 'y' : 'e';
+        variable.textContent = variable.dataset.key = ({implicit:'y',inequality:'y',parametric:',',parametric3:'v',spherical:'φ',cylindrical:'z'})[kind] ?? (surface ? 'y' : 'e');
         const {undo,redo} = history.get(field);
         $('[data-key="↶"]').disabled = !undo.length;
         $('[data-key="↷"]').disabled = !redo.length;
         if (kind!=='function') {
-            preview.textContent = 'r(θ) · 0 ≤ θ ≤ 2π';
-            if (kind!=='polar') {
+            preview.textContent = hints[kind];
+            if (kind==='complex' || kind==='vector') {
                 try {
                     const {x:[,x],y:[,y]} = planePoints(kind,field.value,+$('#param').value,+$('#param-b').value);
                     const fmt = n => Number(n.toPrecision(4));
@@ -61,7 +62,7 @@ export function setupKeypad(lab, inputs, t) {
                     const value = kind==='vector' ? '('+fmt(x)+', '+fmt(y)+')' : fmt(x)+(y<0?' − ':' + ')+fmt(Math.abs(y))+'i';
                     preview.textContent = value+' · '+(kind==='vector'?'|v|':'|z|')+' = '+fmt(length)+(length?' · '+fmt(Math.atan2(y,x)*180/Math.PI)+'°':'');
                 } catch {
-                    preview.textContent = kind==='vector' ? 'v = (x, y)' : 'z = Re + Im·i';
+                    preview.textContent = kind==='vector' ? hints.vector : 'z = Re + Im·i';
                 }
             }
             lastPreview = undefined;
@@ -78,7 +79,7 @@ export function setupKeypad(lab, inputs, t) {
                 preview.textContent = field.value.replaceAll('()', '(□)') || t('Try x, then x².','试试先按 x，再按 x²。');
             }
         }
-        const prefix = paired ? 'y'+(inputs.indexOf(field)+1)+' · ' : '';
+        const prefix = paired ? (surface?'z':'y')+(inputs.indexOf(field)+1)+' · ' : '';
         tip.textContent = prefix + (field.value.includes(')/()')
             ? t('Fill the numerator, then press → to enter the denominator.','填好分子后按 → 进入分母。')
             : t('Select text to wrap it. → exits parentheses. Close to type on your phone.','选中内容再按函数键即可套用。按 → 跳出括号，收起后可用手机键盘。'));
