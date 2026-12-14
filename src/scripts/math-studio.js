@@ -1,5 +1,8 @@
 import { curves, matrices, initial, validate, transform, curvePoints } from '../lib/math-studio.js';
 
+import { experiments } from '../lib/math-experiments.js';
+import { plotExperiment } from './math-experiments.js';
+
 const ink = 'var(--ink)', accent = 'var(--contrast)';
 const fmt = n => String(Number(n.toPrecision(5)));
 const pair = p => `(${p.map(fmt).join(', ')})`;
@@ -73,6 +76,10 @@ export function mountStudio(root, zh) {
     const t = (en,cn) => zh ? cn : en;
     if (zh) root.querySelectorAll('[data-cn]').forEach(el => el.textContent = el.dataset.cn);
     const lessons = {
+        implicit:[t('Try x^2+y^2=4. What is the radius?','试试 x^2+y^2=4，圆的半径是多少？'),t('Replace + with − to obtain a hyperbola.','把加号换成减号，观察双曲线。'),t('Try x*y=1. Which quadrants contain the branches?','试试 x*y=1，两支分别在哪些象限？')],
+        complex:[t('Set w = i. How does z rotate?','令 w = i，观察 z 如何旋转。'),t('Set w = 2i. What happens to the modulus?','令 w = 2i，模长如何变化？'),t('Try w = 0. Why is the argument undefined?','令 w = 0，为什么积的辐角未定义？')],
+        probability:[t('Set p = 0.5. Find the axis of symmetry.','令 p = 0.5，找出分布的对称轴。'),t('Set both bounds to 5 to isolate one outcome.','把上下限都设为 5，观察恰好成功 5 次的概率。'),t('Change p to 0.8. Where does the peak move?','把 p 改为 0.8，峰值往哪边移？')],
+        ode:[t('Try dy/dx = y with initial point (0, 1).','试试 dy/dx = y，初值点设为 (0, 1)。'),t('Set y₀ to 0. Why does the solution stay flat for dy/dx = y?','将 y₀ 改为 0，为什么 dy/dx = y 的解保持水平？'),t('Try dy/dx = cos(x). Compare with sin(x) from (0, 0).','试试 dy/dx = cos(x)，从 (0, 0) 出发与 sin(x) 比较。')],
         polar:[t('Load the rose. Trace one petal from its tip to the origin.','载入玫瑰线，从花瓣尖端移动到原点。'),t('Change 5 to 4. How many petals appear?','把 5 改为 4，现在有几片花瓣？'),t('When r is negative, check which side of the origin the point lands on.','当 r 为负时，点落在原点的哪一侧？')],
         parametric:[t('Load the cycloid and move t to 2π. Where is the cusp?','载入摆线，将 t 移至 2π。尖点在哪里？'),t('Change y(t) to 2−2*cos(t). Which dimension doubles?','把 y(t) 改为 2−2*cos(t)，哪个方向变成两倍？'),t('Try x(t) = cos(t), y(t) = sin(t). How many laps span 4π?','试试 x(t) = cos(t)，y(t) = sin(t)。4π 能走几圈？')],
         matrix:[t('Set v to (1, 0). Compare Av with the first column of A.','设 v = (1, 0)，对照 Av 与 A 的第一列。'),t('Load the shear. What happens to area when det A = 1?','载入剪切。当 det A = 1 时，面积如何变化？'),t('Rotate 90°. Can any nonzero vector stay on its original line?','旋转 90°，有非零向量仍在原来的直线上吗？')]
@@ -83,6 +90,13 @@ export function mountStudio(root, zh) {
         return s.mode==='parametric' ? {...s,from:s.paramFrom,to:s.paramTo} : s;
     }
     function render(next) {
+        if (Object.hasOwn(experiments,next.mode)) $('result').textContent = plotExperiment($('plot'),next,t);
+        else renderOriginal(next);
+        $('error').textContent = '';
+        state = next;
+        guide();
+    }
+    function renderOriginal(next) {
         const {from,to} = activeRange(next);
         const matrix = next.mode==='matrix' ? transform(next) : null;
         const points = matrix ? null : curvePoints(activeRange(next));
@@ -98,14 +112,12 @@ export function mountStudio(root, zh) {
             const radial = next.mode==='polar' && p ? `r = ${fmt(p[0]*Math.cos(value*Math.PI)+p[1]*Math.sin(value*Math.PI))} · ` : '';
             $('result').textContent = `${next.mode==='polar'?'θ':'t'} = ${fmt(value)}π · ${radial}${p ? `(x, y) = ${pair(p)}` : t('Undefined here','此处无有效值')}`;
         }
-        $('error').textContent = '';
-        state = next;
-        guide();
     }
     function sync(next) {
         for (const [key,v] of Object.entries(activeRange(next))) if ($(key)) $(key).value = v;
         for (const mode of Object.keys(lessons)) $(mode).hidden = next.mode!==mode;
-        $('curves').hidden = $('scrub').hidden = next.mode==='matrix';
+        $('curves').hidden = !['polar','parametric'].includes(next.mode);
+        $('scrub').hidden = $('curves').hidden && next.mode!=='ode';
         $('example').value = $('transform').value = '';
         render(next);
     }
@@ -124,7 +136,7 @@ export function mountStudio(root, zh) {
     root.addEventListener('input', event => {
         if (event.target.tagName!=='INPUT') return;
         const next = {...state};
-        const fields = state.mode==='matrix' ? ['a','b','c','d','vx','vy'] : ['from','to','trace',...(state.mode==='polar'?['r']:['x','y'])];
+        const fields = experiments[state.mode] ? [...Object.keys(experiments[state.mode]),'trace'] : state.mode==='matrix' ? ['a','b','c','d','vx','vy'] : ['from','to','trace',...(state.mode==='polar'?['r']:['x','y'])];
         for (const key of fields) next[key] = typeof initial[key]==='number' ? $(key).valueAsNumber : $(key).value;
         if (state.mode==='parametric') {
             next.paramFrom = next.from;
@@ -136,11 +148,15 @@ export function mountStudio(root, zh) {
             $('plot').replaceChildren();
             $('result').textContent = '';
             const messages = {
+                probability:t('Use integers 1 ≤ n ≤ 100, 0 ≤ lower ≤ upper ≤ n and probability 0 ≤ p ≤ 1.','n 为 1 到 100 的整数，整数上下限满足 0 ≤ 下限 ≤ 上限 ≤ n，且 0 ≤ p ≤ 1。'),
+                radius:t('Use a radius from 0.1 to 100.','半径需在 0.1 到 100 之间。'),
+                span:t('Use initial coordinates within ±100 and a distance from 0.1 to 20.','初值坐标范围为 ±100，距离为 0.1 到 20。'),
+                initial:t('Slope undefined at the initial point. Change the point or expression.','初值点处斜率无定义，请修改初值或表达式。'),
                 matrix:t('Use numbers from −20 to 20.','请填写 −20 到 20 之间的数字。'),
                 range:t('Use −100 ≤ start < end ≤ 100.','范围需满足 −100 ≤ 起点 < 终点 ≤ 100。'),
                 domain:t('No points within ±10¹⁰. Check the interval and domain.','±10¹⁰ 内无有效点，请检查区间和定义域。')
             };
-            $('error').textContent = messages[error.message] || t('Check parentheses and variable names. Try cos(t).','请检查括号和变量名，例如 cos(t)。');
+            $('error').textContent = messages[error.message] || (experiments[state.mode] ? t('Check parentheses and use only x and y as variables.','请检查括号，变量仅限 x 和 y。') : t('Check parentheses and variable names. Try cos(t).','请检查括号和变量名，例如 cos(t)。'));
         }
     });
     sync({...initial});

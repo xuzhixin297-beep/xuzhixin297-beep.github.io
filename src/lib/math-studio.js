@@ -1,3 +1,4 @@
+import { defaults, experiments, validateExperiments } from './math-experiments.js';
 import { formula } from './math-lab.js';
 
 export const curves = {
@@ -10,7 +11,7 @@ export const matrices = {
     stretch: {a:2,b:0,c:0,d:1}, shear: {a:1,b:1,c:0,d:1},
     turn: {a:0,b:-1,c:1,d:0}, project: {a:1,b:0,c:0,d:0}
 };
-export const initial = {...curves.heart, ...curves.rose, ...matrices.stretch, vx:1, vy:2, from:0, paramFrom:0, paramTo:2, trace:100, step:0};
+export const initial = {...defaults, ...curves.heart, ...curves.rose, ...matrices.stretch, vx:1, vy:2, from:0, paramFrom:0, paramTo:2, trace:100, step:0};
 
 function expression(source) {
     if (typeof source !== 'string' || source.length > 160 || /[=\r\n]/.test(source)) throw Error('syntax');
@@ -56,8 +57,9 @@ export function transform({a,b,c,d,vx,vy}) {
 
 export function validate(data) {
     if (!data || typeof data!=='object' || Array.isArray(data)) throw Error('state');
-    const state = Object.fromEntries(Object.keys(initial).map(key => [key,data[key]]));
-    if (!['polar','parametric','matrix'].includes(state.mode) || !Number.isInteger(state.trace) || state.trace<0 || state.trace>1000 || ![0,1,2].includes(state.step)) throw Error('state');
+    const state = Object.fromEntries(Object.keys(initial).map(key => [key,Object.hasOwn(data,key) ? data[key] : defaults[key]]));
+    validateExperiments(state);
+    if (!['polar','parametric','matrix',...Object.keys(experiments)].includes(state.mode) || !Number.isInteger(state.trace) || state.trace<0 || state.trace>1000 || ![0,1,2].includes(state.step)) throw Error('state');
     transform(state);
     curvePoints({...state,mode:'polar'});
     curvePoints({...state,mode:'parametric',from:state.paramFrom,to:state.paramTo});

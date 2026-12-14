@@ -1,12 +1,45 @@
 <section id="studio" aria-labelledby="studio-title">
   <div class="controls">
-    <h2 id="studio-title" data-cn="曲线与变换">Curves & transformations</h2>
+    <h2 id="studio-title" data-cn="主题实验 · 曲线与更多">Math experiments</h2>
     <label for="studio-mode" data-cn="探索主题">Explore</label>
     <select id="studio-mode">
       <option value="polar" data-cn="极坐标">Polar coordinates</option>
       <option value="parametric" data-cn="参数方程">Parametric curves</option>
       <option value="matrix" data-cn="线性代数 · 矩阵变换">Linear algebra · matrices</option>
+      <option value="implicit" data-cn="隐函数绘图">Implicit curves</option>
+      <option value="complex" data-cn="复平面 · 复数乘法">Complex plane · multiplication</option>
+      <option value="probability" data-cn="概率统计 · 二项分布">Probability · binomial distribution</option>
+      <option value="ode" data-cn="微分方程 · 方向场">Differential equations · slope field</option>
     </select>
+    <div id="studio-implicit" hidden>
+      <label><span data-cn="关于 x、y 的方程">Equation in x and y</span><input id="studio-equation" maxlength="160" spellcheck="false" /></label>
+      <label><span data-cn="纵轴半径">Vertical radius</span><input id="studio-radius" type="number" min="0.1" max="100" step="any" /></label>
+      <small data-cn="省略等号表示右侧为 0。按符号变化采样，可能漏掉细节或重根。">Omit = 0 if desired. Sign sampling may miss small features or repeated roots.</small>
+    </div>
+    <div id="studio-complex" class="pair" hidden>
+      <label>Re(z)<input id="studio-zr" type="number" step="any" /></label>
+      <label>Im(z)<input id="studio-zi" type="number" step="any" /></label>
+      <label>Re(w)<input id="studio-wr" type="number" step="any" /></label>
+      <label>Im(w)<input id="studio-wi" type="number" step="any" /></label>
+    </div>
+    <div id="studio-probability" hidden>
+      <small data-cn="X 为 n 次独立试验中成功的次数，每次成功概率为 p。">X counts successes in n independent trials with success probability p.</small>
+      <div class="pair">
+        <label>n<input id="studio-trials" type="number" min="1" max="100" /></label>
+        <label>p<input id="studio-chance" type="number" min="0" max="1" step="0.01" /></label>
+        <label><span data-cn="下限">Lower</span><input id="studio-low" type="number" min="0" /></label>
+        <label><span data-cn="上限">Upper</span><input id="studio-high" type="number" min="0" /></label>
+      </div>
+    </div>
+    <div id="studio-ode" hidden>
+      <label>dy/dx = <input id="studio-slope" maxlength="160" spellcheck="false" /></label>
+      <div class="pair">
+        <label>x₀<input id="studio-x0" type="number" step="any" /></label>
+        <label>y₀<input id="studio-y0" type="number" step="any" /></label>
+      </div>
+      <label><span data-cn="向两侧求解的距离">Distance in each direction</span><input id="studio-span" type="number" min="0.1" max="20" step="any" /></label>
+      <small data-cn="短线表示局部斜率。四阶龙格–库塔法近似求解，奇点附近可能失准。">Dashes show local slopes. RK4 estimates may be unreliable near singularities.</small>
+    </div>
     <div id="studio-curves">
       <select id="studio-example" aria-labelledby="studio-examples">
         <option id="studio-examples" value="" disabled selected data-cn="载入曲线示例…">Load a curve…</option>
