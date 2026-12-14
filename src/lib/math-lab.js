@@ -48,3 +48,39 @@ export function sample(source, surface, a, radius, b = 0) {
     }
     return {x,y};
 }
+
+// Compare one-sided slopes at two scales. A symmetric difference alone
+// would incorrectly report a horizontal tangent at the tip of abs(x).
+export function slope(f, x) {
+    const h = 1e-5 * Math.max(1, Math.abs(x));
+    const y = f(x);
+    const side = d => (f(x+d)-y)/d;
+    const left = 2*side(-h/2)-side(-h);
+    const right = 2*side(h/2)-side(h);
+    if (!Number.isFinite(left+right) || Math.abs(left-right) > 1e-5*Math.max(1,Math.abs(left),Math.abs(right))) return null;
+    return (left+right)/2;
+}
+
+// Composite Simpson estimates on nested grids. Reject missing samples,
+// unresolved spikes and cancellation across suspected poles.
+export function integral(f, from, to) {
+    const n = 1024, step = (to-from)/n;
+    const x = Array.from({length:n+1},(_,i)=> i===n ? to : from+i*step);
+    const y = x.map(u=>f(u));
+    if (!y.every(Number.isFinite)) return null;
+    for (let i=1;i<=n;i++) {
+        const l=y[i-1], r=y[i];
+        if (l*r<0) {
+            const mid=f((x[i-1]+x[i])/2);
+            if (!Number.isFinite(mid) || mid<Math.min(l,r) || mid>Math.max(l,r)) return null;
+        }
+    }
+    function estimate(stride) {
+        let sum=y[0]+y[n];
+        for (let i=stride;i<n;i+=stride) sum+=(i/stride%2 ? 4 : 2)*y[i];
+        return sum*step*stride/3;
+    }
+    const value=estimate(1), coarse=estimate(2);
+    if (!Number.isFinite(value+coarse) || Math.abs(value-coarse)>1e-5*Math.max(1,Math.abs(value))) return null;
+    return {x,y,value};
+}

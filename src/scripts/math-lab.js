@@ -1,4 +1,4 @@
-import { sample } from '../lib/math-lab.js';
+import { sample, formula, slope, integral } from '../lib/math-lab.js';
 
 const lab = document.querySelector('#lab');
 const $ = selector => lab.querySelector(selector);
@@ -30,8 +30,78 @@ let generation = 0;
 let mode = 0, revision = 0, timer, busy = false, queued = false, plot;
 const gl = !!document.createElement('canvas').getContext('webgl2');
 
+const analysis = $('#analysis'), point = $('#point'), result = $('#result'), note = $('#note');
+const format = n => Number(n.toPrecision(6)).toString();
+function overlays({text,a,b,r}, points) {
+    const kind = analysis.value;
+    if (kind === 'off') return [];
+    if (!points) {
+        result.textContent = t('Check the first expression.','请检查第一条曲线的公式。');
+        return [];
+    }
+    const evaluate = formula(text,false,+b);
+    const f = x => evaluate(x,0,+a);
+    const color = document.documentElement.classList.contains('light-theme') ? '#6842ae' : '#c6adff';
+    const line = {type:'scatter',mode:'lines',line:{color,width:2.5,dash:'dot'},connectgaps:false,hoverinfo:'skip'};
+    if (kind === 'integral') {
+        const l = $('#from').valueAsNumber, u = $('#to').valueAsNumber;
+        note.textContent = t('Signed integral estimate for continuous functions. Reversing the limits reverses the sign.','连续函数的带符号积分估值。交换上下限，结果变号。');
+        if (![l,u].every(v=>Number.isFinite(v) && Math.abs(v)<=+r)) {
+            result.textContent = t(`Enter limits in [−${r}, ${r}].`,`请输入 [−${r}, ${r}] 内的积分限。`);
+            return [];
+        }
+        const area = integral(f,l,u);
+        if (!area) {
+            result.textContent = t('Unstable estimate or domain gap. Narrow the interval.','估值不稳定或存在断点，请缩小区间。');
+            return [];
+        }
+        result.textContent = `∫ [${l}, ${u}] f(x) dx ≈ ${format(area.value)}`;
+        return [{...line,x:area.x,y:area.y,fill:'tozeroy',fillcolor:'rgba(146,108,224,0.32)',line:{width:0}}];
+    }
+    const x = +point.value, y = f(x), m = slope(f,x);
+    const derivative = kind === 'derivative';
+    note.textContent = derivative ? t('Dotted curve: numerical derivative. Move x₀ to read its value.','点线为数值导函数，拖动 x₀ 读取导数。') : t('Dotted line: local tangent. Slide x₀ to explore the slope.','点线为局部切线，拖动 x₀ 观察斜率。');
+    result.textContent = `x₀ = ${x} · f(x₀) ≈ ${Number.isFinite(y)?format(y):'—'} · f′(x₀) ` + (m===null ? t('unavailable','无法可靠估算') : '≈ '+format(m));
+    const traces = [];
+    if (derivative) {
+        const values = points.x.map((u,i)=>points.y[i]===null ? null : slope(f,u));
+        traces.push({...line,x:points.x,y:values,hoverinfo:undefined,hovertemplate:'f′ ≈ %{y:.5g}<extra></extra>'});
+    } else if (m!==null) {
+        const ends = [Math.max(-r,x-r/4),Math.min(+r,x+r/4)];
+        traces.push({...line,x:ends,y:ends.map(u=>y+m*(u-x))});
+    }
+    if (m!==null) traces.push({type:'scatter',mode:'markers',x:[x],y:[derivative?m:y],marker:{size:10,color},hoverinfo:'skip'});
+    return traces;
+}
+
+let target = expr;
+for (const field of [expr,other]) field.onfocus = () => target = field;
+$('.pad button:last-child').setAttribute('aria-label',t('Backspace','退格'));
+$('.pad').onclick = event => {
+    if (event.target.tagName !== 'BUTTON') return;
+    if (target === other && (mode || !compare.checked)) target = expr;
+    const key = event.target.textContent;
+    let start = target.selectionStart, end = target.selectionEnd;
+    const wrap = /^[a-z]{2,}$/.test(key);
+    let insert = wrap ? key+'('+target.value.slice(start,end)+')' : key;
+    if (key === '⌫') {
+        insert = '';
+        if (start === end) start = Math.max(0,start-1);
+    }
+    if (target.value.length+insert.length-(end-start)>target.maxLength) return;
+    target.setRangeText(insert,start,end,'end');
+    const cursor = start+insert.length-(wrap && start===end ? 1 : 0);
+    target.setSelectionRange(cursor,cursor);
+    target.focus({preventScroll:true});
+    target.dispatchEvent(new Event('input',{bubbles:true}));
+};
+analysis.onchange = () => update(true);
+point.oninput = $('#from').oninput = $('#to').oninput = () => update(false,30);
+
 function select(next) {
     mode = next;
+    target = expr;
+    $('#calculus').hidden = mode === 1;
     modes.forEach((button,i) => button.setAttribute('aria-pressed',String(i===mode)));
     presets.forEach((button,i) => button.textContent = examples[mode][i][0]);
     $('#extent').textContent = mode ? t('x, y range','x、y 范围') : t('x range','x 范围');
@@ -49,6 +119,13 @@ function select(next) {
 
 function update(reset=false, delay=0) {
     const draft = drafts[mode];
+    result.textContent = note.textContent = '';
+    $('#probe').hidden = !['tangent','derivative'].includes(analysis.value);
+    $('#bounds').hidden = analysis.value !== 'integral';
+    if (!mode) {
+        point.min = -radius.value;
+        point.max = radius.value;
+    }
     if (reset || draft.r !== radius.value || draft.text !== expr.value) revision++;
     Object.assign(draft,{text:expr.value,second:other.value,compare:compare.checked,a:slider.value,b:offset.value,r:radius.value});
     $('#second').hidden = !draft.compare;
@@ -101,6 +178,7 @@ async function draw() {
             line:{color:color(dashed?'contrast':'ink'),width:3,dash:dashed?'dash':'solid'},
             hovertemplate:(paired ? (dashed?'y₂':'y₁') : 'y')+'=%{y:.4g}<extra></extra>'
         });
+        if (!surface) traces.push(...overlays(drafts[mode],series.find(item=>!item.dashed)?.points));
         const axes = surface ? {scene:{xaxis:axis,yaxis:axis,zaxis:axis,aspectmode:'cube'}} : {
             xaxis:{...axis,range:[-r,+r],title:{text:'x'}}, yaxis:{...axis,title:{text:'y'}}, dragmode:'pan'
         };
@@ -112,7 +190,7 @@ async function draw() {
         },{responsive:true,displaylogo:false,displayModeBar:false,scrollZoom:true});
         if (current !== generation) return;
         save.disabled = false;
-        chart.setAttribute('aria-label',series.map(item=>item.source).join('; ')+', a = '+a+', b = '+b);
+        chart.setAttribute('aria-label',series.map(item=>item.source).join('; ')+', a = '+a+', b = '+b+' '+result.textContent);
         status.textContent = surface ? t('Drag to rotate · Scroll to zoom','拖动旋转 · 滚轮缩放') : t('Drag to pan · Scroll to zoom','拖动平移 · 滚轮缩放');
     } catch (error) {
         console.error(error);

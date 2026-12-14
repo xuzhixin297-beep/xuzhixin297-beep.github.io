@@ -23,6 +23,10 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
             <div id="other-error" role="alert"></div>
           </div>
         </div>
+        <details id="keys">
+          <summary data-cn="公式键盘">Formula keypad</summary>
+          <div class="pad">{['x','a','b','π','(',')','^2','^','+','−','*','/','sin','cos','tan','ln','sqrt','abs','exp','⌫'].map(key=><button type="button">{key}</button>)}</div>
+        </details>
         <div class="row"><label for="param" data-cn="参数 a">Parameter a</label><output for="param">a = 1</output></div>
         <input id="param" type="range" min="-5" max="5" step="0.1" value="1" />
         <div class="row"><label for="param-b" data-cn="参数 b">Parameter b</label><output for="param-b">b = 0</output></div>
@@ -37,6 +41,25 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         <p id="hint" data-cn="使用弧度。支持 + − * / ^、pi、e、sin、cos、tan、sqrt、abs、exp、ln 等。">Use radians. Try + − * / ^, pi, e, sin, cos, tan, sqrt, abs, exp or ln.</p>
       </div>
       <div class="canvas">
+        <div id="calculus">
+          <div class="row"><label for="analysis" data-cn="微积分 · 第一条曲线">Calculus · first curve</label>
+            <select id="analysis">
+              <option value="off" data-cn="关闭">Off</option>
+              <option value="tangent" data-cn="动态切线">Tangent</option>
+              <option value="derivative" data-cn="导函数">Derivative</option>
+              <option value="integral" data-cn="定积分">Integral</option>
+            </select>
+          </div>
+          <div id="probe" hidden>
+            <label for="point">x₀</label><input type="range" id="point" min="-5" max="5" step="0.01" value="1" />
+          </div>
+          <div id="bounds" hidden>
+            <label><span data-cn="下限">From</span><input id="from" type="number" step="any" value="0" /></label>
+            <label><span data-cn="上限">To</span><input id="to" type="number" step="any" value="2" /></label>
+          </div>
+          <div id="result" role="status"></div>
+          <small id="note"></small>
+        </div>
         <div id="chart" role="img"></div>
         <div class="row bottom"><span id="status" role="status" data-cn="正在加载绘图工具…">Loading graph…</span><button id="save" disabled data-cn="导出 PNG">Save PNG</button><button id="reset" data-cn="重置视角">Reset view</button></div>
       </div>
@@ -80,6 +103,18 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   #hint,.bottom { color:var(--secondary-text); font-size:14px; line-height:1.55; }
   #hint { margin:16px 0 0; }
   .canvas { display:flex; flex-direction:column; min-width:0; }
+  summary { cursor:pointer; color:var(--ink); padding:10px 0; font-weight:600; }
+  #keys { margin-bottom:10px; }
+  .pad { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+  .pad button { padding:4px; font:15px monospace; }
+  #calculus { padding:12px 16px; border-bottom:1px solid var(--border-color); }
+  #calculus .row { flex-wrap:wrap; }
+  #probe:not([hidden]),#bounds:not([hidden]) { display:flex; align-items:center; gap:12px; margin-top:10px; }
+  #probe input { margin:0; min-width:0; }
+  #bounds label { flex:1; min-width:0; }
+  #bounds input { display:block; width:100%; box-sizing:border-box; padding:8px; margin-top:4px; background:var(--page-background); color:inherit; border:1px solid var(--border-color); border-radius:8px; font-size:16px; }
+  #result:not(:empty) { margin-top:10px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--ink); overflow-wrap:anywhere; }
+  #note { color:var(--secondary-text); }
   #chart { height:clamp(400px,52vh,660px); flex:1 0 auto; min-width:0; }
   .bottom { padding:10px 16px; flex-wrap:wrap; }
   #status { flex:1 1 180px; }
