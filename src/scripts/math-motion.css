@@ -1,0 +1,39 @@
+#motion {
+    margin-top: 16px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+#motion .motion-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+    margin: 4px 0;
+}
+#motion label { font-weight: 600; }
+#motion .motion-row label { flex: 1 0 auto; font-size: 13px; }
+#motion .motion-row label select { display: block; width: 100%; margin-top: 3px; }
+#motion label[for=motion-task] { display: block; margin-top: 14px; }
+#motion button, #motion select {
+    box-sizing: border-box;
+    max-width: 100%;
+    border: 1px solid var(--border-color);
+    background: var(--page-background);
+    color: inherit;
+    border-radius: 10px;
+    font: inherit;
+    padding: 6px;
+    min-height: 42px;
+    cursor: pointer;
+}
+#motion button { padding-inline: 10px; color: var(--ink); font-weight: 600; }
+#motion button:hover, #motion select:hover { border-color: var(--ink); }
+#motion button:disabled { opacity: .55; cursor: not-allowed; }
+#motion #motion-task { flex: 1 1 160px; min-width: 0; }
+#motion #motion-play { min-width: 92px; }
+#motion #motion-notice { color: var(--secondary-text); font-size: 13px; }
+#motion #motion-step:not(:empty) { margin: 10px 0; }
+#motion #motion-feedback:not(:empty) { margin-top: 8px; color: var(--ink); }

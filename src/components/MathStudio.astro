@@ -1,0 +1,94 @@
+<section id="studio" aria-labelledby="studio-title">
+  <div class="controls">
+    <h2 id="studio-title" data-cn="曲线与变换">Curves & transformations</h2>
+    <label for="studio-mode" data-cn="探索主题">Explore</label>
+    <select id="studio-mode">
+      <option value="polar" data-cn="极坐标">Polar coordinates</option>
+      <option value="parametric" data-cn="参数方程">Parametric curves</option>
+      <option value="matrix" data-cn="线性代数 · 矩阵变换">Linear algebra · matrices</option>
+    </select>
+    <div id="studio-curves">
+      <select id="studio-example" aria-labelledby="studio-examples">
+        <option id="studio-examples" value="" disabled selected data-cn="载入曲线示例…">Load a curve…</option>
+        <option value="rose" data-cn="玫瑰线">Rose</option>
+        <option value="spiral" data-cn="阿基米德螺旋线">Archimedean spiral</option>
+        <option value="heart" data-cn="心形线">Heart</option>
+        <option value="cycloid" data-cn="摆线">Cycloid</option>
+      </select>
+      <div id="studio-polar">
+        <label>r(θ) = <input id="studio-r" maxlength="160" spellcheck="false" autocomplete="off" /></label>
+        <small data-cn="用 θ、theta 或 t 表示角度（弧度）。">Use θ, theta or t for the angle in radians.</small>
+      </div>
+      <div id="studio-parametric" hidden>
+        <label>x(t) = <input id="studio-x" maxlength="160" spellcheck="false" autocomplete="off" /></label>
+        <label>y(t) = <input id="studio-y" maxlength="160" spellcheck="false" autocomplete="off" /></label>
+        <small data-cn="两式共用参数 t，角度用弧度。">Both coordinates use t. Angles are in radians.</small>
+      </div>
+      <small>+ − * / ^ · pi · sin · cos · sqrt · abs · exp · ln</small>
+      <div class="pair">
+        <label><span data-cn="起点 (×π)">From (×π)</span><input id="studio-from" type="number" min="-100" max="100" step="any" /></label>
+        <label><span data-cn="终点 (×π)">To (×π)</span><input id="studio-to" type="number" min="-100" max="100" step="any" /></label>
+      </div>
+    </div>
+    <div id="studio-matrix" hidden>
+      <select id="studio-transform" aria-labelledby="studio-transforms">
+        <option id="studio-transforms" value="" disabled selected data-cn="载入变换示例…">Load a transformation…</option>
+        <option value="stretch" data-cn="拉伸">Stretch</option>
+        <option value="shear" data-cn="剪切">Shear</option>
+        <option value="turn" data-cn="旋转 90°">Rotate 90°</option>
+        <option value="project" data-cn="投影">Project</option>
+      </select>
+      <strong data-cn="矩阵 A">Matrix A</strong>
+      <div class="pair">
+        <label>a<input id="studio-a" type="number" min="-20" max="20" step="any" /></label>
+        <label>b<input id="studio-b" type="number" min="-20" max="20" step="any" /></label>
+        <label>c<input id="studio-c" type="number" min="-20" max="20" step="any" /></label>
+        <label>d<input id="studio-d" type="number" min="-20" max="20" step="any" /></label>
+      </div>
+      <strong data-cn="向量 v">Vector v</strong>
+      <div class="pair">
+        <label>vₓ<input id="studio-vx" type="number" min="-20" max="20" step="any" /></label>
+        <label>vᵧ<input id="studio-vy" type="number" min="-20" max="20" step="any" /></label>
+      </div>
+      <small data-cn="灰色为原网格，绿色为变换后的网格。虚线为实特征方向。">Gray: original grid. Green: transformed grid. Dashed lines: real eigendirections.</small>
+    </div>
+    <div id="studio-error" role="alert"></div>
+  </div>
+  <div class="view">
+    <svg id="studio-plot" viewBox="0 0 600 400" role="img" aria-labelledby="studio-mode studio-result"></svg>
+    <label id="studio-scrub"><span data-cn="沿曲线移动">Trace curve</span><input id="studio-trace" type="range" min="0" max="1000" /></label>
+    <div id="studio-result" role="status"></div>
+    <div class="lesson">
+      <span id="studio-guide" aria-live="polite"></span>
+      <button id="studio-next" type="button" data-cn="下一步">Next step</button>
+    </div>
+  </div>
+</section>
+<script src="../scripts/math-studio.js"></script>
+<style>
+  #studio { display:grid; grid-template-columns:minmax(300px,31%) minmax(0,1fr); margin-top:28px; border:1px solid var(--border-color); border-radius:18px; overflow:hidden; background:var(--section-background); scroll-margin-top:90px; }
+  #studio [hidden] { display:none; }
+  .controls,.view { padding:22px; min-width:0; }
+  .controls { background:var(--card-background); }
+  h2 { font:600 26px/1.15 'Source Serif 4',serif; margin:0 0 18px; }
+  label,strong { display:block; font-size:15px; font-weight:600; }
+  button,input,select { display:block; width:100%; min-width:0; box-sizing:border-box; font:16px monospace; background:var(--page-background); color:inherit; border:1px solid var(--border-color); border-radius:10px; padding:9px; min-height:42px; margin:5px 0 12px; }
+  select,button { font:inherit; font-size:15px; cursor:pointer; }
+  button:hover,:focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+  small { display:block; color:var(--secondary-text); line-height:1.5; }
+  .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:10px; margin-top:10px; }
+  .view { display:flex; flex-direction:column; justify-content:center; gap:10px; }
+  svg { display:block; width:100%; max-height:460px; overflow:hidden; }
+  #studio-scrub,.lesson { display:flex; gap:14px; align-items:center; }
+  #studio-trace { margin:0; flex:1; accent-color:var(--ink); padding:0; cursor:pointer; }
+  #studio-result,#studio-error,.lesson { overflow-wrap:anywhere; line-height:1.55; font-size:15px; }
+  #studio-result { color:var(--ink); white-space:pre-line; font-variant-numeric:tabular-nums; }
+  #studio-error { color:var(--contrast); }
+  .lesson { border-top:1px solid var(--border-color); padding-top:12px; justify-content:space-between; }
+  button { width:auto; margin:0; flex:none; }
+  @media(max-width:760px) {
+    #studio { grid-template-columns:100%; }
+    .controls,.view { padding:16px; }
+    .lesson { flex-wrap:wrap; }
+  }
+</style>

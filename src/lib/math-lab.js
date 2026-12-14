@@ -30,8 +30,12 @@ export function formula(source, surface, b = 0) {
     return compile(source,surface,b).evaluate;
 }
 
+export function formulaTree(source, surface) {
+    return compile(source,surface,0).tree;
+}
+
 export function formulaTex(source, surface) {
-    return compile(source,surface,0).tree.toTex({parenthesis:'auto'});
+    return formulaTree(source,surface).toTex({parenthesis:'auto'});
 }
 
 export function sample(source, surface, a, radius, b = 0) {

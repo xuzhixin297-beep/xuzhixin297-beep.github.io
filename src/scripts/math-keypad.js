@@ -2,7 +2,8 @@ import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { formulaTex } from '../lib/math-lab.js';
 
-export function setupKeypad(lab, first, second, t) {
+export function setupKeypad(lab, inputs, t) {
+    const first = inputs[0];
     const $ = selector => lab.querySelector(selector);
     const keys = $('#keys'), preview = $('#preview'), tip = $('#key-tip');
     const banks = [...keys.querySelectorAll('.banks [aria-pressed]')];
@@ -28,7 +29,7 @@ export function setupKeypad(lab, first, second, t) {
     const snapshot = () => [field.value,field.selectionStart,field.selectionEnd];
     function reset() {
         field = first;
-        for (const input of [first,second]) history.set(input,{undo:[],redo:[]});
+        for (const input of inputs) history.set(input,{undo:[],redo:[]});
     }
     function remember(state) {
         const {undo,redo} = history.get(field);
@@ -39,13 +40,13 @@ export function setupKeypad(lab, first, second, t) {
     function refresh(mode,compare) {
         surface = !!mode;
         paired = !surface && compare;
-        if (!paired) field = first;
+        if (!paired || field.closest('.curve').hidden) field = first;
         const variable = pads[0].children[4];
         variable.textContent = variable.dataset.key = surface ? 'y' : 'e';
         const {undo,redo} = history.get(field);
         $('[data-key="↶"]').disabled = !undo.length;
         $('[data-key="↷"]').disabled = !redo.length;
-        const name = surface ? 'z' : !paired ? 'y' : field===first ? 'y_1' : 'y_2';
+        const name = surface ? 'z' : !paired ? 'y' : 'y_'+(inputs.indexOf(field)+1);
         const id = name+':'+field.value;
         if (id !== lastPreview) {
             lastPreview = id;
@@ -55,17 +56,17 @@ export function setupKeypad(lab, first, second, t) {
                 preview.textContent = field.value.replaceAll('()', '(□)') || t('Try x, then x².','试试先按 x，再按 x²。');
             }
         }
-        const prefix = paired ? (field===first ? 'y₁ · ' : 'y₂ · ') : '';
+        const prefix = paired ? 'y'+(inputs.indexOf(field)+1)+' · ' : '';
         tip.textContent = prefix + (field.value.includes(')/()')
             ? t('Fill the numerator, then press → to enter the denominator.','填好分子后按 → 进入分母。')
             : t('Select text to wrap it. → exits parentheses. Close to type on your phone.','选中内容再按函数键即可套用。按 → 跳出括号，收起后可用手机键盘。'));
     }
-    for (const input of [first,second]) {
+    for (const input of inputs) {
         input.onfocus = () => { field = input; refresh(surface,paired); };
         input.onbeforeinput = () => { field = input; remember(snapshot()); };
     }
     keys.ontoggle = () => {
-        for (const input of [first,second]) input.inputMode = keys.open ? 'none' : 'text';
+        for (const input of inputs) input.inputMode = keys.open ? 'none' : 'text';
     };
     keys.onmousedown = event => { if (event.target.closest('button')) event.preventDefault(); };
     keys.addEventListener('click',event => {
@@ -127,5 +128,5 @@ export function setupKeypad(lab, first, second, t) {
         }
         field.dispatchEvent(new Event('input',{bubbles:true}));
     });
-    return {reset,refresh};
+    return {reset,refresh,active:()=>field};
 }

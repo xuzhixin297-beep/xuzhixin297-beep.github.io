@@ -1,4 +1,5 @@
 ---
+import MathStudio from '../../../components/MathStudio.astro';
 import SiteLayout from '../../../layouts/SiteLayout.astro';
 ---
 <SiteLayout title="Math Lab — Antemundane sprǣc" description="Explore functions with interactive curves, surfaces and two live parameters.">
@@ -11,19 +12,30 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         <button aria-pressed="false" data-cn="三维曲面">3D Surfaces</button>
       </div>
     </div>
+    <nav class="workbar">
+      <a href="#studio" data-cn="极坐标 · 参数方程 · 线性代数 ↓">Polar · Parametric · Linear algebra ↓</a>
+      <button id="store" data-cn="保存到本机">Save locally</button>
+      <button id="recall" data-cn="恢复实验">Restore</button>
+      <button id="share" data-cn="复制分享链接">Copy link</button>
+    </nav>
+    <div id="receipt" role="status"></div>
+    <input hidden readonly id="share-url" aria-label="URL" />
     <div class="desk">
       <div class="panel">
-        <label for="expr" data-cn="函数表达式">Expression</label>
-        <div class="equation"><span id="lhs">y =</span><input id="expr" value="sin(a*x+b)" autocomplete="off" spellcheck="false" maxlength="160" aria-describedby="hint problem" /></div>
-        <div id="problem" role="alert"></div>
-        <div id="comparison">
-          <label class="toggle"><input id="compare" type="checkbox" /><span data-cn="对比第二条曲线（虚线）">Compare a second curve (dashed)</span></label>
-          <div id="second" hidden>
-            <label class="equation"><span>y₂ =</span><input id="other" value="sin(x)" autocomplete="off" spellcheck="false" maxlength="160" aria-describedby="hint other-error" /></label>
-            <div id="other-error" role="alert"></div>
-          </div>
+        <div class="row"><strong data-cn="函数表达式">Expressions</strong><button id="add-curve" data-cn="＋ 曲线">＋ Curve</button></div>
+        <div id="curves">
+          {Array.from({length:8},(_,i)=><div class="curve" hidden={i>0}>
+            <div class="equation">
+              <input type="color" class="swatch" />
+              <label for={i===0?'expr':i===1?'other':'expr'+i}>y{i+1} =</label>
+              <input type="text" id={i===0?'expr':i===1?'other':'expr'+i} autocomplete="off" spellcheck="false" maxlength="160" aria-describedby={'hint err'+i} />
+              <button class="visibility" aria-pressed="true">●</button><button class="remove">×</button>
+            </div>
+            <div id={'err'+i} role="alert"></div>
+          </div>)}
         </div>
         <div id="preview" tabindex="0"></div>
+        <div id="visual"></div>
         <details id="keys">
           <summary data-cn="⌨ 数学键盘 · 数字与函数">⌨ Math keypad · numbers & functions</summary>
           <div class="row banks">
@@ -46,7 +58,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <summary data-cn="函数取值表">Value table</summary>
           <label class="row"><span data-cn="中心 x">Center x</span><input type="number" id="center" value="0" step="any" /></label>
           <label class="row"><span data-cn="步长">Step</span><select id="spacing">{[0.01,0.1,0.5,1,2].map(n=><option selected={n===1}>{n}</option>)}</select></label>
-          <table><thead><tr><th>x</th><th>y₁</th><th>y₂</th></tr></thead><tbody></tbody></table>
+          <div class="table-wrap"><table><thead><tr></tr></thead><tbody></tbody></table></div>
           <small data-cn="— 表示公式无效或该点没有有限实数值。">— means invalid input or no finite real value.</small>
         </details>
         <div class="row"><label for="param" data-cn="参数 a">Parameter a</label><output for="param">a = 1</output></div>
@@ -56,6 +68,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         <div class="row"><label id="extent" for="radius">x range</label>
           <select id="radius">{[2,5,10,20].map(n => <option value={n} selected={n===5}>−{n} … {n}</option>)}</select>
         </div>
+        <div id="motion"></div>
         <div class="examples"><strong data-cn="试试这些函数">Try an example</strong>
           <div class="presets"><button></button><button></button><button></button><button></button><button></button></div>
           <p id="guide" role="status"></p>
@@ -80,6 +93,8 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
             <label><span data-cn="下限">From</span><input id="from" type="number" step="any" value="0" /></label>
             <label><span data-cn="上限">To</span><input id="to" type="number" step="any" value="2" /></label>
           </div>
+          <label class="toggle"><input type="checkbox" id="special" /><span data-cn="标出零点、交点与极值">Mark roots, intersections & extrema</span></label>
+          <details id="locations" hidden><summary></summary><small data-cn="当前采样范围内的数值估计，可能遗漏。每条曲线或每对最多 16 个，共 64 个。">Estimates in the sampled range; may miss points. Up to 16 per curve or pair, 64 total.</small><div id="point-list"></div></details>
           <div id="result" role="status"></div>
           <small id="note"></small>
         </div>
@@ -87,6 +102,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         <div class="row bottom"><span id="status" role="status" data-cn="正在加载绘图工具…">Loading graph…</span><button id="save" disabled data-cn="导出 PNG">Save PNG</button><button id="reset" data-cn="重置视角">Reset view</button></div>
       </div>
     </div>
+    <MathStudio />
     <noscript>Enable JavaScript to plot functions. 请启用 JavaScript 绘图。</noscript>
   </section>
   <script src="../../../scripts/math-lab.js"></script>
@@ -108,14 +124,26 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   button:hover,.equation:focus-within { border-color:var(--ink); }
   button[aria-pressed=true] { background:var(--ink); color:var(--page-background); font-weight:700; }
   .equation { margin-top:10px; font:16px/1.5 monospace; white-space:nowrap; }
-  .equation input { min-width:0; width:100%; font:inherit; color:inherit; background:transparent; border:none; outline:none; }
+  .equation input[type=text] { min-width:0; width:100%; font:inherit; color:inherit; background:transparent; border:none; outline:none; }
   input[type=range] { width:100%; margin:8px 0 18px; height:30px; accent-color:var(--ink); }
-  #comparison { margin:4px 0 12px; }
+  .workbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .workbar a { margin-right:auto; }
+  #receipt { margin:8px 0 14px; color:var(--ink); }
+  #share-url { width:100%; margin-bottom:12px; }
+  .curve .equation { padding:4px; gap:4px; }
+  .curve .equation:focus-within { outline:1px solid var(--ink); }
+  .curve button { padding:0; min-width:32px; min-height:38px; font-size:18px; }
+  .curve .swatch { width:30px; height:36px; padding:1px; background:none; border:none; cursor:pointer; flex:none; }
+  .curve button[aria-pressed=false] { opacity:.6; }
+  .table-wrap { overflow:auto; }
+  #values :global(td) { min-width:72px; }
+  #point-list { max-height:125px; overflow:auto; font:14px/1.6 monospace; }
+  #locations { margin-bottom:8px; }
+  #studio { scroll-margin-top:80px; }
   .toggle { display:flex; align-items:center; gap:6px; min-height:40px; cursor:pointer; font-size:14px; }
   .toggle input { accent-color:var(--ink); width:18px; height:18px; flex:none; }
-  #lhs,#guide { color:var(--ink); }
+  .curve label,#guide { color:var(--ink); }
   #guide { font-size:14px; line-height:1.5; margin:10px 0 0; }
-  #second span { color:var(--contrast); }
   #lab { --contrast:#ffb573; }
   :global(.light-theme) #lab { --contrast:#ad4300; }
   [aria-invalid=true] { text-decoration:underline wavy var(--contrast); }
@@ -136,7 +164,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   #keys button:disabled { opacity:.4; cursor:default; }
   #keys small,#values small { display:block; line-height:1.5; margin-top:8px; color:var(--secondary-text); }
   #values input,#values select { width:45%; box-sizing:border-box; margin:3px 0; padding:8px; font-size:16px; color:inherit; background:var(--page-background); border:1px solid var(--border-color); border-radius:8px; }
-  #values table { width:100%; table-layout:fixed; font:14px/1.6 monospace; text-align:center; overflow-wrap:anywhere; }
+  #values table { width:100%; font:14px/1.6 monospace; text-align:center; overflow-wrap:anywhere; }
   #values :global(tr:nth-child(3)),#values th { color:var(--ink); }
   #values :global(td) { border-top:1px solid var(--border-color); }
   .pad:not([hidden]) { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin-top:6px; }

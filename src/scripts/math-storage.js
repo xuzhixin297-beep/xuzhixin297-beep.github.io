@@ -1,0 +1,87 @@
+const key = 'antemundane:math-lab:1';
+const finite = n => Number.isFinite(n) && Math.abs(n)<=1e15;
+const range = pair => Array.isArray(pair) && pair.length===2 && pair.every(finite) && pair[0]<pair[1];
+function viewOf(mode,view) {
+    if (!view) return null;
+    if (!mode) return range(view.x) && range(view.y) ? {x:view.x,y:view.y} : null;
+    const camera = {};
+    for (const name of ['eye','center','up']) {
+        const {x,y,z} = view[name] ?? {};
+        if (![x,y,z].every(finite)) return null;
+        camera[name] = {x,y,z};
+    }
+    return camera;
+}
+
+function decode(text) {
+    if (!text || text.length>16000) throw Error('size');
+    const state = JSON.parse(text);
+    const {version,mode,drafts,analysis,special,point,from,to} = state;
+    if (version!==1 || ![0,1].includes(mode) || !Array.isArray(drafts) || drafts.length!==2 ||
+        !['off','tangent','derivative','integral'].includes(analysis) || typeof special!=='boolean' ||
+        ![point,from,to].every(n=>typeof n==='string' && Number.isFinite(+n))) throw Error('state');
+    state.drafts = drafts.map(({rows,a,b,r},i)=>{
+        if (![a,b].every(v=>typeof v==='string' && /^-?\d(\.\d)?$/.test(v) && Math.abs(+v)<=5) ||
+            !['2','5','10','20'].includes(r) || !Array.isArray(rows) || !rows.length || rows.length>(i?1:8)) throw Error('draft');
+        return {a,b,r,guide:'',rows:rows.map(({text,color,visible})=>{
+            if (typeof text!=='string' || text.length>160 || /[\r\n]/.test(text) || typeof color!=='string' ||
+                !/^#[a-f0-9]{6}$/i.test(color) || typeof visible!=='boolean' || (i && !visible)) throw Error('row');
+            return {text,color,visible};
+        })};
+    });
+    state.view = viewOf(mode,state.view);
+    return state;
+}
+
+export function setupStorage(lab,t,current,apply) {
+    const $ = id => lab.querySelector('#'+id);
+    const receipt = $('receipt'), url = $('share-url'), studio = $('studio');
+    function snapshot() {
+        const {mode,drafts} = current();
+        const layout = $('save').disabled ? null : $('chart')._fullLayout;
+        const view = mode ? layout?.scene?.camera : {x:layout?.xaxis?.range,y:layout?.yaxis?.range};
+        return JSON.stringify({version:1,mode,drafts:drafts.map(({rows,a,b,r})=>({rows,a,b,r})),view:viewOf(mode,view),
+            analysis:$('analysis').value,special:$('special').checked,point:$('point').value,
+            from:$('from').value,to:$('to').value,studio:studio.snapshot()});
+    }
+    function restore(read) {
+        url.hidden = true;
+        try {
+            const state = decode(read());
+            if (!studio.restore(state.studio)) throw Error('studio');
+            for (const id of ['analysis','from','to']) $(id).value = state[id];
+            $('special').checked = state.special;
+            apply(state);
+            receipt.textContent = t('Experiment restored.','已恢复实验。');
+        } catch {
+            receipt.textContent = t('Missing or invalid experiment.','找不到实验或数据无效。');
+        }
+    }
+    $('store').onclick = () => {
+        url.hidden = true;
+        try {
+            localStorage.setItem(key,snapshot());
+            receipt.textContent = t('Saved in this browser. Saving again replaces it.','已保存在此浏览器，再次保存将覆盖此记录。');
+        } catch { receipt.textContent = t('Cannot save locally. Try copying a link.','无法本地保存，请尝试复制链接。'); }
+    };
+    $('recall').onclick = () => restore(()=>localStorage.getItem(key));
+    $('share').onclick = async () => {
+        const link = location.origin+location.pathname+'#lab='+encodeURIComponent(snapshot());
+        url.value = link;
+        try {
+            await navigator.clipboard.writeText(link);
+            url.hidden = true;
+            receipt.textContent = t('Link copied. It includes both modes and the studio.','链接已复制，包含二维、三维及下方实验。');
+        } catch {
+            url.hidden = false;
+            url.select();
+            receipt.textContent = t('Copy the selected link manually.','请手动复制选中的链接。');
+        }
+    };
+    function openLink() {
+        if (location.hash.startsWith('#lab=')) restore(()=>decodeURIComponent(location.hash.slice(5)));
+    }
+    window.addEventListener('hashchange',openLink);
+    if (document.readyState==='complete') openLink();
+    else window.addEventListener('load',openLink,{once:true});
+}

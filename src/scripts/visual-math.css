@@ -1,0 +1,37 @@
+.vm-panel { margin:0 0 10px; min-width:0; }
+.vm-title { cursor:pointer; color:var(--ink); padding:10px 0; font-weight:600; }
+.vm-buttons { display:flex; flex-wrap:wrap; gap:5px; }
+.vm-button {
+    flex:1 0 40px; min-height:42px; cursor:pointer; touch-action:manipulation;
+    padding:4px; border:1px solid var(--border-color); border-radius:9px;
+    color:inherit; background:var(--page-background); font:inherit; font-size:14px;
+}
+.vm-buttons:last-child .vm-button { flex-basis:auto; }
+.vm-buttons:last-child .vm-button:last-child { background:var(--ink); color:var(--page-background); font-weight:600; }
+.vm-button:hover,.vm-panel .vm-button:focus-visible { border-color:var(--ink); }
+.vm-hint,.vm-message:not(:empty) { display:block; line-height:1.45; margin:8px 0; color:var(--secondary-text); }
+.vm-message:not(:empty) { color:var(--contrast); }
+.vm-canvas {
+    margin-top:8px; padding:14px 6px; overflow:auto; max-height:min(42vh,320px);
+    border:1px solid var(--border-color); border-radius:10px; background:var(--page-background);
+    font:20px/1.2 monospace; text-align:center; direction:ltr;
+}
+.vm-row,.vm-root,.vm-power { display:inline-flex; align-items:center; width:max-content; vertical-align:middle; }
+.vm-canvas input {
+    box-sizing:content-box; min-width:1.15em; width:1.4em; height:1.65em; border-radius:4px;
+    padding:1px; border:1px solid transparent; background:color-mix(in srgb,var(--ink) 7%,transparent);
+    color:inherit; font:inherit; text-align:center; caret-color:var(--ink); scroll-margin:1em;
+}
+.vm-canvas .vm-gap:placeholder-shown:not(:focus) { width:.5em; min-width:0; background:transparent; }
+.vm-canvas input:hover,.vm-canvas input:focus { outline:none; border-color:var(--ink); }
+.vm-canvas input:focus { background:color-mix(in srgb,var(--ink) 16%,transparent); }
+.vm-frac { display:inline-grid; justify-items:center; }
+.vm-frac > .vm-row { padding:3px; min-width:100%; box-sizing:border-box; justify-content:center; }
+.vm-frac > .vm-row:first-child { border-bottom:2px solid currentColor; }
+.vm-root::before { content:'√'; font:1.55em/1 serif; margin-right:-.06em; }
+.vm-root > .vm-row { border-top:2px solid currentColor; padding:3px 2px 0; }
+.vm-power { align-items:flex-start; }
+.vm-power > .vm-row:first-child { margin-top:.85em; }
+.vm-power > .vm-row:first-child::before { content:'('; }
+.vm-power > .vm-row:first-child::after { content:')'; }
+.vm-power > .vm-row:last-child { font-size:max(.78em,16px); margin-bottom:1em; }
