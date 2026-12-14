@@ -91,10 +91,14 @@ export function setupKeypad(lab, inputs, t) {
             ? t('Fill the numerator, then press → to enter the denominator.','填好分子后按 → 进入分母。')
             : t('Select text to wrap it. → exits parentheses. Close to type on your phone.','选中内容再按函数键即可套用。按 → 跳出括号，收起后可用手机键盘。'));
     }
-    for (const input of inputs) {
+    function register(input) {
+        if (!inputs.includes(input)) inputs.push(input);
+        history.set(input,{undo:[],redo:[]});
+        input.inputMode=keys.hidden?'text':'none';
         input.onfocus = () => { field = input; refresh(surface,paired); };
         input.onbeforeinput = () => { field = input; remember(snapshot()); };
     }
+    inputs.forEach(register);
     function show(open) {
         keys.hidden = !open;
         $('#keyboard-toggle').setAttribute('aria-expanded',String(open));
@@ -167,5 +171,5 @@ export function setupKeypad(lab, inputs, t) {
         }
         field.dispatchEvent(new Event('input',{bubbles:true}));
     });
-    return {reset,refresh,show,active:()=>field};
+    return {register,reset,refresh,show,active:()=>field};
 }

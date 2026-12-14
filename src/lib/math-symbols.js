@@ -181,6 +181,9 @@ export function resolveRows(rows,a=0,b=0,r=5) {
                 }
                 row.text=text;
             }
+            // Expose the same coordinates used by constructions, including dependent points.
+            const object = objects.get(row.name);
+            if (object?.type==='point') row.point={x:object.x,y:object.y};
             done.add(i);
             return row;
         } finally { visiting.delete(i); }
