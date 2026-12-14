@@ -1,3 +1,4 @@
+import { rowOptions } from '../lib/math-row-options.js';
 import { experiments } from '../lib/math-experiments.js';
 import { setupProjects } from './math-projects.js';
 import { names } from '../lib/math-objects.js';
@@ -26,11 +27,11 @@ function decode(text) {
     state.drafts = drafts.map(({rows,a,b,r},i)=>{
         if (![a,b].every(v=>typeof v==='string' && /^-?\d(\.\d)?$/.test(v) && Math.abs(+v)<=5) ||
             !['2','5','10','20'].includes(r) || !Array.isArray(rows) || !rows.length || rows.length>8) throw Error('draft');
-        return {a,b,r,guide:'',rows:rows.map(({text,color,visible,kind='function'})=>{
+        return {a,b,r,guide:'',rows:rows.map(({text,color,visible,kind='function',scale,stroke})=>{
             if (typeof kind!=='string' || !Object.hasOwn(names[i],kind)) throw Error('kind');
             if (typeof text!=='string' || text.length>160 || /[\r\n]/.test(text) || typeof color!=='string' ||
                 !/^#[a-f0-9]{6}$/i.test(color) || typeof visible!=='boolean') throw Error('row');
-            return {text,color,visible,kind};
+            return {text,color,visible,kind,...rowOptions({scale,stroke})};
         })};
     });
     state.view = viewOf(mode,state.view);

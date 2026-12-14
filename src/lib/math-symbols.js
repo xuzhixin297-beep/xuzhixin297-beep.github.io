@@ -6,7 +6,7 @@ import { relation, outside, hasY } from './math-relations.js';
 import { formula } from './math-lab.js';
 import { planePoints } from './math-plane.js';
 
-const operations = new Set(['line','segment','midpoint','distance','perp','circle','intersect']);
+const operations = new Set(['line','segment','midpoint','distance','perp','parallel','foot','reflect','circle','intersect']);
 const reserved = new Set(['x','y','a','b','pi','e','sin','cos','tan','asin','acos','atan','sqrt','abs','exp','log','log10','floor','ceil','ln',...operations,...commands]);
 const maxDepth = 12;
 

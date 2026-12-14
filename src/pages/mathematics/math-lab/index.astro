@@ -55,9 +55,21 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
               <input type="color" class="swatch" />
               <label for={i===0?'expr':i===1?'other':'expr'+i}>y{i+1} =</label>
               <input type="text" id={i===0?'expr':i===1?'other':'expr'+i} autocomplete="off" spellcheck="false" maxlength="160" aria-describedby={'err'+i} />
-              <button class="visibility" aria-pressed="true">●</button><button class="remove">×</button>
+              <button class="row-more" aria-expanded="false" aria-controls={'props'+i}>⋯</button><button class="visibility" aria-pressed="true">●</button><button class="remove">×</button>
             </div>
             <input class="coefficient" type="range" min="-10" max="10" step="0.01" hidden />
+            <div class="row-options" id={'props'+i} hidden>
+              <div><button class="up" data-cn="上移">Move up</button><button class="down" data-cn="下移">Move down</button><button class="copy-row" data-cn="复制">Duplicate</button></div>
+              <div class="stroke">
+                <label><span data-cn="线型">Line</span><select class="dash"><option value="solid" data-cn="实线">Solid</option><option value="dash" data-cn="虚线">Dashed</option><option value="dot" data-cn="点线">Dotted</option></select></label>
+                <label><span data-cn="粗细">Width</span><select class="width">{[1,2,3,4,5,6].map(n=><option value={n}>{n} px</option>)}</select></label>
+              </div>
+              <div class="scale">
+                {['Min','Max','Step'].map((name,j)=><label><span data-cn={['最小值','最大值','步长'][j]}>{name}</span><input type="number" step="any" /></label>)}
+                <button class="apply-scale" data-cn="应用">Apply</button>
+              </div>
+              <small role="status"></small>
+            </div>
             <small class="measurement" aria-live="polite"></small><div id={'err'+i} role="alert"></div>
           </div>)}
         </div>
@@ -94,6 +106,9 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <button data-preset="functions" data-cn="载入函数示例">Try functions</button>
           <p data-cn="拖动 A、B 或用方向键微调。圆以 A 为圆心、经过 B。交点可加第三个参数 2 选择另一解。">Drag A and B or use arrow keys. The circle is centered at A through B. Add a third argument 2 for the other intersection.</p>
           <code>L=line(A,B) · segment(A,B) · M=midpoint(A,B) · distance(A,B) · N=perp(M,L) · C=circle(A,B) · P=intersect(N,C)</code>
+          <p data-cn="过 P 作平行线、垂足和镜像点。由公式决定的点请调整源参数。">Construct a parallel, foot and reflection. For dependent points, adjust the source parameter.</p>
+          <code>parallel(P,L) · foot(P,L) · reflect(P,L)</code>
+          <button data-preset="mirror" data-cn="探索轴对称">Explore reflection</button>
           <button data-preset="geometry" data-cn="载入动态几何示例">Try geometry</button>
         </details>
         </section>
@@ -202,6 +217,12 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   #settings-toggle { font:23px/1 sans-serif; }
   #settings-toggle[aria-expanded=true] { color:var(--ink); background:color-mix(in srgb,var(--ink) 14%,transparent); }
   #graph-settings { padding-top:10px; }
+  .row-options { padding:6px; background:var(--card-background); border-radius:8px; }
+  .row-options div:not([hidden]) { display:flex; align-items:end; gap:5px; margin:4px 0; }
+  .curve .row-options button,.row-options select,.row-options input { box-sizing:border-box; min-width:0; padding:4px; font:14px system-ui; min-height:36px; }
+  .row-options label,.row-options button { flex:1; min-width:0; font-size:13px; }
+  .row-options input,.row-options select { width:100%; color:inherit; background:var(--page-background); border:1px solid var(--border-color); border-radius:6px; }
+  .row-options button:disabled { opacity:.45; cursor:default; }
   .curve .coefficient { margin:0; }
   #suggest { width:100%; margin:6px 0; color:var(--ink); }
   #space-help button { margin:6px 0; }

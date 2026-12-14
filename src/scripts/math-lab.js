@@ -1,3 +1,5 @@
+import { rowControls } from './math-row-controls.js';
+import { freePoint } from '../lib/math-row-options.js';
 import { samples as examples, names, geometry, lessonRows } from '../lib/math-objects.js';
 import { mathEntry } from './math-entry.js';
 import { natural } from '../lib/math-input.js';
@@ -112,12 +114,13 @@ function append() {
 $('#new-row').onclick=append;
 rows.forEach(({input,el},i)=>{
     input.editor=mathEntry(input,t,()=>i+1<drafts[mode].rows.length?focusRow(i+1):append());
-    const range=el.querySelector('.coefficient');
-    range.oninput=()=>{
-        input.value=resolved[i].name+'='+range.value;
-        drafts[mode].rows[i].text=input.value;
-        update(false,30);
-    };
+    rows[i].controls=rowControls(el,i,t,
+        ()=>({list:drafts[mode].rows,field:resolved[i],limit:rows.length,surface:mode}),
+        ()=>update(false,30),target=>{
+            keypad.reset(); syncRows(); update();
+            const more=rows[target].el.querySelector('.row-more');
+            more.focus(); more.click();
+        });
 });
 const keypad = setupKeypad(lab,rows.map(row=>row.input),t);
 setupVisual($('#visual'),t,keypad.active,()=>!!mode);
@@ -131,6 +134,7 @@ function syncRows() {
     }
     $('#new-row').disabled = $('#add-curve').disabled = list.length===rows.length;
     rows.forEach(({el,input,swatch,toggle,remove,error},i)=>{
+        rows[i].controls.close();
         el.hidden = !list[i];
         error.textContent = '';
         if (!list[i]) { el.querySelector('.measurement').textContent=''; return; }
@@ -153,7 +157,7 @@ function changed() {
     update(true,120);
 }
 rows.forEach(({input,swatch,toggle,remove},i)=>{
-    input.oninput = () => { drafts[mode].rows[i].text = input.value; changed(); };
+    input.oninput = () => { rows[i].controls.close(); delete drafts[mode].rows[i].scale; drafts[mode].rows[i].text = input.value; changed(); };
     swatch.oninput = () => { drafts[mode].rows[i].color = swatch.value; update(); };
     toggle.onclick = () => {
         const item = drafts[mode].rows[i];
@@ -180,7 +184,7 @@ addMenu.onchange = () => {
 const handles = pointHandles($('#handles'),chart,t,(id,x,y)=>{
     const item = drafts[mode].rows[id-1];
     const field = resolved[id-1];
-    if (mode || field?.kind!=='point' || field.error) return;
+    if (mode || field?.kind!=='point' || field.error || !freePoint(item.text)) return;
     const prefix = field.name ? field.name+'=' : '';
     item.text = rows[id-1].input.value = prefix+'('+(+x.toFixed(3))+', '+(+y.toFixed(3))+')';
     update();
@@ -314,9 +318,7 @@ function update(reset=false, delay=0) {
     };
     resolved.forEach(({kind,name},i)=>{
         const row = rows[i];
-        const range=row.el.querySelector('.coefficient');
-        range.hidden=!(kind==='scalar' && name && !resolved[i].error && Math.abs(resolved[i].value)<=10 && /^\s*[a-zA-Z]\w*\s*=\s*-?\d+(?:\.\d{1,2})?\s*$/.test(draft.rows[i].text));
-        if (!range.hidden) {range.value=resolved[i].value; range.setAttribute('aria-label',name);}
+        row.controls.refresh();
         if (document.activeElement!==row.input || row.input.hidden) row.input.editor.sync(plain.checked);
         if (mode && kind==='implicit3') row.el.querySelector('label').textContent='#'+(i+1);
         else if(mode && kind==='function') row.el.querySelector('label').textContent=/^z\s*=/.test(resolved[i].text)?'#'+(i+1):'z =';
@@ -431,9 +433,13 @@ async function draw() {
             hovertemplate:'x=%{x:.3g}<br>y=%{y:.3g}<br>z=%{z:.4g}<extra></extra>'
         } : {
             ...points,type:'scatter',mode:'lines',connectgaps:false,
-            line:{color,width:3,dash:id===2?'dash':'solid'},
+            line:{color,width:3,dash:'solid'},
             hovertemplate:(list.length>1 ? 'y'+id : 'y')+'=%{y:.4g}<extra></extra>'
         }));
+        if (!surface) traces.forEach((trace,index)=>{
+            const stroke=drafts[mode].rows[series[index].id-1].stroke;
+            if (stroke && trace.mode?.includes('lines')) trace.line={...trace.line,dash:stroke[0],width:stroke[1]};
+        });
         traces.push(...extras);
         const axes = surface ? {scene:{xaxis:axis,yaxis:axis,zaxis:axis,aspectmode:geometric?'data':'cube'}} : {
             xaxis:{...axis,range:[-r,+r],title:{text:'x'}}, yaxis:{...axis,title:{text:'y'}}, dragmode:'pan'
@@ -458,7 +464,7 @@ async function draw() {
         },{responsive:true,displaylogo:false,displayModeBar:false,scrollZoom:!embedded});
         if (current !== generation) return;
         restoredView = undefined;
-        handles(series);
+        handles(series.filter(({id})=>freePoint(drafts[mode].rows[id-1]?.text ?? '')));
         save.disabled = false;
         chart.setAttribute('aria-label',series.map(item=>item.source).join('; ')+', a = '+a+', b = '+b+' '+result.textContent);
         status.textContent = surface ? t('Drag to rotate · Scroll to zoom','拖动旋转 · 滚轮缩放') : t('Drag to pan · Scroll to zoom','拖动平移 · 滚轮缩放');
@@ -527,6 +533,7 @@ const presets = {
     system:['x²+y²=5','y=a*x+1'],
     limits:['x²<y<4','x²+y²=9{y≥0}','f(x)={x<0:-x,x≥0:x²}'],
     functions:['k=2','f(x)=k*sin(x)','g(x)=f(x+1)'],
+    mirror:['k=2','A=(-3,-1)','B=(3,1)','L=line(A,B)','P=(1,k)','H=foot(P,L)','Q=reflect(P,L)','segment(P,Q)'],
     geometry:['A=(-1,0)','B=(2,1)','L=line(A,B)','M=midpoint(A,B)','distance(A,B)','N=perp(M,L)','C=circle(A,B)','P=intersect(N,C)']
 };
 for (const button of lab.querySelectorAll('[data-preset]')) button.onclick = () => {
