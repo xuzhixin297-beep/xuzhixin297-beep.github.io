@@ -10,38 +10,182 @@ const tools=[
 ];
 ---
 <section id="math-home" translate="no">
-  <nav><strong>∿ Math Lab</strong><a href={cn?'/zh-cn/mathematics/':'/mathematics/'}>{cn?'数学':'Mathematics'}</a><a href="?projects=1">{cn?'我的作品集':'My projects'} ↗</a></nav>
-  <div class="lab-hero"><div class="inner">
-    <div><h1>{cn?'数学探索，':'Mathematics,'}<br/><em>{cn?'不设限。':'without limits.'}</em></h1>
-    <a class="launch" href="?tool=2d">{cn?'打开图形计算器':'Open graphing calculator'}　→</a></div>
-    <div class="demo">
-      <svg viewBox="0 0 480 300" aria-hidden="true">
-        <defs><pattern id="squares" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#dbe3f0" fill="none"/></pattern></defs>
-        <rect width="480" height="300" fill="url(#squares)"/><path d="M0 144H480M240 0V300" stroke="#8995ad"/>
-        <g id="fan" fill="none" stroke-width="2.2">{Array.from({length:15},(_,i)=><path stroke={`hsl(${167+i*8} 68% 46%)`}/>)}</g>
-        <circle id="knot" cx="240" cy="84" r="10" fill="#154ab2" stroke="white" stroke-width="3"/>
-      </svg>
-      <label>{cn?'拖动蓝点改变曲线':'Drag the blue point'} <input type="range" min="-115" max="115" value="60"/></label>
+  <div class="workbar">
+    <h1>∿ Math Lab</h1>
+    <a href={cn?'/zh-cn/mathematics/':'/mathematics/'}>{cn?'数学':'Mathematics'}</a>
+    <a class="projects" href="?projects=1">{cn?'我的作品集':'My projects'}</a>
+  </div>
+  <div class="bench">
+    <div class="shelf">
+      <h2>{cn?'选择工具':'Choose a tool'}</h2>
+      <div class="tiles">
+        {tools.map(([key,en,zh,color,path])=><a href={'?tool='+key}>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d={path} stroke={color} stroke-linejoin="round" stroke-linecap="round" stroke-width="3" fill="none"/></svg>
+          {cn?zh:en}<span aria-hidden="true">↗</span>
+        </a>)}
+      </div>
     </div>
-  </div><svg class="wave" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true"><path fill="white" d="M0 22C360 159 790 -65 1200 38V80H0Z"/></svg></div>
-  <h2>{cn?'选择一个工具开始探索':'Explore the tools'}</h2>
-  <div class="tiles">{tools.map(([key,en,zh,color,path])=><a href={'?tool='+key}><svg viewBox="0 0 48 48" style={{background:color}} aria-hidden="true"><path d={path} stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5" fill="none"/></svg>{cn?zh:en}</a>)}</div>
+    <section class="loom" aria-labelledby="loom-title" data-cn={String(cn)}>
+      <h2 id="loom-title">{cn?'环形织线':'Circle loom'}</h2>
+      <p>{cn?'从顶点出发，每次沿圆周前进相同的格数。能一笔连完 所有点吗？':'Start at the top and move a fixed number of steps each time. Can you connect all dots in one stroke?'}</p>
+      <svg viewBox="-160 -160 320 320" aria-hidden="true">
+        <circle r="144" fill="none" stroke="currentColor" opacity=".22"/>
+        <g id="threads" fill="none" stroke-width="1.7" stroke-linejoin="round"></g>
+        <g id="pins" fill="currentColor"></g>
+        <circle id="needle" r="5" fill="#e57924" stroke="white" stroke-width="1.5"/>
+      </svg>
+      <div class="sliders">
+        <label>{cn?'点数':'Dots'} <input id="dots" type="range" min="5" max="72" value="36"/><b>36</b></label>
+        <label>{cn?'步长':'Step size'} <input id="stride" type="range" min="1" max="17" value="15"/><b>15</b></label>
+        <label>{cn?'描线':'Trace'} <input id="trace" type="range" min="0" max="36" value="36"/><b>36/36</b></label>
+      </div>
+      <div class="controls">
+        <button type="button" id="one-loop" aria-pressed="false">{cn?'只看第一圈':'First loop only'}</button>
+        <button type="button" id="loom-reset">{cn?'重置':'Reset'}</button>
+        <button type="button" id="loom-share">{cn?'复制链接':'Copy link'}</button>
+      </div>
+      <output for="dots stride" id="loop-count"></output>
+      <span role="status" id="copy-state"></span>
+      <input hidden readonly id="loom-url" aria-label={cn?'图案链接':'Pattern link'}/>
+    </section>
+  </div>
 </section>
 <script>
- const range=document.querySelector<HTMLInputElement>('.demo input')!;
- const knot=document.querySelector<SVGCircleElement>('#knot')!;
- function paint(){
-   const y=144-Number(range.value);knot.setAttribute('cy',String(y));
-   document.querySelectorAll('#fan path').forEach((line,i)=>{
-     const k=(i-7)*19;
-     line.setAttribute('d',`M-15 ${144+k} C85 ${144-k*1.6} 154 ${y-k} 240 ${y} S395 ${144+k*1.6} 495 ${144-k}`);
-   });
- }
- range.oninput=paint;paint();
- knot.onpointerdown=e=>knot.setPointerCapture(e.pointerId);
- knot.onpointermove=e=>{if(knot.hasPointerCapture(e.pointerId)){const box=knot.ownerSVGElement!.getBoundingClientRect();range.value=String(144-300*(e.clientY-box.top)/box.height);paint()}};
+  const loom=document.querySelector<HTMLElement>('#math-home .loom')!;
+  if(document.documentElement.classList.contains('lab-home')){
+    const cn=loom.dataset.cn==='true';
+    const stride=loom.querySelector<HTMLInputElement>('#stride')!;
+    const dots=loom.querySelector<HTMLInputElement>('#dots')!;
+    const trace=loom.querySelector<HTMLInputElement>('#trace')!;
+    const first=loom.querySelector<HTMLButtonElement>('#one-loop')!;
+    const threads=loom.querySelector('#threads')!;
+    const pins=loom.querySelector('#pins')!;
+    const needle=loom.querySelector('#needle')!;
+    const status=loom.querySelector('#copy-state')!;
+    const fallback=loom.querySelector<HTMLInputElement>('#loom-url')!;
+    const palette=['#15958a','#517bd6','#d07a3e','#a25acf','#c24573','#699835'];
+    const svg='http://www.w3.org/2000/svg';
+    const single=()=>first.getAttribute('aria-pressed')==='true';
+    let vertices:number[][]=[];
+    let routes:number[][]=[];
+    function draw(){
+      status.textContent='';
+      fallback.hidden=true;
+      const progress=trace.valueAsNumber;
+      const size=routes[0].length;
+      Array.from(threads.children).forEach((line,i)=>{
+        const count=Math.max(0,Math.min(size,progress-i*size));
+        line.setAttribute('stroke-dasharray',`${count} ${size+1}`);
+      });
+      const index=Math.max(0,Math.ceil(progress/size)-1);
+      const [x,y]=vertices[routes[index][progress%size]];
+      needle.setAttribute('cx',String(x));
+      needle.setAttribute('cy',String(y));
+      needle.removeAttribute('visibility');
+      if(progress===Number(trace.max)) needle.setAttribute('visibility','hidden');
+      trace.nextElementSibling!.textContent=`${progress}/${trace.max}`;
+      trace.setAttribute('aria-valuetext',`${progress}/${trace.max}`);
+    }
+    function weave(progress?:number){
+      const count=dots.valueAsNumber;
+      stride.max=String(Math.floor((count-1)/2));
+      const step=stride.valueAsNumber;
+      vertices=Array.from({length:count},(_,i)=>{
+        const a=2*Math.PI*i/count;
+        return [144*Math.sin(a),-144*Math.cos(a)];
+      });
+      pins.replaceChildren(...vertices.map(([x,y],i)=>{
+        const pin=document.createElementNS(svg,'circle');
+        pin.setAttribute('cx',String(x));pin.setAttribute('cy',String(y));
+        pin.setAttribute('r',i?'2.6':'5');
+        return pin;
+      }));
+      routes=[];
+      const seen=new Set<number>();
+      for(let i=0;i<count;i++){
+        if(seen.has(i)) continue;
+        const route=[];
+        for(let j=i;!seen.has(j);j=(j+step)%count){seen.add(j);route.push(j)}
+        routes.push(route);
+      }
+      const n=routes.length;
+      first.disabled=n===1;
+      if(first.disabled) first.setAttribute('aria-pressed','false');
+      const visible=single()?routes.slice(0,1):routes;
+      threads.replaceChildren(...visible.map((route,i)=>{
+        const path=document.createElementNS(svg,'polygon');
+        path.setAttribute('points',route.map(j=>vertices[j].join(',')).join(' '));
+        path.setAttribute('pathLength',String(route.length));
+        path.setAttribute('stroke',palette[i%palette.length]);
+        return path;
+      }));
+      dots.nextElementSibling!.textContent=dots.value;
+      stride.nextElementSibling!.textContent=stride.value;
+      trace.max=String(single()?count/n:count);
+      trace.value=progress===undefined?trace.max:String(progress);
+      loom.querySelector('output')!.value=`gcd(${count}, ${step}) = ${n} · `+(cn?`共 ${n} 圈，每圈 ${count/n} 个点`:`${n} ${n===1?'loop':'loops'}, ${count/n} dots each`);
+      draw();
+    }
+    function restore(pattern:string){
+      const match=/^(\d{1,2})-(\d{1,2})-([01])-(\d{1,2})$/.exec(pattern);
+      dots.value=match?.[1]??'36';
+      stride.max=String(Math.floor((dots.valueAsNumber-1)/2));
+      stride.value=match?.[2]??'15';
+      first.setAttribute('aria-pressed',String(match?.[3]==='1'));
+      weave(match?Number(match[4]):undefined);
+    }
+    first.onclick=()=>{first.setAttribute('aria-pressed',String(!single()));weave()};
+    stride.oninput=dots.oninput=()=>weave();
+    trace.oninput=draw;
+    loom.querySelector<HTMLButtonElement>('#loom-reset')!.onclick=()=>restore('');
+    loom.querySelector<HTMLButtonElement>('#loom-share')!.onclick=async()=>{
+      const url=new URL(location.pathname,location.origin);
+      url.searchParams.set('loom',[dots.value,stride.value,Number(single()),trace.value].join('-'));
+      try{
+        await navigator.clipboard.writeText(url.href);
+        status.textContent=cn?'链接已复制':'Link copied';
+      }catch{
+        fallback.value=url.href;fallback.hidden=false;fallback.select();
+        status.textContent=cn?'请手动复制下方链接':'Copy the link below';
+      }
+    };
+    restore(new URLSearchParams(location.search).get('loom')??'');
+  }
 </script>
 <style>
- #math-home{color:#102445;background:white;min-height:100dvh;font:16px/1.4 system-ui,sans-serif}a{color:inherit;text-decoration:none}nav,.inner,.tiles{width:min(1120px,90%);margin:auto;display:flex;align-items:center;gap:28px}nav{height:72px;font-weight:600}strong{margin-right:auto;font-size:24px;color:#164bb5}.lab-hero{background:linear-gradient(115deg,#102e82,#154ec3 65%,#086ba5);color:white}.inner{justify-content:space-between;padding:clamp(48px,6vw,90px) 0 32px}.demo{flex:none;width:46%;overflow:hidden;border-radius:18px;background:white;box-shadow:0 20px 50px #051e6d66}.demo svg{display:block;width:100%}#knot{cursor:ns-resize;touch-action:none}.demo label{display:flex;justify-content:center;align-items:center;gap:12px;color:#274266;font-size:14px;padding:12px}.demo input{width:36%}h1{font:700 clamp(36px,5.4vw,80px)/1.08 system-ui;letter-spacing:-.05em;margin:0 0 36px;color:white}em{color:#90f3df;font-family:Georgia,serif}.launch{display:inline-block;padding:16px 22px;background:white;color:#14327c;border-radius:9px;font-weight:700}.wave{width:100%;height:6vw;display:block}h2{text-align:center;font:650 26px system-ui;color:#102445;margin:32px 0}.tiles{display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:60px;gap:16px}.tiles a{display:grid;justify-items:center;text-align:center;font-weight:600;gap:14px}.tiles svg{width:72px;box-sizing:border-box;padding:14px;border-radius:21px;box-shadow:0 5px 0 #15274a19}.tiles a:hover svg,.launch:hover{transform:translateY(-3px)}nav a:hover{text-decoration:underline}
- @media(max-width:760px){.inner{flex-direction:column;text-align:center;padding:36px 0}h1{font-size:44px;margin-bottom:24px}.demo{width:min(100%,420px)}.tiles{grid-template-columns:repeat(3,1fr);font-size:13px;row-gap:24px}nav{gap:10px;font-size:13px}strong{font-size:19px}nav a:first-of-type{display:none}}
+  #math-home{display:flex;flex-direction:column;min-width:0;color:var(--text-color);font:15px/1.4 system-ui,sans-serif}
+  a{color:inherit;text-decoration:none;font-weight:600}
+  h1{margin:0 auto 0 0;color:inherit;font:600 19px system-ui;letter-spacing:-.5px}
+  .workbar a{padding:9px 12px;border-radius:8px}
+  .projects,button[aria-pressed=true]{background:var(--lab-action);color:white}
+  .workbar a:hover{text-decoration:underline}
+  .bench{flex:1;display:grid;grid-template-columns:clamp(336px,31vw,55%) 1fr}
+  .shelf{padding:clamp(20px,3vw,48px) 6%;background:var(--card-background);border-right:1px solid var(--border-color)}
+  h2{margin:0;color:inherit;font:650 24px/1.25 system-ui}
+  .tiles{display:grid;margin-top:22px;gap:10px}
+  .tiles a{display:flex;align-items:center;gap:16px;padding:14px;border:1px solid var(--border-color);border-radius:10px;background:var(--page-background)}
+  .tiles a:hover,.tiles a:focus-visible{border-color:#198e88;background:color-mix(in srgb,#198e88 10%,var(--page-background))}
+  .tiles svg{width:30px;background:#fff;border-radius:6px;padding:3px}
+  .tiles span{margin-left:auto;color:var(--secondary-text)}
+  .loom{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px 16px;background:radial-gradient(circle,var(--border-color) 1px,transparent 1.2px) center/22px 22px,var(--page-background)}
+  p{margin:8px 0 0;max-width:54ch;color:var(--secondary-text)}
+  .loom svg{width:min(100%,43dvh,480px);height:auto;display:block}
+  .controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  b{display:inline-block;min-width:2ch}
+  .sliders{width:min(100%,400px);margin-bottom:10px}
+  .sliders label{display:grid;grid-template-columns:5em 1fr 4em;gap:8px;align-items:center;text-align:left;font-size:14px}
+  .sliders b{text-align:right;font-variant-numeric:tabular-nums}
+  #loom-url{width:min(90%,400px)}
+  #loom-share{background:var(--lab-action);color:white}
+  input[type=range]{accent-color:#198e88;width:100%;min-width:0;height:32px;margin:0;cursor:pointer}
+  button{border:1px solid var(--border-color);border-radius:8px;padding:10px 14px;background:var(--card-background);font:inherit;color:inherit;cursor:pointer}
+  button:disabled{opacity:.55;cursor:default}
+  output{margin-top:12px;font:14px/1.5 ui-monospace,monospace}
+  @media(max-width:760px){
+    .workbar a{font-size:13px;padding:9px 7px}h1{font-size:17px;padding-left:6px}
+    .bench{grid-template-columns:100%}.shelf{padding:16px;border:0;border-bottom:1px solid var(--border-color)}
+    h2{font-size:20px}.tiles{grid-template-columns:repeat(2,1fr);margin-top:12px;gap:7px}
+    .tiles a{font-size:13px;padding:9px 6px;gap:6px}.tiles svg{width:22px;flex:none}.tiles span{display:none}
+    .loom{padding:20px 12px}.loom svg{width:min(85%,330px)}.controls{gap:8px;font-size:14px}button{padding:10px 7px}
+  }
 </style>
