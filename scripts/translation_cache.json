@@ -11639,5 +11639,15 @@
   "deepseek-v1|en|zh-CN|small|Reporter ·": "报告者 ·",
   "deepseek-v1|en|zh-CN|a|Open page ↗": "打开页面 ↗",
   "deepseek-v1|en|zh-CN|title|Math Lab — Antemundane sprǣc": "数学实验室 — Antemundane sprǣc",
-  "deepseek-v1|en|zh-CN|span|Paste a Math Lab share link in its own paragraph to embed it (up to 3).": "将 Math Lab 分享链接单独粘贴为一个段落即可嵌入(最多 3 个)。"
+  "deepseek-v1|en|zh-CN|span|Paste a Math Lab share link in its own paragraph to embed it (up to 3).": "将 Math Lab 分享链接单独粘贴为一个段落即可嵌入(最多 3 个)。",
+  "deepseek-v1|en|zh-CN|title|s conclusion – Physics – Antemundane sprǣc": "伽利略结论的证明——物理学——Antemundane sprǣc",
+  "deepseek-v1|en|zh-CN|title|Force of gravity and proving Galileo": "重力与证明伽利略的结论",
+  "deepseek-v1|en|zh-CN|block:p|So, if you still remember that I've mentioned ealier in the free fall section that all objects near the surface of the Earth experience a uniform field of force of gravity, you could figure out that every objects experience this uniform acceleration which is the gravitational acceleration ZXQ0QXZ. And most times, we use an approximation of this acceleration: ": "所以,如果你还记得我在自由落体那一节早些时候提到过,地球表面附近的所有物体都受到均匀的重力场作用,你就能推断出每个物体都经历这个均匀加速度,也就是重力加速度 ZXQ0QXZ。而大多数时候,我们使用这个加速度的近似值:",
+  "deepseek-v1|en|zh-CN|h1|Force of gravity and proving Galileo": "重力与证明伽利略的结论",
+  "deepseek-v1|en|zh-CN|h1|s conclusion": "伽利略结论的证明",
+  "deepseek-v1|en|zh-CN|a|← Back to Free body diagram": "← 返回自由体图",
+  "deepseek-v1|en|zh-CN|p|Previously, in the free fall section of kinematics, we've shown that two objects with different mass land on the ground from same initial position (at rest). But why is that true? Today, our focus is to learn the very first (and debatable indeed) force: the force of gravity.": "此前,在运动学的自由落体部分,我们已经说明过:两个质量不同的物体从相同的初始位置(静止状态)下落,会同时落地。但为什么会这样呢?今天,我们的重点是认识第一种力(而且确实值得商榷):重力。",
+  "deepseek-v1|en|zh-CN|h2|Force of gravity and proving Galileo": "重力的作用与伽利略的证明",
+  "deepseek-v1|en|zh-CN|p|So, a famous story is that Issac Newton was one day sitting under the tree and probably took a nap; suddenly, an apple fell off the tree branch and hit his head. And then, he came up with the most well-known theory of gravitational force (Universal law of gravitational force). But we also know that this might be another fake story--I mean, I'm so confused if it's physicists who really enjoy making up fake physicist stories for fun or that it's educators really enjoy this. Never mind, the thing that I do want to pinpoint is that force of gravity is a branch force of gravitational force. But I still want to begin with the force of gravity, since I believe that chronologically people first figured out force of gravity and then expanded it to the universal law of gravitational force (to some extent, force of gravity is only a presence of gravitational force).": "话说有个著名的故事:有一天艾萨克·牛顿坐在树下,大概是在打盹;忽然,一个苹果从树枝上掉下来,砸到了他的头。然后,他就想出了那个最广为人知的引力理论(万有引力定律)。但我们也知道,这说不定又是一个编出来的故事——我是说,我实在搞不懂,到底是物理学家真的喜欢编造物理学家的假故事来取乐,还是教育工作者特别爱这一套。算了,我真正想指出的是,重力是万有引力的一个分支力。但我还是想从重力讲起,因为我相信,从时间顺序上看,人们是先弄清了重力,然后才把它推广到万有引力定律(在某种程度上,重力只是万有引力的一种表现)。",
+  "deepseek-v1|en|zh-CN|h2|s conclusion": "s 的结论"
 }
