@@ -43,6 +43,23 @@ export function mathEntry(input,t,next) {
         input.dispatchEvent(new Event('input',{bubbles:true}));
     }
     field.addEventListener('input',commit);
+    // Keep brace syntax literal: MathLive otherwise treats braces as TeX grouping.
+    function literal(event,text) {
+        if (event.isComposing || !/[{｛]/.test(text) || /[\\\r\n]/.test(text)) return;
+        const [start,end]=field.selection.ranges[0];
+        if (end!==field.lastOffset || (start!==end && start!==0)) return;
+        const value=(start===0?'':ascii(field.value))+text;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (value.length>input.maxLength) return;
+        input.value=value;
+        sync(true);
+        input.focus();
+        input.setSelectionRange(value.length,value.length);
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    field.addEventListener('paste',e=>literal(e,e.clipboardData?.getData('text/plain')||''),true);
+    field.addEventListener('keydown',e=>literal(e,e.key),true);
     for (const control of [field,input]) control.addEventListener('keydown',event=>{
         if (event.key==='Enter' && !event.isComposing) { event.preventDefault(); if(control===field) commit(); next(); }
     });

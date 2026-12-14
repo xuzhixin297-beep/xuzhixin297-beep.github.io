@@ -1,6 +1,6 @@
 const digits='⁰¹²³⁴⁵⁶⁷⁸⁹';
 export function natural(source) {
-    return source.trim().replace(/[（）＝，＋－]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))
+    return source.trim().replace(/[（）＝，＋－｛｝：＜＞]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))
         .replace(/[×·⋅]/g,'*').replaceAll('−','-').replaceAll('÷','/').replaceAll('π','pi')
         .replaceAll('≤','<=').replaceAll('≥','>=')
         .replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,s=>'^'+Array.from(s,c=>c==='⁻'?'-':digits.indexOf(c)).join(''))

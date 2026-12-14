@@ -19,11 +19,13 @@ function compile(source, surface, b, volume=false) {
         text = text.replace(/\{([^{}]+)\}/g,(_,body)=>{
             const branches=body.split(',');
             if (branches.length>12) throw Error('length');
+            const fallback=branches.length>1 && !branches.at(-1).includes(':') ? branches.pop() : '0/0';
+            if (!fallback.trim() || /[<>≤≥]/.test(fallback)) throw Error('syntax');
             return '('+branches.reduceRight((rest,branch)=>{
                 const parts=branch.split(':');
-                if (parts.length!==2 || !/^[^<>≤≥]+(?:<=|>=|[<>≤≥])[^<>≤≥]+$/.test(parts[0])) throw Error('syntax');
+                if (parts.length!==2 || !parts[1].trim() || !/[<>≤≥]/.test(parts[0])) throw Error('syntax');
                 return `(${parts[0].replaceAll('≤','<=').replaceAll('≥','>=')})?(${parts[1]}):(${rest})`;
-            },'0/0')+')';
+            },fallback)+')';
         });
     }
     const vars = { x: x => x, a: (_,y,a) => a, b: () => b, pi: () => Math.PI, e: () => Math.E };
@@ -35,13 +37,20 @@ function compile(source, surface, b, volume=false) {
         if (node.isParenthesisNode) return visit(node.content);
         if (conditional && node.isConditionalNode) {
             const test=node.condition.content;
-            if (!test?.isOperatorNode || !['<','>','<=','>='].includes(test.op)) throw Error('syntax');
-            const [l,r]=test.args.map(visit), yes=visit(node.trueExpr), no=visit(node.falseExpr);
+            const ops=test?.isRelationalNode ? test.conditionals : [test?.fn];
+            if (ops.length>6 || !ops.every(op=>['smaller','larger','smallerEq','largerEq'].includes(op))) throw Error('syntax');
+            const terms=(test.isRelationalNode?test.params:test.args).map(visit);
+            const yes=visit(node.trueExpr), no=visit(node.falseExpr);
             return (x,y,a,z)=>{
-                const u=l(x,y,a,z),v=r(x,y,a,z);
-                if (!Number.isFinite(u) || !Number.isFinite(v)) return NaN;
-                const ok=test.op==='<'?u<v:test.op==='>'?u>v:test.op==='<='?u<=v:u>=v;
-                return (ok?yes:no)(x,y,a,z);
+                let u=terms[0](x,y,a,z);
+                if (!Number.isFinite(u)) return NaN;
+                for (const [i,op] of ops.entries()) {
+                    const v=terms[i+1](x,y,a,z);
+                    if (!Number.isFinite(v)) return NaN;
+                    if (!(op==='smaller'?u<v:op==='larger'?u>v:op==='smallerEq'?u<=v:u>=v)) return no(x,y,a,z);
+                    u=v;
+                }
+                return yes(x,y,a,z);
             };
         }
         const op = node.isOperatorNode ? operators.get(node.fn) : node.isFunctionNode && node.fn.isSymbolNode && functions.get(node.name);
