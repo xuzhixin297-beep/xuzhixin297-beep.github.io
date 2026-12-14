@@ -1,3 +1,4 @@
+import { planePoints } from '../lib/math-plane.js';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { formulaTex } from '../lib/math-lab.js';
@@ -41,11 +42,32 @@ export function setupKeypad(lab, inputs, t) {
         surface = !!mode;
         paired = !surface && compare;
         if (!paired || field.closest('.curve').hidden) field = first;
+        const kind = field.dataset.kind;
+        const variableKey = ({vector:',',complex:'i',polar:'θ'})[kind] ?? 'x';
+        for (const key of [pads[0].children[0],pads[1].children[16]]) key.textContent = key.dataset.key = variableKey;
+        $('#visual').hidden = kind!=='function';
         const variable = pads[0].children[4];
         variable.textContent = variable.dataset.key = surface ? 'y' : 'e';
         const {undo,redo} = history.get(field);
         $('[data-key="↶"]').disabled = !undo.length;
         $('[data-key="↷"]').disabled = !redo.length;
+        if (kind!=='function') {
+            preview.textContent = 'r(θ) · 0 ≤ θ ≤ 2π';
+            if (kind!=='polar') {
+                try {
+                    const {x:[,x],y:[,y]} = planePoints(kind,field.value,+$('#param').value,+$('#param-b').value);
+                    const fmt = n => Number(n.toPrecision(4));
+                    const length = Math.hypot(x,y);
+                    const value = kind==='vector' ? '('+fmt(x)+', '+fmt(y)+')' : fmt(x)+(y<0?' − ':' + ')+fmt(Math.abs(y))+'i';
+                    preview.textContent = value+' · '+(kind==='vector'?'|v|':'|z|')+' = '+fmt(length)+(length?' · '+fmt(Math.atan2(y,x)*180/Math.PI)+'°':'');
+                } catch {
+                    preview.textContent = kind==='vector' ? 'v = (x, y)' : 'z = Re + Im·i';
+                }
+            }
+            lastPreview = undefined;
+            tip.textContent = preview.textContent;
+            return;
+        }
         const name = surface ? 'z' : !paired ? 'y' : 'y_'+(inputs.indexOf(field)+1);
         const id = name+':'+field.value;
         if (id !== lastPreview) {
@@ -109,7 +131,7 @@ export function setupKeypad(lab, inputs, t) {
                     b++;
                 } else if (!selected) a = Math.max(0,start-1);
             } else if (key==='x²' || key==='xⁿ') {
-                const base = selected ? `(${selected})` : /[\wπ)]$/.test(left) ? '' : 'x';
+                const base = selected ? `(${selected})` : /[\wπθ)]$/.test(left) ? '' : field.dataset.kind==='polar'?'θ':field.dataset.kind==='function'?'x':'';
                 insert = base+(key==='x²' ? '^2' : '^()');
                 back = key==='xⁿ' ? 1 : 0;
             } else {
@@ -121,7 +143,7 @@ export function setupKeypad(lab, inputs, t) {
                     insert = `${fn}(${selected})`;
                     back = selected ? 0 : 1;
                 }
-                if (/[\wπ)]$/.test(left) && /^[a-zπ(]/.test(insert) || /[a-zπ)]$/.test(left) && /^\d/.test(insert)) insert = '*'+insert;
+                if (/[\wπθ)]$/.test(left) && /^[a-zπθ(]/.test(insert) || /[a-zπθ)]$/.test(left) && /^\d/.test(insert)) insert = '*'+insert;
             }
             if (text.length+insert.length-(b-a)>field.maxLength) {
                 tip.textContent = t('160 characters max. Delete some text first.','最多 160 个字符，请先删减公式。');

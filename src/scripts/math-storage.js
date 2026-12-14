@@ -23,10 +23,11 @@ function decode(text) {
     state.drafts = drafts.map(({rows,a,b,r},i)=>{
         if (![a,b].every(v=>typeof v==='string' && /^-?\d(\.\d)?$/.test(v) && Math.abs(+v)<=5) ||
             !['2','5','10','20'].includes(r) || !Array.isArray(rows) || !rows.length || rows.length>(i?1:8)) throw Error('draft');
-        return {a,b,r,guide:'',rows:rows.map(({text,color,visible})=>{
+        return {a,b,r,guide:'',rows:rows.map(({text,color,visible,kind='function'})=>{
+            if (kind!=='function' && (i || !['vector','complex','polar'].includes(kind))) throw Error('kind');
             if (typeof text!=='string' || text.length>160 || /[\r\n]/.test(text) || typeof color!=='string' ||
                 !/^#[a-f0-9]{6}$/i.test(color) || typeof visible!=='boolean' || (i && !visible)) throw Error('row');
-            return {text,color,visible};
+            return {text,color,visible,kind};
         })};
     });
     state.view = viewOf(mode,state.view);

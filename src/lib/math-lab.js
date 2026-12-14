@@ -38,10 +38,10 @@ export function formulaTex(source, surface) {
     return formulaTree(source,surface).toTex({parenthesis:'auto'});
 }
 
-export function sample(source, surface, a, radius, b = 0) {
+export function sample(source, surface, a, radius, b = 0, center = 0) {
     const f = formula(source,surface,b);
     const n = surface ? 64 : 1000;
-    const x = Array.from({length:n+1}, (_,i) => radius * (2*i-n)/n);
+    const x = Array.from({length:n+1}, (_,i) => center + radius * (2*i-n)/n);
     const value = (u,v) => {
         const z = f(u,v,a);
         return Number.isFinite(z) ? z : null;

@@ -27,7 +27,13 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
       <div class="dock">
         <div class="row rail">
           <button id="panel-toggle" aria-controls="expressions" aria-expanded="true"><span aria-hidden="true">ƒx</span><span data-cn="表达式">Expressions</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-          <button id="add-curve" data-cn="＋ 曲线">＋ Curve</button>
+          <select id="add-curve" aria-label="Add">
+            <option value="" disabled selected data-cn="＋ 添加">＋ Add</option>
+            <option value="function" data-cn="函数">Function</option>
+            <option value="vector" data-cn="向量">Vector</option>
+            <option value="complex" data-cn="复数">Complex</option>
+            <option value="polar" data-cn="极坐标">Polar</option>
+          </select>
           <button id="keyboard-toggle" aria-expanded="false" aria-controls="keys">
             <svg width="25" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1" y="2" width="24" height="16" rx="3"/><path d="M5 7h2m2 0h2m2 0h2m2 0h3M5 10.5h2m2 0h2m2 0h2m2 0h3M8 14h10"/></svg>
           </button>
@@ -57,7 +63,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         <div id="motion"></div>
         </details>
         <details id="calculus"><summary data-cn="微积分与特殊点">Calculus & points</summary>
-          <div class="row"><label for="analysis" data-cn="微积分 · 第一条曲线">Calculus · first curve</label>
+          <div class="row"><label for="analysis" data-cn="微积分 · 首个可见函数">First visible function</label>
             <select id="analysis">
               <option value="off" data-cn="关闭">Off</option>
               <option value="tangent" data-cn="动态切线">Tangent</option>
@@ -122,6 +128,8 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   .canvas,#chart { width:100%; height:100%; min-height:0; }
   .dock { position:absolute; top:14px; left:14px; width:clamp(320px,28%,380px); max-height:calc(100% - 28px); display:flex; flex-direction:column; background:var(--card-background); border:1px solid var(--border-color); border-radius:14px; box-shadow:0 5px 22px #0002; overflow:hidden; }
   .rail { padding:5px 8px; flex:none; }
+  #add-curve { width:6.3em; padding:0 3px; background:transparent; border:0; cursor:pointer; }
+  #add-curve option { background:var(--page-background); }
   .rail button { display:flex; align-items:center; justify-content:center; gap:7px; background:none; border:0; padding:0 9px; min-width:42px; }
   .rail button:hover,#keyboard-toggle[aria-expanded=true] { background:color-mix(in srgb,var(--ink) 14%,transparent); color:var(--ink); }
   #panel-toggle { margin-right:auto; font-weight:600; }

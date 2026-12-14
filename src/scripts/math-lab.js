@@ -1,3 +1,4 @@
+import { examples, planePoints } from '../lib/math-plane.js';
 import { findPoints } from '../lib/math-points.js';
 import { setupVisual } from './visual-math.js';
 import './visual-math.css';
@@ -17,7 +18,7 @@ const modes = lab.querySelectorAll('.modes button');
 const offset = $('#param-b'), save = $('#save');
 const defaults = ['sin(a*x+b)','cos(a*sqrt(x^2+y^2)+b)'];
 const colors = ['#159c91','#e67d32','#9a74ee','#d74c82','#398ad8','#91a126','#be7041','#818da1'];
-const curve = (text,index) => ({text,color:colors[index],visible:true});
+const curve = (text,index,kind='function') => ({text,kind,color:colors[index],visible:true});
 const drafts = defaults.map(text => ({rows:[curve(text,0)],a:'1',b:'0',r:'5'}));
 const rows = [...lab.querySelectorAll('.curve')].map(el=>({
     el, input:el.querySelector('[type=text]'), swatch:el.querySelector('.swatch'),
@@ -83,16 +84,17 @@ function syncRows() {
         el.hidden = !list[i];
         error.textContent = '';
         if (!list[i]) return;
-        const {text,color,visible} = list[i];
+        const {text,color,visible,kind} = list[i];
+        input.dataset.kind = kind;
         input.value = text;
         swatch.value = color;
         toggle.hidden = swatch.hidden = !!mode;
         remove.hidden = list.length===1;
-        const label = mode ? 'z' : list.length===1 ? 'y' : 'y'+(i+1);
+        const label = mode ? 'z' : ({vector:'v',complex:'z',polar:'r',function:'y'})[kind]+(list.length===1?'':i+1);
         el.querySelector('label').textContent = label+' =';
         toggle.textContent = visible ? '●' : '○';
         toggle.setAttribute('aria-pressed',String(visible));
-        for (const [control,name] of [[toggle,t('Show curve','显示曲线')],[remove,t('Delete','删除')],[swatch,t('Color','颜色')]]) {
+        for (const [control,name] of [[toggle,t('Show object','显示对象')],[remove,t('Delete','删除')],[swatch,t('Color','颜色')]]) {
             control.setAttribute('aria-label',control.title=name+' '+label);
         }
     });
@@ -113,9 +115,13 @@ rows.forEach(({input,swatch,toggle,remove},i)=>{
         keypad.reset(); syncRows(); changed();
     };
 });
-$('#add-curve').onclick = () => {
+const addMenu = $('#add-curve');
+addMenu.setAttribute('aria-label',t('Add graph object','添加绘图对象'));
+addMenu.onchange = () => {
+    const kind = addMenu.value;
+    addMenu.value = '';
     const list = drafts[mode].rows;
-    list.push(curve(list.length===1?'cos(x)':'',list.length));
+    list.push(curve(examples[kind] ?? (list.length===1?'cos(x)':''),list.length,kind));
     syncRows(); changed();
     const input = rows[list.length-1].input;
     input.focus(); input.select();
@@ -147,7 +153,7 @@ function renderTable() {
     const body = $('#values tbody');
     body.replaceChildren();
     const center = $('#center').valueAsNumber;
-    const visible = drafts[0].rows.map((item,i)=>({...item,id:i+1})).filter(item=>item.visible);
+    const visible = drafts[0].rows.map((item,i)=>({...item,id:i+1})).filter(item=>item.visible && item.kind==='function');
     $('#values thead tr').replaceChildren(...['x',...visible.map(item=>'y'+item.id)].map(name=>{
         const th = document.createElement('th'); th.textContent = name; return th;
     }));
@@ -177,8 +183,6 @@ function select(next) {
     motion.stop();
     mode = next;
     keypad.reset();
-    values.hidden = !!mode;
-    $('#calculus').hidden = mode === 1;
     modes.forEach((button,i) => button.setAttribute('aria-pressed',String(i===mode)));
     $('#extent').textContent = mode ? t('x, y range','x、y 范围') : t('x range','x 范围');
     const draft = drafts[mode];
@@ -204,11 +208,25 @@ function update(reset=false, delay=0) {
     $('output').textContent = 'a = '+draft.a;
     $('output[for="param-b"]').textContent = 'b = '+draft.b;
     keypad.refresh(mode,draft.rows.length>1);
+    const noFunction = !!mode || !draft.rows.some(row=>row.visible && row.kind==='function');
+    values.hidden = $('#calculus').hidden = noFunction;
     renderTable();
     save.disabled = true;
     generation++;
     clearTimeout(timer);
     timer = setTimeout(draw, delay);
+}
+
+function planeTrace(kind,points,id,color) {
+    const trace = {...points,type:'scatter',line:{color,width:2.5},connectgaps:false};
+    if (kind==='polar') return {...trace,mode:'lines',hovertemplate:'θ = %{customdata:.4g} rad<br>(%{x:.4g}, %{y:.4g})<extra>r'+id+'</extra>'};
+    const x = points.x[1], y = points.y[1], length = Math.hypot(x,y);
+    const z = kind==='complex', name = (z?'z':'v')+id;
+    const value = z ? format(x)+(y<0?' − ':' + ')+format(Math.abs(y))+'i' : '('+format(x)+', '+format(y)+')';
+    const info = value+'<br>|'+name+'| = '+format(length)+(length?'<br>θ = '+format(Math.atan2(y,x))+' rad':'');
+    if (z) trace.line.dash = 'dot';
+    return {...trace,mode:'lines+markers',marker:{color,size:[0,z||!length?10:15],symbol:z||!length?'circle':'triangle-up',angle:Math.atan2(x,y)*180/Math.PI},
+        hovertemplate:['<extra></extra>',info+'<extra>'+name+'</extra>']};
 }
 
 async function draw() {
@@ -218,25 +236,30 @@ async function draw() {
     const current = generation;
     const {rows:list,a,b,r} = drafts[mode];
     const series = [];
-    function add({text:source,visible,color},i) {
+    function add({text:source,visible,color,kind},i) {
         const {input,error:message} = rows[i];
         message.textContent = '';
         input.removeAttribute('aria-invalid');
         if (!visible) return;
         try {
-            series.push({points:sample(source,surface,+a,+r,+b),id:i+1,color,source});
+            const points = kind==='function' ? sample(source,surface,+a,+r,+b) : planePoints(kind,source,+a,+b);
+            series.push({points,id:i+1,color,source,kind});
         } catch (err) {
-            message.textContent = !source.trim() ? t('Start with x.','请输入 x。') : source.includes('()') ? t('Fill the empty parentheses.','请填入空括号中的内容。') : err.message === 'domain' ? t('No real samples. Change the range or formula.','采样点没有实数值，请调整范围或公式。') : t('Check the formula. Try ','请检查公式，例如 ')+defaults[mode];
+            message.textContent = examples[kind] ? t('Try ','请尝试 ')+examples[kind] : !source.trim() ? t('Start with x.','请输入 x。') : source.includes('()') ? t('Fill the empty parentheses.','请填入空括号中的内容。') : err.message === 'domain' ? t('No real samples. Change the range or formula.','采样点没有实数值，请调整范围或公式。') : t('Check the formula. Try ','请检查公式，例如 ')+defaults[mode];
             input.setAttribute('aria-invalid','true');
         }
     }
     try {
         list.forEach(add);
-        const extras = surface ? [] : markers(series,a,b);
-        if (!surface) extras.push(...overlays({...drafts[0],text:list[0].text},series.find(item=>item.id===1)?.points));
+        const functions = series.filter(s=>s.kind==='function');
+        const geometric = functions.length!==series.length;
+        const complex = series.some(s=>s.kind==='complex');
+        const extras = surface ? [] : markers(functions,a,b);
+        const first = list.findIndex(item=>item.visible && item.kind==='function');
+        if (!surface && first>=0) extras.push(...overlays({...drafts[0],text:list[first].text},functions.find(item=>item.id===first+1)?.points));
         if (!series.length) {
             chart.style.visibility = 'hidden';
-            status.textContent = list.every(item=>!item.visible) ? t('Show a curve to plot it','请先显示一条曲线') : t('Waiting for a valid formula','等待有效公式');
+            status.textContent = list.every(item=>!item.visible) ? t('Show an object to plot it','请先显示一个对象') : t('Waiting for a valid formula','等待有效公式');
             return;
         }
         if (surface && !gl) throw Error('WebGL');
@@ -245,7 +268,7 @@ async function draw() {
         const color = name => styles.getPropertyValue('--'+name).trim();
         const axis = {gridcolor:color('border-color'),zerolinecolor:color('secondary-text'),showbackground:false};
         if (current !== generation) return;
-        const traces = series.map(({points,id,color}) => surface ? {
+        const traces = series.map(({points,id,color,kind}) => kind!=='function' ? planeTrace(kind,points,id,color) : surface ? {
             ...points,type:'surface',colorscale:'Viridis',showscale:false,connectgaps:false,
             hovertemplate:'x=%{x:.3g}<br>y=%{y:.3g}<br>z=%{z:.4g}<extra></extra>'
         } : {
@@ -257,13 +280,20 @@ async function draw() {
         const axes = surface ? {scene:{xaxis:axis,yaxis:axis,zaxis:axis,aspectmode:'cube'}} : {
             xaxis:{...axis,range:[-r,+r],title:{text:'x'}}, yaxis:{...axis,title:{text:'y'}}, dragmode:'pan'
         };
+        if (geometric) {
+            Object.assign(axes.yaxis,{scaleanchor:'x',scaleratio:1,range:[-r,+r]});
+            if (complex) {
+                axes.xaxis.title.text = 'x · Re';
+                axes.yaxis.title.text = 'y · Im';
+            }
+        }
         if (restoredView) {
             if (surface) axes.scene.camera = structuredClone(restoredView);
             else { axes.xaxis.range = [...restoredView.x]; axes.yaxis.range = [...restoredView.y]; }
         }
         chart.style.visibility = 'visible';
         await plot.react(chart,traces,{
-            showlegend:false,hovermode:surface?'closest':'x unified',
+            showlegend:false,hovermode:surface||geometric?'closest':'x unified',
             ...axes, autosize:true, uirevision:String(revision), margin:surface?{l:0,r:0,b:0,t:0}:{l:56,r:25,b:48,t:28},
             font:{color:color('text-color')},paper_bgcolor:getComputedStyle(chart.parentElement.parentElement).backgroundColor,plot_bgcolor:'transparent'
         },{responsive:true,displaylogo:false,displayModeBar:false,scrollZoom:true});
