@@ -4,7 +4,9 @@ import "../styles/account.css";
 
 const { title = "Your account", active = "friends" } = Astro.props;
 
+const zh = Astro.url.pathname.startsWith('/zh-cn/');
 const links = [
+    { key: 'math-projects', href: `${zh ? '/zh-cn' : ''}/mathematics/math-lab/?projects=1`, label: zh ? '数学作品集' : 'Math portfolio' },
     { key: "friends", href: "/account/friends/", label: "Friends" },
     { key: "messages", href: "/account/messages/", label: "Messages" },
     { key: "profile", href: "/account/profile/", label: "Profile" },

@@ -1,0 +1,47 @@
+---
+const cn=Astro.url.pathname.startsWith('/zh-cn/');
+const tools=[
+ ['2d','2D Graphing','二维计算器','#008e70','M5 9 Q24 73 43 9 M4 28H44 M24 4V44'],
+ ['3d','3D Graphing','三维计算器','#2260cd','M5 15L24 5 43 15V34L24 44 5 34Z M5 15L24 25 43 15M24 25V44'],
+ ['geometry','Geometry','几何构造','#8345c6','M6 40L19 6 42 40Z M19 6L19 40 M19 34H25V40 M11 28Q20 23 31 28'],
+ ['stats','Statistics','统计与回归','#ce6226','M6 41H43 M11 34V27M21 34V18M31 34V23M41 34V7 M5 21L17 10 29 15 38 5'],
+ ['matrix','Linear Algebra','线性代数','#008aa5','M13 5H6V43H13 M35 5H42V43H35 M15 16H21 M27 16H33 M15 32H21 M27 32H33 M18 13V19 M30 29V35'],
+ ['experiments','Experiments','主题实验','#c63575','M16 5H32 M19 5V19L6 39Q5 43 10 43H38Q43 43 42 39L29 19V5 M13 29Q19 24 25 29T36 29']
+];
+---
+<section id="math-home" translate="no">
+  <nav><strong>∿ Math Lab</strong><a href={cn?'/zh-cn/mathematics/':'/mathematics/'}>{cn?'数学':'Mathematics'}</a><a href="?projects=1">{cn?'我的作品集':'My projects'} ↗</a></nav>
+  <div class="lab-hero"><div class="inner">
+    <div><h1>{cn?'数学探索，':'Mathematics,'}<br/><em>{cn?'不设限。':'without limits.'}</em></h1>
+    <a class="launch" href="?tool=2d">{cn?'打开图形计算器':'Open graphing calculator'}　→</a></div>
+    <div class="demo">
+      <svg viewBox="0 0 480 300" aria-hidden="true">
+        <defs><pattern id="squares" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#dbe3f0" fill="none"/></pattern></defs>
+        <rect width="480" height="300" fill="url(#squares)"/><path d="M0 144H480M240 0V300" stroke="#8995ad"/>
+        <g id="fan" fill="none" stroke-width="2.2">{Array.from({length:15},(_,i)=><path stroke={`hsl(${167+i*8} 68% 46%)`}/>)}</g>
+        <circle id="knot" cx="240" cy="84" r="10" fill="#154ab2" stroke="white" stroke-width="3"/>
+      </svg>
+      <label>{cn?'拖动蓝点改变曲线':'Drag the blue point'} <input type="range" min="-115" max="115" value="60"/></label>
+    </div>
+  </div><svg class="wave" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true"><path fill="white" d="M0 22C360 159 790 -65 1200 38V80H0Z"/></svg></div>
+  <h2>{cn?'选择一个工具开始探索':'Explore the tools'}</h2>
+  <div class="tiles">{tools.map(([key,en,zh,color,path])=><a href={'?tool='+key}><svg viewBox="0 0 48 48" style={{background:color}} aria-hidden="true"><path d={path} stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5" fill="none"/></svg>{cn?zh:en}</a>)}</div>
+</section>
+<script>
+ const range=document.querySelector<HTMLInputElement>('.demo input')!;
+ const knot=document.querySelector<SVGCircleElement>('#knot')!;
+ function paint(){
+   const y=144-Number(range.value);knot.setAttribute('cy',String(y));
+   document.querySelectorAll('#fan path').forEach((line,i)=>{
+     const k=(i-7)*19;
+     line.setAttribute('d',`M-15 ${144+k} C85 ${144-k*1.6} 154 ${y-k} 240 ${y} S395 ${144+k*1.6} 495 ${144-k}`);
+   });
+ }
+ range.oninput=paint;paint();
+ knot.onpointerdown=e=>knot.setPointerCapture(e.pointerId);
+ knot.onpointermove=e=>{if(knot.hasPointerCapture(e.pointerId)){const box=knot.ownerSVGElement!.getBoundingClientRect();range.value=String(144-300*(e.clientY-box.top)/box.height);paint()}};
+</script>
+<style>
+ #math-home{color:#102445;background:white;min-height:100dvh;font:16px/1.4 system-ui,sans-serif}a{color:inherit;text-decoration:none}nav,.inner,.tiles{width:min(1120px,90%);margin:auto;display:flex;align-items:center;gap:28px}nav{height:72px;font-weight:600}strong{margin-right:auto;font-size:24px;color:#164bb5}.lab-hero{background:linear-gradient(115deg,#102e82,#154ec3 65%,#086ba5);color:white}.inner{justify-content:space-between;padding:clamp(48px,6vw,90px) 0 32px}.demo{flex:none;width:46%;overflow:hidden;border-radius:18px;background:white;box-shadow:0 20px 50px #051e6d66}.demo svg{display:block;width:100%}#knot{cursor:ns-resize;touch-action:none}.demo label{display:flex;justify-content:center;align-items:center;gap:12px;color:#274266;font-size:14px;padding:12px}.demo input{width:36%}h1{font:700 clamp(36px,5.4vw,80px)/1.08 system-ui;letter-spacing:-.05em;margin:0 0 36px;color:white}em{color:#90f3df;font-family:Georgia,serif}.launch{display:inline-block;padding:16px 22px;background:white;color:#14327c;border-radius:9px;font-weight:700}.wave{width:100%;height:6vw;display:block}h2{text-align:center;font:650 26px system-ui;color:#102445;margin:32px 0}.tiles{display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:60px;gap:16px}.tiles a{display:grid;justify-items:center;text-align:center;font-weight:600;gap:14px}.tiles svg{width:72px;box-sizing:border-box;padding:14px;border-radius:21px;box-shadow:0 5px 0 #15274a19}.tiles a:hover svg,.launch:hover{transform:translateY(-3px)}nav a:hover{text-decoration:underline}
+ @media(max-width:760px){.inner{flex-direction:column;text-align:center;padding:36px 0}h1{font-size:44px;margin-bottom:24px}.demo{width:min(100%,420px)}.tiles{grid-template-columns:repeat(3,1fr);font-size:13px;row-gap:24px}nav{gap:10px;font-size:13px}strong{font-size:19px}nav a:first-of-type{display:none}}
+</style>

@@ -1,0 +1,36 @@
+html:is(.lab-home,.lab-editor) body,html:is(.lab-home,.lab-editor) main{width:100%;max-width:none;margin:0;padding:0}
+:is(.lab-home,.lab-editor) body>.topbar,:is(.lab-home,.lab-editor) body>footer,.lab-home #lab,.lab-editor #math-home{display:none!important}
+html.lab-editor,html.lab-editor body{overflow:hidden}
+html.lab-editor #lab{position:fixed;inset:0;width:100%;height:100dvh;margin:0;display:flex;flex-direction:column;background:var(--page-background);font:15px/1.4 system-ui,sans-serif;--side:31vw;--sheet:42dvh;--ink:#198e88}
+html.lab-editor #lab .workbar{flex:none;flex-wrap:nowrap;background:#142339;color:white;padding:6px 14px;gap:10px;z-index:6}
+#lab .workbar>a{color:white;white-space:nowrap;font-size:19px;letter-spacing:-.5px}
+#lab #project-name{background:#ffffff0e;border:1px solid #ffffff30;color:white;font:inherit;border-radius:6px;min-width:0;width:clamp(120px,22vw,350px);padding:8px;margin-right:auto}
+#lab #project-name::placeholder{color:#d5dceb}
+#lab .workbar>button,#lab #file-menu summary{background:none;color:white;border:0;padding:6px 10px;min-height:36px;white-space:nowrap}
+#lab .workbar>button:hover,#lab #file-menu summary:hover{background:#ffffff1f}
+#lab .workbar #cloud-save{background:#14746c;color:#fff}
+#lab #file-menu{position:relative}#file-menu summary{list-style:none;font-size:20px}
+#lab #file-menu>div{position:absolute;right:0;top:100%;display:grid;gap:6px;background:var(--card-background);color:var(--text-color);padding:14px;min-width:172px;max-height:70dvh;overflow:auto;box-shadow:0 10px 35px #0003;border-radius:10px}
+#lab #file-menu a{padding:8px}#file-menu .modes button{flex:1}
+html.lab-editor #lab .desk,html.lab-editor #lab #studio{flex:1;min-height:0;height:auto;border:0;border-radius:0;margin:0}
+#lab:not(.experiment) #studio,#lab.experiment .desk,#lab.experiment #status,#lab.experiment #save{display:none!important}
+#lab #studio .controls,#lab #studio .view{overflow:auto;justify-content:safe center}#lab #studio svg{flex:none}
+#lab .desk .dock{inset:0 auto 0 0;width:clamp(336px,var(--side),55%);height:100%;max-height:none;box-sizing:border-box;border:0;border-radius:0;box-shadow:2px 0 9px #0001;padding-right:6px}
+#lab .desk .canvas{margin-left:clamp(336px,var(--side),55%);width:calc(100% - clamp(336px,var(--side),55%))}
+#lab .desk:has(#expressions[hidden]) .canvas{margin:0;width:100%}
+#lab .desk .dock:has(#expressions[hidden]){width:auto;height:auto;bottom:auto;border-radius:0 0 12px 0}
+#lab .dock:has(#expressions[hidden]) #divider{display:none}
+#lab #divider{position:absolute;z-index:2;inset:0 0 0 auto;width:7px;background:var(--border-color);touch-action:none;padding:0;border:0;border-radius:0;cursor:ew-resize}
+#lab #divider:hover,#lab #divider:focus-visible{background:#398ad8}
+#lab .curve .equation{border-radius:4px;margin-top:6px;min-height:56px}#lab .curve .equation:focus-within{outline:2px solid #398ad8}
+#lab .zoom{position:absolute;top:14px;right:14px;display:grid;gap:4px}#lab .zoom button{font:23px system-ui;box-shadow:0 2px 5px #0001;padding:0;width:42px}
+#lab #status{font-size:12px;max-height:3em;overflow:auto;text-align:center;color:var(--secondary-text)}
+html.lab-editor #lab #receipt,html.lab-editor #lab #share-url{margin:0;padding:5px 12px;box-sizing:border-box;overflow-wrap:anywhere;max-height:15dvh;overflow:auto}
+#lab #receipt:empty{display:none}#lab #keys{max-height:calc(100% - 150px);box-sizing:border-box}
+@media(max-width:760px){
+ html.lab-editor #lab .workbar{gap:2px;padding:4px}#lab .workbar>a{width:auto;font-size:28px}#lab .workbar>a span{display:none}#lab .workbar>button,#lab #file-menu summary{padding:4px;font-size:12px}#lab #project-name{font-size:16px;padding:5px;width:0;flex:1}
+ #lab .desk .canvas{margin:0;width:100%;height:auto}#lab .desk .dock,#lab .desk .dock:has(#expressions[hidden]){position:relative;inset:auto;width:100%;height:clamp(110px,var(--sheet),75%);padding:10px 0 0}
+ #lab .desk .dock:has(#expressions[hidden]){height:auto;padding:0}#lab .desk .dock:has(#keys:not([hidden])){height:75%}
+ #lab #divider{inset:0 0 auto;width:100%;height:10px;min-height:0;cursor:ns-resize}#lab #divider:after{content:'';display:block;width:44px;height:4px;border-radius:3px;background:#8494a6;margin:auto}
+ #lab #studio{grid-template-rows:42% 58%}#lab .rail button{padding:0 5px}#lab .zoom{right:6px;top:6px}
+}

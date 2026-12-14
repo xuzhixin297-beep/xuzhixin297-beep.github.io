@@ -206,7 +206,7 @@ $('#studio-add').onclick = () => {
     }
     draft.rows = next;
     feedback.textContent = t('Added to 2D.','已加入二维绘图。');
-    select(0); expand(true);
+    showTool('2d'); select(0); expand(true);
     settings(false); focusRow(list.length);
     rows[list.length].el.scrollIntoView({block:'nearest'});
     $('.desk').scrollIntoView({block:'center'});
@@ -473,7 +473,7 @@ async function draw() {
     }
 }
 
-modes.forEach((button,i) => button.onclick = () => select(i));
+modes.forEach((button,i) => button.onclick = () => {showTool(i?'3d':'2d'); select(i);});
 function loadExample(next,text,second) {
     const list = [curve(text,0)];
     if (second) list.push(curve(second,1));
@@ -514,9 +514,8 @@ $('.dock').addEventListener('keydown',event=>{
     else { expand(false); toggle.focus(); }
 });
 new ResizeObserver(()=>{
-    if (plot && chart.data) plot.Plots.resize(chart);
+    if (plot && chart.data && chart.clientWidth) plot.Plots.resize(chart);
 }).observe(chart);
-select(0);
 if (embedded) expand(false);
 const presets = {
     sphere:['x²+y²+z²=9'],torus:['(x²+y²+z²+3)²=16(x²+y²)'],
@@ -545,10 +544,71 @@ for (const button of lab.querySelectorAll('[data-preset]')) button.onclick = () 
     focusRow(0);
 };
 
-setupStorage(lab,t,()=>({mode,drafts}),state=>{
+let tool='2d';
+const menu=$('#file-menu');
+const projectName=$('#project-name');
+projectName.placeholder=t('Untitled graph','未命名作品');
+projectName.setAttribute('aria-label',t('Project name','作品名称'));
+function showTool(next) {
+    tool=next;
+    menu.open=false;
+    lab.classList.toggle('experiment',['matrix','experiments'].includes(tool));
+    lab.dataset.tool=tool;
+}
+$('#open-studio').onclick=()=>showTool($('#studio-mode').value==='matrix'?'matrix':'experiments');
+$('#studio-mode').addEventListener('change',$('#open-studio').onclick);
+menu.addEventListener('click',event=>{if(event.target.closest('button')) menu.open=false;});
+document.addEventListener('pointerdown',event=>{if(!menu.contains(event.target)) menu.open=false;});
+const divider=$('#divider'), mobile=matchMedia('(max-width:760px)');
+divider.setAttribute('aria-label',t('Resize panel with arrow keys','按方向键调整面板'));
+function resize(size){
+    const vertical=mobile.matches;
+    lab.style.setProperty(vertical?'--sheet':'--side',Math.min(vertical?innerHeight*.75:innerWidth*.55,Math.max(vertical?110:336,size))+'px');
+}
+divider.onpointerdown=e=>divider.setPointerCapture(e.pointerId);
+divider.onpointermove=e=>{if(divider.hasPointerCapture(e.pointerId))resize(mobile.matches?$('.desk').getBoundingClientRect().bottom-e.clientY:e.clientX);};
+divider.onkeydown=e=>{
+    if(!e.key.startsWith('Arrow'))return;
+    e.preventDefault();
+    resize($('.dock')[mobile.matches?'offsetHeight':'offsetWidth']+(['ArrowUp','ArrowRight'].includes(e.key)?20:-20));
+};
+function zoom(factor){
+    if(!plot || save.disabled)return;
+    const layout=chart._fullLayout;
+    if(mode){
+        const eye=layout.scene.camera.eye;
+        plot.relayout(chart,{'scene.camera.eye':{x:eye.x*factor,y:eye.y*factor,z:eye.z*factor}});
+    }else{
+        const scale=([l,r])=>[(l+r-(r-l)*factor)/2,(l+r+(r-l)*factor)/2];
+        plot.relayout(chart,{'xaxis.range':scale(layout.xaxis.range),'yaxis.range':scale(layout.yaxis.range)});
+    }
+}
+for(const [id,label,action] of [['plus',t('Zoom in','放大'),()=>zoom(.8)],['minus',t('Zoom out','缩小'),()=>zoom(1.25)],['float-settings',gear.title,()=>settings(true)],['reset',t('Reset view','重置视角'),()=>update(true)]]){
+    const button=$('#'+id);button.title=label;button.setAttribute('aria-label',label);button.onclick=action;
+}
+const requested=new URLSearchParams(location.search).get('tool');
+const available=['2d','3d','geometry','stats','matrix','experiments'];
+showTool(location.hash==='#studio'?'experiments':available.includes(requested)?requested:'2d');
+select(tool==='3d'?1:0);
+setupStorage(lab,t,()=>({mode,drafts,tool}),state=>{
     drafts.splice(0,2,...state.drafts);
+    showTool(available.includes(state.tool)?state.tool:state.mode?'3d':'2d');
     select(state.mode);
     point.value = state.point;
     update();
     restoredView = state.view;
+},async()=>{
+    if(lab.classList.contains('experiment')){
+        const img=new Image();
+        img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString($('#studio-plot')));
+        await img.decode();
+        const c=document.createElement('canvas');c.width=300;c.height=200;
+        c.getContext('2d').drawImage(img,0,0,300,200);return c.toDataURL();
+    }
+    return save.disabled?'':plot.toImage(chart,{format:'png',width:320,height:200});
 });
+if(tool==='matrix'){$('#studio-mode').value='matrix';$('#studio-mode').dispatchEvent(new Event('change'));}
+if(tool==='geometry'||tool==='stats'){
+    drafts[0].rows=presets[tool==='stats'?'data':'geometry'].map((text,i)=>curve(text,i));
+    select(0);
+}

@@ -63,7 +63,8 @@ jobs:
             docs/supabase-community.sql \
             docs/supabase-profile-visibility.sql \
             docs/supabase-messages.sql \
-            docs/supabase-feedback.sql
+            docs/supabase-feedback.sql \
+            docs/supabase-math-projects.sql
           do
             echo "::group::psql $file"
             psql "$DB_URL" -v ON_ERROR_STOP=1 --no-psqlrc -f "$file"

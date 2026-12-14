@@ -1,33 +1,44 @@
 ---
+import MathHome from '../../../components/MathHome.astro';
+import MathProjects from '../../../components/MathProjects.astro';
+import '../../../styles/math-workspace.css';
 import MathStudio from '../../../components/MathStudio.astro';
 import SiteLayout from '../../../layouts/SiteLayout.astro';
 ---
 <SiteLayout title="Math Lab — Antemundane sprǣc" description="Explore functions with interactive curves, surfaces and two live parameters.">
+  <script is:inline>
+    const paramsLab=new URLSearchParams(location.search);
+    const editorLab=['tool','project','projects','shared','embed'].some(key=>paramsLab.has(key)) || location.hash.startsWith('#lab=') || location.hash==='#studio';
+    document.documentElement.classList.add(editorLab?'lab-editor':'lab-home');
+    if(paramsLab.get('embed')==='1') document.documentElement.classList.add('lab-embed');
+  </script>
+  <MathHome />
   <section id="lab" translate="no">
-    <script is:inline>
-      if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('lab-embed');
-    </script>
-    <a href="/mathematics/" data-cn="← 数学">← Mathematics</a>
-    <div class="row heading">
-      <h1 data-cn="数学实验室">Math Lab</h1>
-      <div class="modes">
-        <button aria-pressed="true" data-cn="二维绘图">2D Graph</button>
-        <button aria-pressed="false" data-cn="三维绘图">3D Graph</button>
-      </div>
-    </div>
     <nav class="workbar">
-      <a href="#studio" data-cn="主题实验 · 曲线、复数、概率等 ↓">Experiments · Curves, probability & more ↓</a>
-      <button id="store" data-cn="保存到本机">Save locally</button>
-      <button id="recall" data-cn="恢复实验">Restore</button>
-      <button id="share" data-cn="复制分享链接">Copy link</button>
+      <a href="./" aria-label="Math Lab">∿ <span>Math Lab</span></a>
+      <input id="project-name" maxlength="80" aria-label="Project name" />
+      <button id="cloud-save" data-cn="保存">Save</button>
+      <button id="share" data-cn="分享">Share</button>
+      <button id="portfolio" data-cn="作品集">Projects</button>
+      <details id="file-menu"><summary aria-label="Menu">☰</summary><div>
+        <a href="./" data-cn="新建作品">New project</a>
+        <div class="modes"><button data-cn="二维">2D</button><button data-cn="三维">3D</button></div>
+        <button id="open-studio" data-cn="主题实验">Experiments</button>
+        <button id="store" data-cn="保存到本机">Save locally</button>
+        <button id="recall" data-cn="恢复本机记录">Restore local</button>
+        <button id="save" disabled data-cn="导出 PNG">Export PNG</button>
+      </div></details>
     </nav>
+    <MathProjects />
     <div id="receipt" role="status"></div>
     <input hidden readonly id="share-url" aria-label="URL" />
     <div class="desk">
       <div class="canvas" id="graph">
         <div id="chart" role="img"></div><div id="handles"></div>
       </div>
+      <div class="zoom"><button id="float-settings">⚙</button><button id="plus">+</button><button id="minus">−</button><button id="reset">⌂</button></div>
       <div class="dock">
+        <button id="divider" aria-label="Resize" type="button"></button>
         <div class="row rail">
           <button id="panel-toggle" aria-controls="expressions" aria-expanded="true"><span aria-hidden="true">ƒx</span><span data-cn="表达式">Expressions</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
           <button id="new-row" data-cn="＋ 添加">＋ Add</button>
@@ -161,11 +172,14 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         </div>
       </div>
     </div>
-        <div class="row bottom"><span id="status" role="status" data-cn="正在加载绘图工具…">Loading graph…</span><button id="save" disabled data-cn="导出 PNG">Save PNG</button><button id="reset" data-cn="重置视角">Reset view</button></div>
+    <span id="status" role="status"></span>
     <MathStudio />
     <noscript>Enable JavaScript to plot functions. 请启用 JavaScript 绘图。</noscript>
   </section>
-  <script src="../../../scripts/math-lab.js"></script>
+  <script>
+    if(document.documentElement.classList.contains('lab-editor')) import('../../../scripts/math-lab.js');
+    else window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#lab=') || location.hash==='#studio') location.reload()});
+  </script>
 </SiteLayout>
 <style>
   #lab { --ink:#7be2cd; width:min(1560px,96%); margin:16px auto 72px; color:var(--text-color); }
@@ -289,7 +303,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   #syntax button { margin:8px 0; }
   .measurement { overflow-wrap:anywhere; }
   :global(html.lab-embed body) { margin:0; padding:0; }
-  :global(html.lab-embed body > :not(main)), :global(html.lab-embed) #lab > :not(.desk, #receipt) { display:none !important; }
+  :global(html.lab-embed body > :not(main)), :global(html.lab-embed) #lab > :not(.desk, #receipt, #studio) { display:none !important; }
   :global(html.lab-embed main), :global(html.lab-embed) #lab { width:100%; max-width:none; margin:0; padding:0; }
   :global(html.lab-embed) .desk { height:100dvh; box-sizing:border-box; }
   :global(html.lab-embed) #receipt { position:absolute; bottom:0; z-index:3; background:var(--card-background); }
