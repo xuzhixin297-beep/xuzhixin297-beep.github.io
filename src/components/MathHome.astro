@@ -27,18 +27,26 @@ const tools=[
     </div>
     <section class="loom" aria-labelledby="loom-title" data-cn={String(cn)}>
       <h2 id="loom-title">{cn?'环形织线':'Circle loom'}</h2>
-      <p>{cn?'从顶点出发，每次沿圆周前进相同的格数。能一笔连完 36 个点吗？':'Start at the top and move a fixed number of steps each time. Can you connect all 36 dots in one stroke?'}</p>
+      <p>{cn?'从顶点出发，每次沿圆周前进相同的格数。能一笔连完 所有点吗？':'Start at the top and move a fixed number of steps each time. Can you connect all dots in one stroke?'}</p>
       <svg viewBox="-160 -160 320 320" aria-hidden="true">
         <circle r="144" fill="none" stroke="currentColor" opacity=".22"/>
         <g id="threads" fill="none" stroke-width="1.7" stroke-linejoin="round"></g>
-        {Array.from({length:36},(_,i)=><circle cy="-144" r={i?2.6:5} fill="currentColor" transform={`rotate(${10*i})`}/>)}
+        <g id="pins" fill="currentColor"></g>
+        <circle id="needle" r="5" fill="#e57924" stroke="white" stroke-width="1.5"/>
       </svg>
-      <div class="controls">
-        <label for="stride">{cn?'步长':'Step size'} <b id="step-number">15</b></label>
-        <input id="stride" type="range" min="1" max="17" value="15"/>
-        <button type="button" id="one-loop" aria-pressed="false">{cn?'只看第一圈':'First loop only'}</button>
+      <div class="sliders">
+        <label>{cn?'点数':'Dots'} <input id="dots" type="range" min="5" max="72" value="36"/><b>36</b></label>
+        <label>{cn?'步长':'Step size'} <input id="stride" type="range" min="1" max="17" value="15"/><b>15</b></label>
+        <label>{cn?'描线':'Trace'} <input id="trace" type="range" min="0" max="36" value="36"/><b>36/36</b></label>
       </div>
-      <output for="stride" id="loop-count"></output>
+      <div class="controls">
+        <button type="button" id="one-loop" aria-pressed="false">{cn?'只看第一圈':'First loop only'}</button>
+        <button type="button" id="loom-reset">{cn?'重置':'Reset'}</button>
+        <button type="button" id="loom-share">{cn?'复制链接':'Copy link'}</button>
+      </div>
+      <output for="dots stride" id="loop-count"></output>
+      <span role="status" id="copy-state"></span>
+      <input hidden readonly id="loom-url" aria-label={cn?'图案链接':'Pattern link'}/>
     </section>
   </div>
 </section>
@@ -47,36 +55,101 @@ const tools=[
   if(document.documentElement.classList.contains('lab-home')){
     const cn=loom.dataset.cn==='true';
     const stride=loom.querySelector<HTMLInputElement>('#stride')!;
-    const first=loom.querySelector('button')!;
+    const dots=loom.querySelector<HTMLInputElement>('#dots')!;
+    const trace=loom.querySelector<HTMLInputElement>('#trace')!;
+    const first=loom.querySelector<HTMLButtonElement>('#one-loop')!;
     const threads=loom.querySelector('#threads')!;
+    const pins=loom.querySelector('#pins')!;
+    const needle=loom.querySelector('#needle')!;
+    const status=loom.querySelector('#copy-state')!;
+    const fallback=loom.querySelector<HTMLInputElement>('#loom-url')!;
     const palette=['#15958a','#517bd6','#d07a3e','#a25acf','#c24573','#699835'];
-    function weave(){
-      const step=Number(stride.value);
+    const svg='http://www.w3.org/2000/svg';
+    const single=()=>first.getAttribute('aria-pressed')==='true';
+    let vertices:number[][]=[];
+    let routes:number[][]=[];
+    function draw(){
+      status.textContent='';
+      fallback.hidden=true;
+      const progress=trace.valueAsNumber;
+      const size=routes[0].length;
+      Array.from(threads.children).forEach((line,i)=>{
+        const count=Math.max(0,Math.min(size,progress-i*size));
+        line.setAttribute('stroke-dasharray',`${count} ${size+1}`);
+      });
+      const index=Math.max(0,Math.ceil(progress/size)-1);
+      const [x,y]=vertices[routes[index][progress%size]];
+      needle.setAttribute('cx',String(x));
+      needle.setAttribute('cy',String(y));
+      needle.removeAttribute('visibility');
+      if(progress===Number(trace.max)) needle.setAttribute('visibility','hidden');
+      trace.nextElementSibling!.textContent=`${progress}/${trace.max}`;
+      trace.setAttribute('aria-valuetext',`${progress}/${trace.max}`);
+    }
+    function weave(progress?:number){
+      const count=dots.valueAsNumber;
+      stride.max=String(Math.floor((count-1)/2));
+      const step=stride.valueAsNumber;
+      vertices=Array.from({length:count},(_,i)=>{
+        const a=2*Math.PI*i/count;
+        return [144*Math.sin(a),-144*Math.cos(a)];
+      });
+      pins.replaceChildren(...vertices.map(([x,y],i)=>{
+        const pin=document.createElementNS(svg,'circle');
+        pin.setAttribute('cx',String(x));pin.setAttribute('cy',String(y));
+        pin.setAttribute('r',i?'2.6':'5');
+        return pin;
+      }));
+      routes=[];
       const seen=new Set<number>();
-      const loops=[];
-      for(let i=0;i<36;i++){
+      for(let i=0;i<count;i++){
         if(seen.has(i)) continue;
-        const points=[];
-        for(let j=i;!seen.has(j);j=(j+step)%36){
-          seen.add(j);
-          const angle=j*Math.PI/18;
-          points.push(`${144*Math.sin(angle)},${-144*Math.cos(angle)}`);
-        }
-        const path=document.createElementNS('http://www.w3.org/2000/svg','polygon');
-        path.setAttribute('points',points.join(' '));
-        path.setAttribute('stroke',palette[loops.length%palette.length]);
-        loops.push(path);
+        const route=[];
+        for(let j=i;!seen.has(j);j=(j+step)%count){seen.add(j);route.push(j)}
+        routes.push(route);
       }
-      const n=loops.length;
+      const n=routes.length;
       first.disabled=n===1;
       if(first.disabled) first.setAttribute('aria-pressed','false');
-      threads.replaceChildren(...(first.getAttribute('aria-pressed')==='true'?loops.slice(0,1):loops));
-      loom.querySelector('b')!.textContent=String(step);
-      loom.querySelector('output')!.value=`gcd(36, ${step}) = ${n}  ·  `+(cn?`共 ${n} 圈，每圈 ${36/n} 个点`:`${n} ${n===1?'loop':'loops'}, ${36/n} dots each`);
+      const visible=single()?routes.slice(0,1):routes;
+      threads.replaceChildren(...visible.map((route,i)=>{
+        const path=document.createElementNS(svg,'polygon');
+        path.setAttribute('points',route.map(j=>vertices[j].join(',')).join(' '));
+        path.setAttribute('pathLength',String(route.length));
+        path.setAttribute('stroke',palette[i%palette.length]);
+        return path;
+      }));
+      dots.nextElementSibling!.textContent=dots.value;
+      stride.nextElementSibling!.textContent=stride.value;
+      trace.max=String(single()?count/n:count);
+      trace.value=progress===undefined?trace.max:String(progress);
+      loom.querySelector('output')!.value=`gcd(${count}, ${step}) = ${n} · `+(cn?`共 ${n} 圈，每圈 ${count/n} 个点`:`${n} ${n===1?'loop':'loops'}, ${count/n} dots each`);
+      draw();
     }
-    first.onclick=()=>{first.setAttribute('aria-pressed',String(first.getAttribute('aria-pressed')!=='true'));weave()};
-    stride.oninput=weave;
-    weave();
+    function restore(pattern:string){
+      const match=/^(\d{1,2})-(\d{1,2})-([01])-(\d{1,2})$/.exec(pattern);
+      dots.value=match?.[1]??'36';
+      stride.max=String(Math.floor((dots.valueAsNumber-1)/2));
+      stride.value=match?.[2]??'15';
+      first.setAttribute('aria-pressed',String(match?.[3]==='1'));
+      weave(match?Number(match[4]):undefined);
+    }
+    first.onclick=()=>{first.setAttribute('aria-pressed',String(!single()));weave()};
+    stride.oninput=dots.oninput=()=>weave();
+    trace.oninput=draw;
+    loom.querySelector<HTMLButtonElement>('#loom-reset')!.onclick=()=>restore('');
+    loom.querySelector<HTMLButtonElement>('#loom-share')!.onclick=async()=>{
+      const url=new URL(location.pathname,location.origin);
+      url.searchParams.set('loom',[dots.value,stride.value,Number(single()),trace.value].join('-'));
+      try{
+        await navigator.clipboard.writeText(url.href);
+        status.textContent=cn?'链接已复制':'Link copied';
+      }catch{
+        fallback.value=url.href;fallback.hidden=false;fallback.select();
+        status.textContent=cn?'请手动复制下方链接':'Copy the link below';
+      }
+    };
+    restore(new URLSearchParams(location.search).get('loom')??'');
   }
 </script>
 <style>
@@ -96,10 +169,15 @@ const tools=[
   .tiles span{margin-left:auto;color:var(--secondary-text)}
   .loom{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px 16px;background:radial-gradient(circle,var(--border-color) 1px,transparent 1.2px) center/22px 22px,var(--page-background)}
   p{margin:8px 0 0;max-width:54ch;color:var(--secondary-text)}
-  .loom svg{width:min(100%,50dvh,520px);height:auto;display:block}
+  .loom svg{width:min(100%,43dvh,480px);height:auto;display:block}
   .controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
   b{display:inline-block;min-width:2ch}
-  input{accent-color:#198e88;width:clamp(120px,18vw,240px);height:40px;margin:0;cursor:pointer}
+  .sliders{width:min(100%,400px);margin-bottom:10px}
+  .sliders label{display:grid;grid-template-columns:5em 1fr 4em;gap:8px;align-items:center;text-align:left;font-size:14px}
+  .sliders b{text-align:right;font-variant-numeric:tabular-nums}
+  #loom-url{width:min(90%,400px)}
+  #loom-share{background:var(--lab-action);color:white}
+  input[type=range]{accent-color:#198e88;width:100%;min-width:0;height:32px;margin:0;cursor:pointer}
   button{border:1px solid var(--border-color);border-radius:8px;padding:10px 14px;background:var(--card-background);font:inherit;color:inherit;cursor:pointer}
   button:disabled{opacity:.55;cursor:default}
   output{margin-top:12px;font:14px/1.5 ui-monospace,monospace}
