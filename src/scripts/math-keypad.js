@@ -65,9 +65,16 @@ export function setupKeypad(lab, inputs, t) {
         input.onfocus = () => { field = input; refresh(surface,paired); };
         input.onbeforeinput = () => { field = input; remember(snapshot()); };
     }
-    keys.ontoggle = () => {
-        for (const input of inputs) input.inputMode = keys.open ? 'none' : 'text';
-    };
+    function show(open) {
+        keys.hidden = !open;
+        $('#keyboard-toggle').setAttribute('aria-expanded',String(open));
+        for (const input of inputs) input.inputMode = open ? 'none' : 'text';
+        if (open) {
+            field.focus({preventScroll:true});
+            field.scrollIntoView({block:'nearest',container:'nearest'});
+            lab.querySelector('.desk').scrollIntoView({block:'center'});
+        }
+    }
     keys.onmousedown = event => { if (event.target.closest('button')) event.preventDefault(); };
     keys.addEventListener('click',event => {
         const key = event.target.closest('[data-key]')?.dataset.key;
@@ -128,5 +135,5 @@ export function setupKeypad(lab, inputs, t) {
         }
         field.dispatchEvent(new Event('input',{bubbles:true}));
     });
-    return {reset,refresh,active:()=>field};
+    return {reset,refresh,show,active:()=>field};
 }

@@ -14,26 +14,11 @@ if (zh) lab.querySelectorAll('[data-cn]').forEach(el => el.textContent = el.data
 const chart = $('#chart'), expr = $('#expr'), slider = $('#param'), radius = $('#radius');
 const status = $('#status');
 const modes = lab.querySelectorAll('.modes button');
-const presets = lab.querySelectorAll('.presets button');
 const offset = $('#param-b'), save = $('#save');
-const examples = [
-    [
-        [t('Wave','正弦波'),'sin(a*x+b)',t('Change a for frequency and b for phase.','调节 a 改变频率，调节 b 改变相位。')],
-        [t('Parabola','抛物线'),'a*(x-b)^2',t('Where does the vertex go as b increases?','增大 b，观察顶点往哪边移动。')],
-        [t('Decay','衰减振荡'),'exp(-abs(x))*cos(5*a*x+b)',t('Compare the peaks with the dashed envelope.','对照虚线包络，观察波峰的变化。'),'exp(-abs(x))'],
-        [t('Intersections','交点实验'),'a*x+b',t('Set a to 0. Vary b to find zero, one or two crossings.','把 a 调到 0，再改变 b，试着找到零个、一个或两个交点。'),'x^2'],
-        [t('Small angles','小角近似'),'sin(a*x+b)',t('Zoom in where a·x + b = 0. How close are the curves?','在 a·x + b = 0 附近放大，两条曲线有多接近？'),'a*x+b']
-    ], [
-        [t('Ripples','涟漪'),'cos(a*sqrt(x^2+y^2)+b)',t('Move b to shift the rings.','拖动 b，观察圆环的移动。')],
-        [t('Saddle','马鞍面'),'a*(x^2-y^2)+b',t('Reverse the sign of a to flip the saddle.','改变 a 的正负，观察马鞍面翻转。')],
-        [t('Waves','波浪'),'sin(a*x+b)*cos(y)',t('Compare the waves along x and y.','比较 x 和 y 方向的波形。')],
-        [t('Bell','钟形山'),'exp(-((x-a)^2+(y-b)^2))',t('Move the peak to (a, b).','用 a 和 b 控制峰顶的位置。')],
-        [t('Cone','圆锥'),'a*sqrt(x^2+y^2)+b',t('Try a negative slope. Where is the tip?','试试负的 a，锥顶在哪里？')]
-    ]
-];
+const defaults = ['sin(a*x+b)','cos(a*sqrt(x^2+y^2)+b)'];
 const colors = ['#159c91','#e67d32','#9a74ee','#d74c82','#398ad8','#91a126','#be7041','#818da1'];
 const curve = (text,index) => ({text,color:colors[index],visible:true});
-const drafts = examples.map(group => ({rows:[curve(group[0][1],0)],guide:group[0][2],a:'1',b:'0',r:'5'}));
+const drafts = defaults.map(text => ({rows:[curve(text,0)],a:'1',b:'0',r:'5'}));
 const rows = [...lab.querySelectorAll('.curve')].map(el=>({
     el, input:el.querySelector('[type=text]'), swatch:el.querySelector('.swatch'),
     toggle:el.querySelector('.visibility'), remove:el.querySelector('.remove'), error:el.querySelector('[role=alert]')
@@ -113,7 +98,6 @@ function syncRows() {
     });
 }
 function changed() {
-    drafts[mode].guide = $('#guide').textContent = '';
     update(true,120);
 }
 rows.forEach(({input,swatch,toggle,remove},i)=>{
@@ -196,11 +180,9 @@ function select(next) {
     values.hidden = !!mode;
     $('#calculus').hidden = mode === 1;
     modes.forEach((button,i) => button.setAttribute('aria-pressed',String(i===mode)));
-    presets.forEach((button,i) => button.textContent = examples[mode][i][0]);
     $('#extent').textContent = mode ? t('x, y range','x、y 范围') : t('x range','x 范围');
     const draft = drafts[mode];
     syncRows();
-    $('#guide').textContent = draft.guide;
     offset.value = draft.b;
     slider.value = draft.a;
     radius.value = draft.r;
@@ -244,7 +226,7 @@ async function draw() {
         try {
             series.push({points:sample(source,surface,+a,+r,+b),id:i+1,color,source});
         } catch (err) {
-            message.textContent = !source.trim() ? t('Start with x or choose an example.','输入 x 或选择下方示例。') : source.includes('()') ? t('Fill the empty parentheses.','请填入空括号中的内容。') : err.message === 'domain' ? t('No real samples. Change the range or formula.','采样点没有实数值，请调整范围或公式。') : t('Check the formula. Try ','请检查公式，例如 ')+examples[mode][0][1];
+            message.textContent = !source.trim() ? t('Start with x.','请输入 x。') : source.includes('()') ? t('Fill the empty parentheses.','请填入空括号中的内容。') : err.message === 'domain' ? t('No real samples. Change the range or formula.','采样点没有实数值，请调整范围或公式。') : t('Check the formula. Try ','请检查公式，例如 ')+defaults[mode];
             input.setAttribute('aria-invalid','true');
         }
     }
@@ -301,14 +283,12 @@ async function draw() {
 }
 
 modes.forEach((button,i) => button.onclick = () => select(i));
-function loadExample(next,i) {
-    const [,text,guide,second] = examples[next][i];
+function loadExample(next,text,second) {
     const list = [curve(text,0)];
     if (second) list.push(curve(second,1));
-    Object.assign(drafts[next],{rows:list,guide,a:'1',b:'0'});
+    Object.assign(drafts[next],{rows:list,a:'1',b:'0'});
     select(next);
 }
-presets.forEach((button,i) => button.onclick = () => loadExample(mode,i));
 slider.oninput = offset.oninput = () => update(false,30);
 save.onclick = async () => {
     const current = generation;
@@ -323,6 +303,27 @@ save.onclick = async () => {
 };
 radius.onchange = $('#reset').onclick = () => update(true);
 new MutationObserver(() => update()).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+const panel = $('#expressions'), toggle = $('#panel-toggle'), keyboard = $('#keyboard-toggle');
+keyboard.title = t('Math keyboard','数学键盘');
+keyboard.setAttribute('aria-label',keyboard.title);
+function expand(open) {
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded',String(open));
+    if (!open) keypad.show(false);
+}
+toggle.onclick = () => expand(panel.hidden);
+keyboard.onclick = () => {
+    expand(true);
+    keypad.show($('#keys').hidden);
+};
+$('.dock').addEventListener('keydown',event=>{
+    if (event.key!=='Escape') return;
+    if (!$('#keys').hidden) { keypad.show(false); keyboard.focus(); }
+    else { expand(false); toggle.focus(); }
+});
+new ResizeObserver(()=>{
+    if (plot && chart.data) plot.Plots.resize(chart);
+}).observe(chart);
 select(0);
 
 setupStorage(lab,t,()=>({mode,drafts}),state=>{
