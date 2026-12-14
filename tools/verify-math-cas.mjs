@@ -5,6 +5,7 @@ import { formula } from '../src/lib/math-lab.js';
 
 const resolve=(...list)=>resolveRows(list.map(text=>({kind:'function',text})));
 for (const [expr,answer] of [
+    ['solve(x³=1,x)','x = 1'], ['factor(x³-1)','(x-1)*(x^2+x+1)'],
     ['solve([x+y=3,x-y=1],[x,y])','x = 2, y = 1'],
     ['solve([x/2+y=1,x-y=1],[x,y])','x = 4/3, y = 1/3'],
     ['solve([x=y,2x=2y],[x,y])','infinite'],
@@ -24,5 +25,5 @@ for (const expr of ['sin(x)+x^3','exp(x)*cos(x)','sin(x^2)','ln(x)/x','sqrt(x)',
     const f=formula(expr,false),d=formula(symbolic(`diff(${expr},x)`),false);
     for (const x of [.2,.4,1.2]) assert.ok(Math.abs(d(x)-(f(x+1e-6)-f(x-1e-6))/2e-6)<1e-6,expr);
 }
-for(const input of ['solve(x³=1,x)','solve([x*y=1,x=y],[x,y])','solve([x/y=1,y=2],[x,y])','limit(1/x,x,0)','diff(abs(x),x)','diff(y=x,x)','integrate(1/x,x)','simplify(sin(x)²+cos(2x)²)','solve(2 3=x,x)']) assert.ok(resolve(input)[0].error,input);
+for(const input of ['solve(x³=2,x)','solve((x-1)*(x³-2),x)','solve([x*y=1,x=y],[x,y])','solve([x/y=1,y=2],[x,y])','limit(1/x,x,0)','diff(abs(x),x)','diff(y=x,x)','integrate(1/x,x)','simplify(sin(x)²+cos(2x)²)','solve(2 3=x,x)']) assert.ok(resolve(input)[0].error,input);
 console.log('Symbolic rows, exact references, linear systems, derivatives, limits & rejected inputs passed');

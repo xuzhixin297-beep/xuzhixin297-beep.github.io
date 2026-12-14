@@ -30,14 +30,14 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
       <div class="dock">
         <div class="row rail">
           <button id="panel-toggle" aria-controls="expressions" aria-expanded="true"><span aria-hidden="true">ƒx</span><span data-cn="表达式">Expressions</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-          <select id="add-curve" aria-label="Add">
-            <option value="" disabled selected data-cn="＋ 添加">＋ Add</option>
-          </select>
+          <button id="new-row" data-cn="＋ 添加">＋ Add</button>
+          <button id="settings-toggle" aria-controls="graph-settings" aria-expanded="false">⚙</button>
           <button id="keyboard-toggle" aria-expanded="false" aria-controls="keys">
             <svg width="25" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1" y="2" width="24" height="16" rx="3"/><path d="M5 7h2m2 0h2m2 0h2m2 0h3M5 10.5h2m2 0h2m2 0h2m2 0h3M8 14h10"/></svg>
           </button>
         </div>
         <div class="panel" id="expressions">
+        <section id="entry">
         <div id="curves">
           {Array.from({length:8},(_,i)=><div class="curve" hidden={i>0}>
             <div class="equation">
@@ -46,26 +46,28 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
               <input type="text" id={i===0?'expr':i===1?'other':'expr'+i} autocomplete="off" spellcheck="false" maxlength="160" aria-describedby={'err'+i} />
               <button class="visibility" aria-pressed="true">●</button><button class="remove">×</button>
             </div>
+            <input class="coefficient" type="range" min="-10" max="10" step="0.01" hidden />
             <small class="measurement" aria-live="polite"></small><div id={'err'+i} role="alert"></div>
           </div>)}
         </div>
         <div id="preview" tabindex="0"></div>
-        <div id="solver">
-          <label class="toggle"><input type="checkbox" id="special" /><span data-cn="数值求解 · 根、交点与极值">Solve · Roots, intersections & extrema</span></label>
-          <details id="locations" hidden><summary></summary>
-            <small id="search-range"></small>
-            <small data-cn="只估算可见有效方程的孤立解，可能遗漏。每组最多 16 个，共 64 个。">Isolated estimates for valid visible equations only. May miss solutions. Up to 16 per group, 64 total.</small>
-            <div id="point-list" aria-live="polite"></div>
-          </details>
-        </div>
+        <button id="suggest" hidden></button>
+        <details id="space-help" hidden>
+          <summary data-cn="三维方程示例">3D equations</summary>
+          <p data-cn="直接输入曲面方程。隐式曲面按网格估算，细节可能遗漏，建议使用连续函数。">Enter a surface equation. Implicit surfaces are sampled and may miss details. Use continuous functions.</p>
+          <button data-preset="sphere">x² + y² + z² = 9</button>
+          <button data-preset="torus" data-cn="圆环面">Torus</button>
+        </details>
         <details id="syntax">
-          <summary data-cn="方程、符号计算与几何示例">Equations, symbolic math & geometry</summary>
-          <p data-cn="每行一个表达式。用「＋ 添加 → 自动识别」继续输入。a、b 是滑块参数。">One expression per row. Add → Auto expression for more. Sliders control a and b.</p>
+          <summary data-cn="公式与示例">Formulas & examples</summary>
+          <p data-cn="每行一个表达式。按回车或「＋ 添加」换行。a、b 是滑块参数。">One expression per row. Press Enter or ＋ Add for a new row. Sliders control a and b.</p>
           <code>xy=1 · sin(x)=y · x²+y²=4 · A=(1,2)</code>
-          <p data-cn="联立方程请分行输入，打开数值求解。拖动 a 改变直线斜率。">Enter equations on separate lines and enable Solve. Move a to change the line’s slope.</p>
+          <p data-cn="联立方程请分行输入，在齿轮设置中打开数值求解。拖动 a 改变直线斜率。">Enter equations on separate lines and enable Solve in settings. Move a to change the line’s slope.</p>
           <button data-preset="system" data-cn="载入方程组">Try a system</button>
           <p data-cn="精确求解一元一次、二次方程，或二元线性方程组。多项式可展开、合并同类项，二次式可分解。">Solve linear and quadratic equations or linear pairs exactly. Expand or simplify polynomials and factor quadratics.</p>
           <code>solve(x²=2,x) · factor(x²-1) · expand((x+1)³) · simplify(2x+x)</code>
+          <p data-cn="部分高次式可以用有理根降次求解。">Higher degrees can sometimes be reduced using rational roots.</p>
+          <button data-preset="cubic" data-cn="三次方程">Cubic</button>
           <button data-preset="algebra" data-cn="精确根与曲线">Roots & curves</button>
           <button data-preset="linear" data-cn="联立求精确解">Exact system</button>
           <p data-cn="多项式和部分初等函数可求导。原函数支持多项式、sin(x)、cos(x)、exp(x)，绘图取 C=0。多项式之商可求整数点的有限极限。">Differentiate polynomials and selected elementary functions. Integrate polynomials, sin(x), cos(x) or exp(x); plots use C=0. Find finite limits of polynomial ratios at integers.</p>
@@ -75,11 +77,29 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <button data-preset="limits" data-cn="载入范围与分段示例">Try restrictions & pieces</button>
           <p data-cn="定义变量或函数，再在其他行引用。">Define a variable or function, then reuse it.</p>
           <code>k=2 · f(x)=k*sin(x) · g(x)=f(x+1)</code>
+          <p data-cn="输入 kx+c 后可创建滑块。两组列表可画散点、拟合直线或计算统计量。">Type kx+c to create sliders. Plot paired lists, fit a line or compute statistics.</p>
+          <code>scatter(X,Y) · fit(X,Y) · mean(X) · median(X) · stdev(X) · sum(X) · count(X)</code>
+          <button data-preset="data" data-cn="散点与线性回归">Scatter & linear fit</button>
           <button data-preset="functions" data-cn="载入函数示例">Try functions</button>
           <p data-cn="拖动 A、B 或用方向键微调。圆以 A 为圆心、经过 B。交点可加第三个参数 2 选择另一解。">Drag A and B or use arrow keys. The circle is centered at A through B. Add a third argument 2 for the other intersection.</p>
           <code>L=line(A,B) · segment(A,B) · M=midpoint(A,B) · distance(A,B) · N=perp(M,L) · C=circle(A,B) · P=intersect(N,C)</code>
           <button data-preset="geometry" data-cn="载入动态几何示例">Try geometry</button>
         </details>
+        </section>
+        <section id="graph-settings" hidden>
+          <div class="row"><strong data-cn="绘图设置">Graph settings</strong><button id="done" data-cn="完成">Done</button></div>
+          <label class="toggle"><input id="plain" type="checkbox"/><span data-cn="纯文本输入">Plain text input</span></label>
+          <label class="toggle"><input id="grid" type="checkbox" checked/><span data-cn="显示网格">Show grid</span></label>
+          <label class="toggle"><input id="axes" type="checkbox" checked/><span data-cn="显示坐标轴">Show axes</span></label>
+          <label class="row"><span data-cn="高级对象模板">Advanced templates</span><select id="add-curve"><option value="" disabled selected data-cn="选择模板">Choose template</option></select></label>
+        <div id="solver">
+          <label class="toggle"><input type="checkbox" id="special" /><span data-cn="数值求解 · 根、交点与极值">Solve · Roots, intersections & extrema</span></label>
+          <details id="locations" hidden><summary></summary>
+            <small id="search-range"></small>
+            <small data-cn="只估算可见有效方程的孤立解，可能遗漏。每组最多 16 个，共 64 个。">Isolated estimates for valid visible equations only. May miss solutions. Up to 16 per group, 64 total.</small>
+            <div id="point-list" aria-live="polite"></div>
+          </details>
+        </div>
         <div id="visual"></div>
         <details id="parameters"><summary data-cn="参数与动画">Parameters & animation</summary>
         <div class="row"><label for="param" data-cn="参数 a">Parameter a</label><output for="param">a = 1</output></div>
@@ -117,6 +137,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <div class="table-wrap"><table><thead><tr></tr></thead><tbody></tbody></table></div>
           <small data-cn="— 表示公式无效或该点没有有限实数值。">— means invalid input or no finite real value.</small>
         </details>
+        </section>
         </div>
         <div id="keys" hidden>
           <div class="row banks">
@@ -163,7 +184,17 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   .canvas { position:relative; }
   .dock { position:absolute; top:14px; left:14px; width:clamp(320px,28%,380px); max-height:calc(100% - 28px); display:flex; flex-direction:column; background:var(--card-background); border:1px solid var(--border-color); border-radius:14px; box-shadow:0 5px 22px #0002; overflow:hidden; }
   .rail { padding:5px 8px; flex:none; }
-  #add-curve { width:6.3em; padding:0 3px; background:transparent; border:0; cursor:pointer; }
+  #lab [hidden],.equation :global(math-field[hidden]) { display:none !important; }
+  #settings-toggle { font:23px/1 sans-serif; }
+  #settings-toggle[aria-expanded=true] { color:var(--ink); background:color-mix(in srgb,var(--ink) 14%,transparent); }
+  #graph-settings { padding-top:10px; }
+  .curve .coefficient { margin:0; }
+  #suggest { width:100%; margin:6px 0; color:var(--ink); }
+  #space-help button { margin:6px 0; }
+  .equation :global(math-field) { min-width:0; width:100%; border:0; background:none; color:inherit; font-size:20px; --caret-color:var(--ink); --selection-background-color:#529bdb55; }
+  .equation :global(math-field::part(menu-toggle)),.equation :global(math-field::part(virtual-keyboard-toggle)) { display:none; }
+  .equation :global(math-field:focus-within) { outline:none; }
+  #add-curve { width:50%; padding:0 3px; background:transparent; border:0; cursor:pointer; }
   #add-curve option { background:var(--page-background); }
   .rail button { display:flex; align-items:center; justify-content:center; gap:7px; background:none; border:0; padding:0 9px; min-width:42px; }
   .rail button:hover,#keyboard-toggle[aria-expanded=true] { background:color-mix(in srgb,var(--ink) 14%,transparent); color:var(--ink); }
@@ -171,7 +202,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   #panel-toggle span:first-child { color:var(--ink); font:italic 20px Georgia,serif; }
   #panel-toggle[aria-expanded=true] svg { transform:rotate(180deg); }
   .dock:has(#expressions[hidden]) { width:auto; }
-  .dock:has(#expressions[hidden]) #add-curve { display:none; }
+  .dock:has(#expressions[hidden]) #new-row { display:none; }
   .panel,#keys { overflow:auto; min-height:0; padding:0 12px 8px; border-top:1px solid var(--border-color); }
   .panel { flex:1 1 auto; }
   .panel details { border-top:1px solid var(--border-color); }

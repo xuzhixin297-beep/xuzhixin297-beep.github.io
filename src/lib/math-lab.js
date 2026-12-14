@@ -8,7 +8,7 @@ const operators = new Map([
 ]);
 
 // Interpret only scalar arithmetic. Never pass the input to a general evaluator.
-function compile(source, surface, b) {
+function compile(source, surface, b, volume=false) {
     if (source.length > 160) throw Error('length');
     let text = source.trim().replace(surface ? /^z\s*=/ : /^y\s*=/, '').replaceAll('π','pi').replaceAll('−','-').replaceAll('×','*');
     // Translate a single brace group at a time. Never allow raw conditions or
@@ -27,6 +27,7 @@ function compile(source, surface, b) {
         });
     }
     const vars = { x: x => x, a: (_,y,a) => a, b: () => b, pi: () => Math.PI, e: () => Math.E };
+    if (volume) vars.z = (x,y,a,z) => z;
     if (surface) vars.y = (_,y) => y;
     function visit(node) {
         if (node.isConstantNode && Number.isFinite(node.value)) return () => node.value;
@@ -36,20 +37,40 @@ function compile(source, surface, b) {
             const test=node.condition.content;
             if (!test?.isOperatorNode || !['<','>','<=','>='].includes(test.op)) throw Error('syntax');
             const [l,r]=test.args.map(visit), yes=visit(node.trueExpr), no=visit(node.falseExpr);
-            return (x,y,a)=>{
-                const u=l(x,y,a),v=r(x,y,a);
+            return (x,y,a,z)=>{
+                const u=l(x,y,a,z),v=r(x,y,a,z);
                 if (!Number.isFinite(u) || !Number.isFinite(v)) return NaN;
                 const ok=test.op==='<'?u<v:test.op==='>'?u>v:test.op==='<='?u<=v:u>=v;
-                return (ok?yes:no)(x,y,a);
+                return (ok?yes:no)(x,y,a,z);
             };
         }
         const op = node.isOperatorNode ? operators.get(node.fn) : node.isFunctionNode && node.fn.isSymbolNode && functions.get(node.name);
         if (!op || node.args.length !== op.length) throw Error('syntax');
         const [left,right] = node.args.map(visit);
-        return right ? (x,y,a) => op(left(x,y,a),right(x,y,a)) : (x,y,a) => op(left(x,y,a));
+        return right ? (x,y,a,z) => op(left(x,y,a,z),right(x,y,a,z)) : (x,y,a,z) => op(left(x,y,a,z));
     }
     const tree = parse(text);
     return {tree, evaluate:visit(tree)};
+}
+
+export function implicitSurface(source,a,b,r,color) {
+    const sides=source.split('=');
+    if (sides.length!==2 || sides.some(v=>!v.trim() || /[<>≤≥{}]/.test(v))) throw Error('syntax');
+    const [left,right]=sides.map(v=>compile(v,true,b,true).evaluate);
+    const x=[],y=[],z=[],value=[];
+    let min=Infinity,max=-Infinity;
+    const grid=Array.from({length:33},(_,i)=>r*(i-16)/16);
+    for (const u of grid) for (const v of grid) for (const w of grid) {
+        const d=left(u,v,a,w)-right(u,v,a,w);
+        if (!Number.isFinite(d)) throw Error('grid');
+        min=Math.min(min,d); max=Math.max(max,d);
+        x.push(u); y.push(v); z.push(w); value.push(d);
+    }
+    if (!(min<0 && max>0)) throw Error('grid');
+    return {type:'isosurface',x,y,z,value,isomin:0,isomax:0,surface:{count:1},
+        caps:{x:{show:false},y:{show:false},z:{show:false}},showscale:false,
+        colorscale:[[0,color],[1,color]],opacity:.8,
+        hovertemplate:'x=%{x:.3g}<br>y=%{y:.3g}<br>z=%{z:.3g}<extra></extra>'};
 }
 
 export function formula(source, surface, b = 0) {

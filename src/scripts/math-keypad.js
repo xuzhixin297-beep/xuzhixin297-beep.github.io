@@ -46,12 +46,19 @@ export function setupKeypad(lab, inputs, t) {
         const kind = field.dataset.kind;
         const variableKey = ({point:',',vector:',',vector3:',',parametric:'t',parametric3:'u',spherical:'θ',cylindrical:'θ',complex:'i',polar:'θ'})[kind] ?? 'x';
         for (const key of [pads[0].children[0],pads[1].children[16]]) key.textContent = key.dataset.key = variableKey;
-        $('#visual').hidden = kind!=='function';
+        const rich=field.hidden;
+        preview.hidden=rich;
+        $('#visual').hidden = rich || kind!=='function';
         const variable = pads[0].children[4];
         variable.textContent = variable.dataset.key = ({implicit:'y',inequality:'y',parametric:',',parametric3:'v',spherical:'φ',cylindrical:'z'})[kind] ?? (surface ? 'y' : 'e');
         const {undo,redo} = history.get(field);
         $('[data-key="↶"]').disabled = !undo.length;
         $('[data-key="↷"]').disabled = !redo.length;
+        if (rich) {
+            $('[data-key="↶"]').disabled = !field.editor.field.canUndo();
+            $('[data-key="↷"]').disabled = !field.editor.field.canRedo();
+            return;
+        }
         if (kind!=='function') {
             preview.textContent = hints[kind] ?? field.value;
             if (kind==='complex' || kind==='vector') {
@@ -93,8 +100,9 @@ export function setupKeypad(lab, inputs, t) {
         $('#keyboard-toggle').setAttribute('aria-expanded',String(open));
         for (const input of inputs) input.inputMode = open ? 'none' : 'text';
         if (open) {
-            field.focus({preventScroll:true});
-            field.scrollIntoView({block:'nearest',container:'nearest'});
+            const target=field.hidden?field.editor.field:field;
+            target.focus({preventScroll:true});
+            target.scrollIntoView({block:'nearest',container:'nearest'});
             lab.querySelector('.desk').scrollIntoView({block:'center'});
         }
     }
@@ -102,6 +110,7 @@ export function setupKeypad(lab, inputs, t) {
     keys.addEventListener('click',event => {
         const key = event.target.closest('[data-key]')?.dataset.key;
         if (!key) return;
+        if (field.hidden) return field.editor.press(key);
         if (event.detail) field.focus({preventScroll:true});
         const state = snapshot();
         const [text,start,end] = state;
