@@ -1,3 +1,6 @@
+import { setupLocus, trailSeries } from './math-locus.js';
+import { setupProbe } from './math-probe.js';
+import '../styles/math-explore.css';
 import { rowLimit, setupEditing } from './math-editing.js';
 import { setupDrawing } from './math-drawing.js';
 import '../styles/math-drawing.css';
@@ -152,17 +155,21 @@ const editing=setupEditing(lab,t,list=>{
     drafts[mode].rows=list;
     keypad.reset(); syncRows(); update();
 });
-const refreshDrawing=setupDrawing({lab,chart,t,
-    current:()=>({rows:drafts[mode].rows,resolved,limit:rowLimit,surface:!!mode}),
-    append(texts) {
+const canvasTools={lab,chart,t,
+    current:()=>({rows:drafts[mode].rows,resolved,limit:rowLimit,surface:!!mode,a:+drafts[mode].a,b:+drafts[mode].b,r:+drafts[mode].r}),
+    append(texts,names=[]) {
         const list=drafts[mode].rows;
         if (mode || list.length+texts.length>rowLimit) return false;
+        for (const {index,name} of names) list[index].text=name+'='+list[index].text;
         for (const text of texts) list.push(curve(text,list.length));
         syncRows(); update();
         rows[list.length-1].el.scrollIntoView({block:'nearest'});
         return true;
     }
-});
+};
+const refreshDrawing=setupDrawing(canvasTools);
+const refreshProbe=setupProbe(canvasTools);
+const refreshLocus=setupLocus(canvasTools,()=>update());
 function syncRows() {
     const list = drafts[mode].rows;
     ensureRows(list.length);
@@ -368,6 +375,8 @@ function update(reset=false, delay=0, editKey=null) {
             row.el.querySelector('label').textContent = explicit ? '#'+(i+1) : prefix+(kind==='function' && resolved.length===1?'':i+1)+' =';
         }
     });
+    $('#explore-tools').hidden=!!mode || embedded;
+    refreshLocus();
     editing.refresh(mode,draft.rows,rows,editKey || $('.curve.animating') || (delay && document.activeElement?.matches('math-field,input,textarea') ? document.activeElement : null));
     refreshDrawing();
     keypad.refresh(mode,draft.rows.length>1);
@@ -416,7 +425,7 @@ async function draw() {
                 if (kind==='symbolic' || kind==='list') return;
             }
             if (kind==='scalar') {
-                measurement.textContent = (name || t('Value','数值'))+' = '+format(value);
+                measurement.textContent = (name || t('Value','数值'))+' = '+format(value)+(list[i].unit ?? '');
                 return;
             }
             const data = kind==='implicit3' ? {trace:implicitSurface(source,+a,+b,+r,color)} : kind==='function' ? {points:sample(source,surface,+a,+r,+b)} : geometry(list,i,+a,+b,+r);
@@ -483,6 +492,7 @@ async function draw() {
         });
         if (!series.length) traces.push({type:'scatter',x:[],y:[]});
         traces.push(...extras);
+        if (!surface) traces.push(...trailSeries(drafts[0].rows));
         const axes = surface ? {scene:{xaxis:axis,yaxis:axis,zaxis:axis,aspectmode:geometric?'data':'cube'}} : {
             xaxis:{...axis,range:[-r,+r],title:{text:'x'}}, yaxis:{...axis,title:{text:'y'}}, dragmode:'pan'
         };
@@ -507,6 +517,7 @@ async function draw() {
         if (current !== generation) return;
         restoredView = undefined;
         refreshDrawing();
+        refreshProbe();
         handles(series.filter(({id})=>freePoint(drafts[mode].rows[id-1]?.text ?? '')));
         save.disabled = false;
         chart.setAttribute('aria-label',series.map(item=>item.source).join('; ')+', a = '+a+', b = '+b+' '+result.textContent);
@@ -576,6 +587,7 @@ const presets = {
     system:['x²+y²=5','y=a*x+1'],
     limits:['x²<y<4','x²+y²=9{y≥0}','f(x)={x<0:-x,x≥0:x²}'],
     functions:['k=2','f(x)=k*sin(x)','g(x)=f(x+1)'],
+    orbit:['k=0','A=(0,0)','B=(3*cos(k),2*sin(k))','M=midpoint(A,B)','segment(A,B)'],
     mirror:['k=2','A=(-3,-1)','B=(3,1)','L=line(A,B)','P=(1,k)','H=foot(P,L)','Q=reflect(P,L)','segment(P,Q)'],
     geometry:['A=(-1,0)','B=(2,1)','L=line(A,B)','M=midpoint(A,B)','distance(A,B)','N=perp(M,L)','C=circle(A,B)','P=intersect(N,C)']
 };
@@ -641,6 +653,7 @@ const available=['2d','3d','geometry','stats','matrix','experiments'];
 showTool(location.hash==='#studio'?'experiments':available.includes(requested)?requested:'2d');
 select(tool==='3d'?1:0);
 setupStorage(lab,t,()=>({mode,drafts,tool}),state=>{
+    refreshProbe.reset();
     editing.clear();
     drafts.splice(0,2,...state.drafts);
     showTool(available.includes(state.tool)?state.tool:state.mode?'3d':'2d');

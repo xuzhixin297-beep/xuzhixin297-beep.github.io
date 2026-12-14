@@ -1,12 +1,12 @@
 import { natural } from './math-input.js';
 import { listValues, dataCommand, calculateData } from './math-data.js';
 import { commands, symbolic } from './math-cas.js';
-import { construct } from './math-geometry.js';
+import { construct, constructionNames } from './math-geometry.js';
 import { relation, outside, hasY } from './math-relations.js';
 import { formula } from './math-lab.js';
 import { planePoints } from './math-plane.js';
 
-const operations = new Set(['line','segment','midpoint','distance','perp','parallel','foot','reflect','circle','intersect']);
+const operations = new Set(constructionNames);
 const reserved = new Set(['x','y','a','b','pi','e','sin','cos','tan','asin','acos','atan','sqrt','abs','exp','log','log10','floor','ceil','ln',...operations,...commands]);
 const maxDepth = 12;
 
@@ -133,9 +133,16 @@ export function resolveRows(rows,a=0,b=0,r=5) {
                 const object=construct(row.text,name=>{
                     get(name);
                     return objects.get(name);
-                },r,row.color);
+                },r,row.color,measurement=>{
+                    row.measurement=measurement;
+                    if (measurement.op==='angle') row.unit='°';
+                });
                 if (object.type==='scalar') Object.assign(row,{kind:'scalar',value:object.value});
-                else row.trace=object.trace;
+                else {
+                    const {trace,...shape}=object;
+                    row.trace=trace;
+                    row.shape=shape;
+                }
                 if (row.name) objects.set(row.name,object);
             } else {
                 if (row.kind==='data') row.kind=row.name && !/^\s*\w+\s*\(/.test(rows[i].text) ? 'scalar' : 'function';

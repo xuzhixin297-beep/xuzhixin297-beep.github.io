@@ -146,6 +146,8 @@ export function rowControls(el,i,t,current,redraw,rebuild) {
         const {list,field,limit}=current();
         if (list.length>=limit) return;
         const copy=structuredClone(list[i]);
+        // A new point has no motion history of its own.
+        delete copy.trail;
         if (field.name) {
             let j=2;
             while (list.some(row=>row.text.includes(field.name+j))) j++;
