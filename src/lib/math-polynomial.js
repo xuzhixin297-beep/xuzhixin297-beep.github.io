@@ -138,38 +138,120 @@ function radical(n) {
     return r*r === n ? [scale*r,1n] : [scale,n];
 }
 
-function roots(p) {
-    if (p.length > 3) unsupported();
+// Trial divisors and their complements only. A missed factor is safe: we
+// reject any residual above degree two, never report a partial solution.
+function divisors(n) {
+    const small = [], large = [];
+    for (let i=1n; i<=4096n && i*i<=n; i++) {
+        if (n%i) continue;
+        small.push(i);
+        if (i*i !== n) large.push(n/i);
+    }
+    return small.concat(large.reverse());
+}
+
+// All nonzero rational roots of the original primitive polynomial remain
+// candidates after deflation. Enumerate once, budgeting even non-coprime pairs.
+function* candidates(p) {
+    let d = 1n;
+    for (const a of p) {
+        d = d/gcd(d,a.d)*a.d;
+        if (d >= limit) unsupported();
+    }
+    const ints = p.map(a=>a.n*(d/a.d));
+    const content = ints.reduce(gcd);
+    const tops = divisors(abs(ints[0])/content), bottoms = divisors(abs(ints.at(-1))/content);
+    let budget = 1024;
+    for (const n of tops) for (const den of bottoms) {
+        if (budget-- === 0) unsupported();
+        if (gcd(n,den) !== 1n || n >= limit || den >= limit) continue;
+        // Test den^degree * P(±n/den) on integers first. A non-root's
+        // Horner intermediates need not fit the 192-bit rational limit.
+        for (const top of [n,-n]) {
+            let value = ints.at(-1), scale = den;
+            for (let i=ints.length-2; i>=0; i--) {
+                value = value*top+ints[i]*scale;
+                scale *= den;
+            }
+            if (!value) yield rational(top,den);
+        }
+    }
+}
+
+// Synthetic division by x-r, accepting only an exactly zero remainder.
+function divideRoot(p,r) {
+    const q = p.slice(1);
+    for (let i=q.length-1; i>0; i--) q[i-1] = add(q[i-1],mul(q[i],r));
+    return add(p[0],mul(q[0],r)).n ? null : q;
+}
+
+function decompose(p) {
+    const values = [];
+    while (p.length > 3 && !p[0].n) {
+        values.push(zero);
+        p = p.slice(1);
+    }
+    if (p.length > 3) {
+        for (const r of candidates(p)) {
+            let q;
+            while (p.length > 3 && (q = divideRoot(p,r))) {
+                values.push(r);
+                p = q;
+            }
+            if (p.length === 3) break;
+        }
+        if (p.length > 3) unsupported();
+    }
+    const compare = (a,b) => a.n*b.d < b.n*a.d ? -1 : a.n*b.d > b.n*a.d ? 1 : 0;
+    const finish = (residual=null) => ({values:values.sort(compare).map(show),residual});
     const [c,b,a] = p;
-    if (!a) return b ? [show(rational(-c.n*b.d,c.d*b.n))] : [];
+    if (!a) {
+        if (b) values.push(rational(-c.n*b.d,c.d*b.n));
+        return finish();
+    }
     // Clear denominators and normalize sign so the minus branch comes first.
     let A = a.n*b.d*c.d, B = b.n*a.d*c.d, C = c.n*a.d*b.d;
     const g = gcd(gcd(A,B),C) * (A < 0n ? -1n : 1n);
     A /= g; B /= g; C /= g;
     const delta = B*B-4n*A*C;
-    if (delta < 0n) return [];
-    if (!delta) return [show(rational(-B,2n*A))];
+    if (delta < 0n) return finish(p);
     const [k,n] = radical(delta);
-    if (n === 1n) return [-k,k].map(v=>show(rational(-B+v,2n*A)));
+    if (n === 1n) {
+        values.push(rational(-B-k,2n*A),rational(-B+k,2n*A));
+        return finish();
+    }
     const h = gcd(gcd(B,k),2n*A), d = 2n*A/h;
     const term = (k === h ? '' : `${k/h}*`) + `sqrt(${n})`;
-    return ['-','+'].map(sign=>{
+    const [lower,upper] = ['-','+'].map(sign=>{
         const top = B ? `${-B/h}${sign}${term}` : sign === '-' ? '-'+term : term;
         return d === 1n ? top : (B ? `(${top})` : top) + `/${d}`;
     });
+    // Compare 2*A*x+B with ±sqrt(delta) by sign and squared magnitude.
+    const groups = [[],[],[]];
+    for (const r of values.sort(compare)) {
+        const t = 2n*A*r.n+B*r.d;
+        groups[t*t < delta*r.d*r.d ? 1 : t < 0n ? 0 : 2].push(show(r));
+    }
+    return {values:[...groups[0],lower,...groups[1],upper,...groups[2]]};
 }
 
 function factor(p) {
     if (p.length < 3) return format(p);
-    const values = roots(p);
+    const {values,residual} = decompose(p);
     if (!values.length) return format(p);
-    const factors = values.map(v=>{
-        if (v === '0') return 'x';
-        if (/^-?[^+\-]+$/.test(v)) return v.startsWith('-') ? `(x+${v.slice(1)})` : `(x-${v})`;
-        return `(x-(${v}))`;
+    const counts = new Map();
+    for (const v of values) counts.set(v,(counts.get(v) ?? 0)+1);
+    const factors = Array.from(counts,([v,count])=>{
+        let term = 'x';
+        if (v !== '0') {
+            if (/^-?[^+\-]+$/.test(v)) term = v.startsWith('-') ? `(x+${v.slice(1)})` : `(x-${v})`;
+            else term = `(x-(${v}))`;
+        }
+        return count === 1 ? term : `${term}^${count}`;
     });
-    const a = show(p[2]);
-    return (a === '1' ? '' : a === '-1' ? '-' : a+'*') + factors.join('*') + (values.length === 1 ? '^2' : '');
+    if (residual) return [...factors,`(${format(residual)})`].join('*');
+    const a = show(p.at(-1));
+    return (a === '1' ? '' : a === '-1' ? '-' : a+'*') + factors.join('*');
 }
 
 export function polynomial(op,body) {
@@ -181,7 +263,7 @@ export function polynomial(op,body) {
         if (op === 'solve') {
             if (sides.length === 2) p = sum(p,parsePolynomial(sides[1]).map(neg));
             if (p.length === 1 && !p[0].n) return 'all';
-            const values = roots(p);
+            const values = [...new Set(decompose(p).values)];
             return values.length ? 'x = '+values.join(', ') : 'none';
         }
         let result;

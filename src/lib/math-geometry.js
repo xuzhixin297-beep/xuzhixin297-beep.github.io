@@ -84,15 +84,22 @@ function intersect(a, b, second, color) {
 /** Resolve two named objects afresh. Only intersect accepts a third argument (1 or 2). */
 export function construct(text, lookup, r = 10, color) {
     if (typeof text !== 'string') throw Error('syntax');
-    const match = /^(line|segment|midpoint|distance|perp|circle|intersect)\s*\(\s*([A-Za-z]\w*)\s*,\s*([A-Za-z]\w*)\s*(?:,\s*([12])\s*)?\)$/.exec(text.trim().replaceAll('，',','));
+    const match = /^(line|segment|midpoint|distance|perp|parallel|foot|reflect|circle|intersect)\s*\(\s*([A-Za-z]\w*)\s*,\s*([A-Za-z]\w*)\s*(?:,\s*([12])\s*)?\)$/.exec(text.trim().replaceAll('，',','));
     if (!match || (match[4] && match[1] !== 'intersect')) throw Error('syntax');
     const [,op,left,right,index] = match;
     const a = lookup(left), b = lookup(right);
     if (!a || !b) throw Error('reference');
     if (op === 'intersect') return intersect(a,b,index === '2',color);
-    if (a.type !== 'point' || b.type !== (op === 'perp' ? 'line' : 'point')) throw Error('reference');
+    const onLine = ['perp','parallel','foot','reflect'].includes(op);
+    if (a.type !== 'point' || b.type !== (onLine ? 'line' : 'point')) throw Error('reference');
     const x = finite(a.x), y = finite(a.y);
     if (op === 'perp') return line(a,-b.dy,b.dx,r,color);
+    if (op === 'parallel') return line(a,b.dx,b.dy,r,color);
+    if (op === 'foot' || op === 'reflect') {
+        const normal = (x-b.x)*b.dy - (y-b.y)*b.dx;
+        const shift = op === 'foot' ? normal : 2*normal;
+        return point(x-shift*b.dy,y+shift*b.dx,color);
+    }
     const u = finite(b.x), v = finite(b.y);
     if (op === 'midpoint') return point(x/2 + u/2, y/2 + v/2, color);
     const dx = u-x, dy = v-y, length = finite(Math.hypot(dx,dy));

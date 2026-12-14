@@ -6,6 +6,10 @@ const maxEmbeds = 3;
 function shareTarget(value, origin) {
     if (!value || value.length > 48000) return null;
     const relative = value.startsWith(origin + "/") ? value.slice(origin.length) : value;
+    const live = paths.find(path => relative.startsWith(path + '?shared='));
+    if (live && /^\?shared=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(relative.slice(live.length))) {
+        return {path:live,hash:relative.slice(live.length)};
+    }
     const path = paths.find((path) => relative.startsWith(path + "#lab="));
     if (!path) return null;
     const hash = relative.slice(path.length);
@@ -47,7 +51,7 @@ export function embedLabLinks(root) {
         const frame = doc.createElement("iframe");
         frame.title = chinese ? "数学实验室互动实验" : "Interactive Math Lab experiment";
         frame.setAttribute("loading", "lazy");
-        frame.src = target.path + "?embed=1" + target.hash;
+        frame.src = target.path + "?embed=1" + target.hash.replace(/^\?/, "&");
         figure.append(caption, frame);
         paragraph.replaceWith(figure);
         count++;

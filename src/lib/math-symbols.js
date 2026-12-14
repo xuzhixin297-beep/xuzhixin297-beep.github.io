@@ -1,13 +1,15 @@
+import { natural } from './math-input.js';
+import { listValues, dataCommand, calculateData } from './math-data.js';
 import { commands, symbolic } from './math-cas.js';
 import { construct } from './math-geometry.js';
 import { relation, outside, hasY } from './math-relations.js';
 import { formula } from './math-lab.js';
 import { planePoints } from './math-plane.js';
 
-const operations = new Set(['line','segment','midpoint','distance','perp','circle','intersect']);
+const operations = new Set(['line','segment','midpoint','distance','perp','parallel','foot','reflect','circle','intersect']);
 const reserved = new Set(['x','y','a','b','pi','e','sin','cos','tan','asin','acos','atan','sqrt','abs','exp','log','log10','floor','ceil','ln',...operations,...commands]);
 const maxDepth = 12;
-const digits = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+
 function bounded(text) {
     if (text.length>160) throw Error('length');
     return text;
@@ -15,9 +17,7 @@ function bounded(text) {
 
 function prepare(row) {
     if (typeof row.text!=='string' || /[#\r\n]/.test(bounded(row.text))) throw Error('syntax');
-    let text = row.text.trim().replaceAll('，',',').replaceAll('−','-').replaceAll('×','*')
-        .replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, s=>'^'+Array.from(s,c=>c==='⁻'?'-':digits.indexOf(c)).join(''));
-    text=text.replaceAll('＝','=').replaceAll('（','(').replaceAll('）',')').replaceAll('÷','/')
+    let text = natural(row.text)
         .replace(/(?<![A-Za-z_])([xy]{2,})\b/g,s=>s.split('').join('*'))
         .replace(/(?<![A-Za-z_])([xy])\s*\(/g,'$1*(');
     let {kind} = row;
@@ -27,7 +27,10 @@ function prepare(row) {
         if (reserved.has(name)) throw Error('reserved');
         text = def[3];
     }
-    if (kind==='function' && commands.includes(/^([a-z]+)\s*\(/.exec(text)?.[1])) {
+    const data=kind==='function' && dataCommand(text);
+    if (kind==='function' && !def?.[2] && /^\[.*\]$/.test(text)) kind='list';
+    else if (data && (!name || !!def[2]===(data[1]==='fit'))) kind='data';
+    else if (kind==='function' && commands.includes(/^([a-z]+)\s*\(/.exec(text)?.[1])) {
         if (name && !def[2]) throw Error('unsupported');
         kind='symbolic';
     } else if (kind==='function' && !(name && def[2])) {
@@ -94,6 +97,10 @@ export function resolveRows(rows,a=0,b=0,r=5) {
             return item;
         } catch (err) { return {...row,error:err.message}; }
     });
+    for (const row of result) {
+        if (!['function','implicit','inequality','scalar'].includes(row.kind) || row.error) continue;
+        row.text=row.text.replace(/(?<![A-Za-z_])([a-z])([xy])\b(?!\s*\()/g,(id,k,v)=>names.has(id)?id:k+'*'+v);
+    }
     const visiting=new Set(), done=new Set(), objects=new Map(), heights=[];
     function resolve(i,depth) {
         if (depth>maxDepth) throw Error('depth');
@@ -113,7 +120,16 @@ export function resolveRows(rows,a=0,b=0,r=5) {
             return ref;
         }
         try {
-            if (row.kind==='construction') {
+            if (row.kind==='data' && !names.has(dataCommand(row.text)[1])) {
+                Object.assign(row,calculateData(row,get));
+                if (row.kind==='function') {
+                    const f=formula(row.text,false);
+                    row.relation={residual:(x,y)=>f(x)-y,explicit:x=>f(x)};
+                }
+            } else if (row.kind==='list') {
+                row.values=listValues(expand(row.text,get),a,b);
+                row.answer=`n = ${row.values.length}`;
+            } else if (row.kind==='construction') {
                 const object=construct(row.text,name=>{
                     get(name);
                     return objects.get(name);
@@ -122,6 +138,7 @@ export function resolveRows(rows,a=0,b=0,r=5) {
                 else row.trace=object.trace;
                 if (row.name) objects.set(row.name,object);
             } else {
+                if (row.kind==='data') row.kind=row.name && !/^\s*\w+\s*\(/.test(rows[i].text) ? 'scalar' : 'function';
                 const lookup=(name,nesting)=>{
                     if (row.kind==='parametric' && name==='t') return;
                     return get(name,nesting);
@@ -169,9 +186,23 @@ export function resolveRows(rows,a=0,b=0,r=5) {
         } finally { visiting.delete(i); }
     }
     result.forEach((row,i)=>{
-        if (!['function','point','implicit','inequality','parametric','construction','scalar','symbolic'].includes(row.kind)) return;
+        if (!['function','point','implicit','inequality','parametric','construction','scalar','symbolic','list','data'].includes(row.kind)) return;
         try { resolve(i,0); }
         catch (err) { row.error=err.message || 'syntax'; }
     });
     return result;
+}
+
+// Offer parameters only for isolated letters, never names of calls or objects.
+export function missingParameters(rows) {
+    const defined=new Set(rows.map(row=>row.name)), missing=new Set();
+    for (const row of rows) {
+        if (!row.visible || !['function','scalar','implicit','inequality','symbolic'].includes(row.kind)) continue;
+        for (const m of row.text.matchAll(/[A-Za-z_][A-Za-z_0-9]*/g)) {
+            const key=m[0];
+            if (!/^[a-z]$/.test(key) || reserved.has(key) || defined.has(key) || /^\s*\(/.test(row.text.slice(m.index+1))) continue;
+            missing.add(key);
+        }
+    }
+    return [...missing];
 }

@@ -19,6 +19,7 @@ export const FILES = [
     "docs/supabase-profile-visibility.sql",
     "docs/supabase-messages.sql",
     "docs/supabase-feedback.sql",
+    "docs/supabase-math-projects.sql",
 ];
 
 const PRELUDE = `

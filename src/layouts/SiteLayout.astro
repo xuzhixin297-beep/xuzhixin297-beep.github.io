@@ -150,7 +150,7 @@ const {
             <p>{t.footer}</p>
         </footer>
 
-        <SharePage />
+        {!Astro.url.pathname.endsWith('/mathematics/math-lab/') && <SharePage />}
         <script src="../scripts/article-labs.js"></script>
         <script src="../scripts/locale-preference.js"></script>
         <script src="../scripts/title-animation.js"></script>
