@@ -1,0 +1,131 @@
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+import { formulaTex } from '../lib/math-lab.js';
+
+export function setupKeypad(lab, first, second, t) {
+    const $ = selector => lab.querySelector(selector);
+    const keys = $('#keys'), preview = $('#preview'), tip = $('#key-tip');
+    const banks = [...keys.querySelectorAll('.banks [aria-pressed]')];
+    const pads = keys.querySelectorAll('.pad:not(.tools)');
+    const labels = {
+        '↶':t('Undo','撤销'), '↷':t('Redo','重做'), '⌫':t('Backspace','退格'),
+        '←':t('Move left','左移'), '→':t('Move right or enter denominator','右移或进入分母'),
+        '√':t('Square root','平方根'), '□/□':t('Fraction','分式'), 'x²':t('Square','平方'),
+        'xⁿ':t('Power','乘方'), '( )':t('Parentheses','括号')
+    };
+    for (const button of keys.querySelectorAll('[data-key]')) {
+        const label = labels[button.dataset.key];
+        if (label) button.setAttribute('aria-label',button.title = label);
+    }
+    banks.forEach((button,i) => button.onclick = () => {
+        banks.forEach((tab,j) => {
+            tab.setAttribute('aria-pressed',String(i===j));
+            pads[j].hidden = i!==j;
+        });
+    });
+    let field = first, surface = false, paired = false, lastPreview;
+    const history = new Map();
+    const snapshot = () => [field.value,field.selectionStart,field.selectionEnd];
+    function reset() {
+        field = first;
+        for (const input of [first,second]) history.set(input,{undo:[],redo:[]});
+    }
+    function remember(state) {
+        const {undo,redo} = history.get(field);
+        undo.push(state);
+        if (undo.length > 80) undo.shift();
+        redo.length = 0;
+    }
+    function refresh(mode,compare) {
+        surface = !!mode;
+        paired = !surface && compare;
+        if (!paired) field = first;
+        const variable = pads[0].children[4];
+        variable.textContent = variable.dataset.key = surface ? 'y' : 'e';
+        const {undo,redo} = history.get(field);
+        $('[data-key="↶"]').disabled = !undo.length;
+        $('[data-key="↷"]').disabled = !redo.length;
+        const name = surface ? 'z' : !paired ? 'y' : field===first ? 'y_1' : 'y_2';
+        const id = name+':'+field.value;
+        if (id !== lastPreview) {
+            lastPreview = id;
+            try {
+                katex.render(`${name} = ${formulaTex(field.value,surface)}`,preview,{displayMode:false});
+            } catch {
+                preview.textContent = field.value.replaceAll('()', '(□)') || t('Try x, then x².','试试先按 x，再按 x²。');
+            }
+        }
+        const prefix = paired ? (field===first ? 'y₁ · ' : 'y₂ · ') : '';
+        tip.textContent = prefix + (field.value.includes(')/()')
+            ? t('Fill the numerator, then press → to enter the denominator.','填好分子后按 → 进入分母。')
+            : t('Select text to wrap it. → exits parentheses. Close to type on your phone.','选中内容再按函数键即可套用。按 → 跳出括号，收起后可用手机键盘。'));
+    }
+    for (const input of [first,second]) {
+        input.onfocus = () => { field = input; refresh(surface,paired); };
+        input.onbeforeinput = () => { field = input; remember(snapshot()); };
+    }
+    keys.ontoggle = () => {
+        for (const input of [first,second]) input.inputMode = keys.open ? 'none' : 'text';
+    };
+    keys.onmousedown = event => { if (event.target.closest('button')) event.preventDefault(); };
+    keys.addEventListener('click',event => {
+        const key = event.target.closest('[data-key]')?.dataset.key;
+        if (!key) return;
+        if (event.detail) field.focus({preventScroll:true});
+        const state = snapshot();
+        const [text,start,end] = state;
+        const selected = text.slice(start,end), left = text.slice(0,start), right = text.slice(end);
+        if (key==='←' || key==='→') {
+            const pos = key==='←' ? (selected ? start : Math.max(0,start-1))
+                : selected ? end : end+(right.startsWith(')/(') ? 3 : 1);
+            field.setSelectionRange(pos,pos);
+            return;
+        }
+        if (key==='↶' || key==='↷') {
+            const {undo,redo} = history.get(field);
+            const [from,to] = key==='↶' ? [undo,redo] : [redo,undo];
+            if (!from.length) return;
+            to.push(state);
+            const [value,a,b] = from.pop();
+            field.value = value;
+            field.setSelectionRange(a,b);
+        } else {
+            let insert = ({'×':'*','÷':'/','−':'-'})[key] ?? key;
+            let a = start, b = end, back = 0;
+            if (key==='clear') {
+                a = 0; b = text.length; insert = '';
+            } else if (key==='⌫') {
+                insert = '';
+                if (!selected && left.endsWith('(') && right.startsWith(')')) {
+                    a -= left.match(/(?:[a-z]+\d*)?\($/)[0].length;
+                    b++;
+                } else if (!selected) a = Math.max(0,start-1);
+            } else if (key==='x²' || key==='xⁿ') {
+                const base = selected ? `(${selected})` : /[\wπ)]$/.test(left) ? '' : 'x';
+                insert = base+(key==='x²' ? '^2' : '^()');
+                back = key==='xⁿ' ? 1 : 0;
+            } else {
+                if (key==='□/□') {
+                    insert = `(${selected})/()`;
+                    back = selected ? 1 : 4;
+                } else if (key==='( )' || key==='√' || /^[a-z]{2,}\d*$/.test(key)) {
+                    const fn = key==='( )' ? '' : key==='√' ? 'sqrt' : key;
+                    insert = `${fn}(${selected})`;
+                    back = selected ? 0 : 1;
+                }
+                if (/[\wπ)]$/.test(left) && /^[a-zπ(]/.test(insert) || /[a-zπ)]$/.test(left) && /^\d/.test(insert)) insert = '*'+insert;
+            }
+            if (text.length+insert.length-(b-a)>field.maxLength) {
+                tip.textContent = t('160 characters max. Delete some text first.','最多 160 个字符，请先删减公式。');
+                return;
+            }
+            if (text.slice(a,b)===insert) return;
+            remember(state);
+            field.setRangeText(insert,a,b,'end');
+            const pos = a+insert.length-back;
+            field.setSelectionRange(pos,pos);
+        }
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    return {reset,refresh};
+}

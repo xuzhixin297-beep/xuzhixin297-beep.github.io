@@ -23,9 +23,31 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
             <div id="other-error" role="alert"></div>
           </div>
         </div>
+        <div id="preview" tabindex="0"></div>
         <details id="keys">
-          <summary data-cn="公式键盘">Formula keypad</summary>
-          <div class="pad">{['x','a','b','π','(',')','^2','^','+','−','*','/','sin','cos','tan','ln','sqrt','abs','exp','⌫'].map(key=><button type="button">{key}</button>)}</div>
+          <summary data-cn="⌨ 数学键盘 · 数字与函数">⌨ Math keypad · numbers & functions</summary>
+          <div class="row banks">
+            <button aria-pressed="true" data-cn="基础">Basic</button><button aria-pressed="false" data-cn="函数">Functions</button>
+            <button data-key="clear" data-cn="清空">Clear</button>
+          </div>
+          <div class="pad">
+            {['x','a','b','π','e','7','8','9','÷','√','4','5','6','×','x²','1','2','3','−','xⁿ','0','.','( )','+','□/□'].map(key=><button data-key={key}>{key}</button>)}
+          </div>
+          <div class="pad functions" hidden>
+            {['sin','cos','tan','π','asin','acos','atan','e','ln','log10','exp','√','abs','floor','ceil','□/□','x','a','b','( )'].map(key=><button data-key={key}>{key}</button>)}
+          </div>
+          <div class="pad tools">
+            {['↶','↷','←','→','⌫'].map(key=><button data-key={key}>{key}</button>)}
+          </div>
+          <small id="key-tip" role="status"></small>
+        </details>
+        <a class="jump" href="#graph" data-cn="↓ 查看图像">↓ View graph</a>
+        <details id="values">
+          <summary data-cn="函数取值表">Value table</summary>
+          <label class="row"><span data-cn="中心 x">Center x</span><input type="number" id="center" value="0" step="any" /></label>
+          <label class="row"><span data-cn="步长">Step</span><select id="spacing">{[0.01,0.1,0.5,1,2].map(n=><option selected={n===1}>{n}</option>)}</select></label>
+          <table><thead><tr><th>x</th><th>y₁</th><th>y₂</th></tr></thead><tbody></tbody></table>
+          <small data-cn="— 表示公式无效或该点没有有限实数值。">— means invalid input or no finite real value.</small>
         </details>
         <div class="row"><label for="param" data-cn="参数 a">Parameter a</label><output for="param">a = 1</output></div>
         <input id="param" type="range" min="-5" max="5" step="0.1" value="1" />
@@ -40,7 +62,8 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         </div>
         <p id="hint" data-cn="使用弧度。支持 + − * / ^、pi、e、sin、cos、tan、sqrt、abs、exp、ln 等。">Use radians. Try + − * / ^, pi, e, sin, cos, tan, sqrt, abs, exp or ln.</p>
       </div>
-      <div class="canvas">
+      <div class="canvas" id="graph">
+        <a class="jump" href="#expr" data-cn="↑ 编辑公式">↑ Edit formula</a>
         <div id="calculus">
           <div class="row"><label for="analysis" data-cn="微积分 · 第一条曲线">Calculus · first curve</label>
             <select id="analysis">
@@ -104,8 +127,21 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   #hint { margin:16px 0 0; }
   .canvas { display:flex; flex-direction:column; min-width:0; }
   summary { cursor:pointer; color:var(--ink); padding:10px 0; font-weight:600; }
-  #keys { margin-bottom:10px; }
-  .pad { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+  #preview { display:flex; align-items:safe center; overflow:auto; color:var(--ink); padding:4px 2px; height:62px; font-size:16px; }
+  .panel:has(#keys[open]) [role=alert] { height:24px; line-height:24px; padding:0; white-space:nowrap; overflow:auto; }
+  #keys,#values { margin-bottom:10px; }
+  .banks button { flex:1; padding:4px; }
+  #keys button { touch-action:manipulation; min-height:44px; }
+  #keys button:active { transform:translateY(1px); border-color:var(--ink); }
+  #keys button:disabled { opacity:.4; cursor:default; }
+  #keys small,#values small { display:block; line-height:1.5; margin-top:8px; color:var(--secondary-text); }
+  #values input,#values select { width:45%; box-sizing:border-box; margin:3px 0; padding:8px; font-size:16px; color:inherit; background:var(--page-background); border:1px solid var(--border-color); border-radius:8px; }
+  #values table { width:100%; table-layout:fixed; font:14px/1.6 monospace; text-align:center; overflow-wrap:anywhere; }
+  #values :global(tr:nth-child(3)),#values th { color:var(--ink); }
+  #values :global(td) { border-top:1px solid var(--border-color); }
+  .pad:not([hidden]) { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin-top:6px; }
+  .pad.functions { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .tools button,.pad:not(.functions) button:nth-child(5n),.pad:not(.functions) button:nth-child(5n+4) { color:var(--ink); background:color-mix(in srgb,var(--ink) 9%,var(--page-background)); }
   .pad button { padding:4px; font:15px monospace; }
   #calculus { padding:12px 16px; border-bottom:1px solid var(--border-color); }
   #calculus .row { flex-wrap:wrap; }
@@ -115,14 +151,19 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   #bounds input { display:block; width:100%; box-sizing:border-box; padding:8px; margin-top:4px; background:var(--page-background); color:inherit; border:1px solid var(--border-color); border-radius:8px; font-size:16px; }
   #result:not(:empty) { margin-top:10px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--ink); overflow-wrap:anywhere; }
   #note { color:var(--secondary-text); }
-  #chart { height:clamp(400px,52vh,660px); flex:1 0 auto; min-width:0; }
+  #chart { height:clamp(400px,62vh,720px); flex:none; min-width:0; }
   .bottom { padding:10px 16px; flex-wrap:wrap; }
   #status { flex:1 1 180px; }
   #save:disabled { opacity:.5; cursor:default; }
   #reset { flex:none; color:var(--text-color); }
+  .jump { display:none; }
+  #graph,#expr { scroll-margin-top:90px; }
+  @media(min-width:761px){ .canvas { position:sticky; top:0; align-self:start; } .desk { overflow:clip; } }
   @media(max-width:760px){
     .desk { grid-template-columns:100%; }
     .panel { padding:16px; }
+    .jump { display:block; padding:10px 0; }
+    .canvas .jump { padding-left:16px; }
     #chart { height:340px; }
     #status { flex-basis:100%; }
     .examples { margin-top:12px; padding-top:10px; }

@@ -1,3 +1,4 @@
+import { setupKeypad } from './math-keypad.js';
 import { sample, formula, slope, integral } from '../lib/math-lab.js';
 
 const lab = document.querySelector('#lab');
@@ -74,33 +75,40 @@ function overlays({text,a,b,r}, points) {
     return traces;
 }
 
-let target = expr;
-for (const field of [expr,other]) field.onfocus = () => target = field;
-$('.pad button:last-child').setAttribute('aria-label',t('Backspace','退格'));
-$('.pad').onclick = event => {
-    if (event.target.tagName !== 'BUTTON') return;
-    if (target === other && (mode || !compare.checked)) target = expr;
-    const key = event.target.textContent;
-    let start = target.selectionStart, end = target.selectionEnd;
-    const wrap = /^[a-z]{2,}$/.test(key);
-    let insert = wrap ? key+'('+target.value.slice(start,end)+')' : key;
-    if (key === '⌫') {
-        insert = '';
-        if (start === end) start = Math.max(0,start-1);
+const keypad = setupKeypad(lab,expr,other,t);
+const values = $('#values');
+function renderTable() {
+    if (mode || !values.open) return;
+    const body = $('#values tbody');
+    body.replaceChildren();
+    const center = $('#center').valueAsNumber;
+    $('#values th:last-child').hidden = !compare.checked;
+    if (!Number.isFinite(center)) {
+        body.insertRow().insertCell().textContent = t('Enter x','请输入 x');
+        return;
     }
-    if (target.value.length+insert.length-(end-start)>target.maxLength) return;
-    target.setRangeText(insert,start,end,'end');
-    const cursor = start+insert.length-(wrap && start===end ? 1 : 0);
-    target.setSelectionRange(cursor,cursor);
-    target.focus({preventScroll:true});
-    target.dispatchEvent(new Event('input',{bubbles:true}));
-};
+    const curves = (compare.checked ? [expr,other] : [expr]).map(field => {
+        try { return formula(field.value,false,+offset.value); }
+        catch { return () => NaN; }
+    });
+    for (let i=-2;i<=2;i++) {
+        const x = center+i*Number($('#spacing').value);
+        const row = body.insertRow();
+        row.insertCell().textContent = String(+x.toPrecision(14));
+        for (const f of curves) {
+            const y = f(x,0,+slider.value);
+            row.insertCell().textContent = Number.isFinite(y) ? format(y) : '—';
+        }
+    }
+}
+values.ontoggle = $('#center').oninput = $('#spacing').onchange = renderTable;
 analysis.onchange = () => update(true);
 point.oninput = $('#from').oninput = $('#to').oninput = () => update(false,30);
 
 function select(next) {
     mode = next;
-    target = expr;
+    keypad.reset();
+    values.hidden = !!mode;
     $('#calculus').hidden = mode === 1;
     modes.forEach((button,i) => button.setAttribute('aria-pressed',String(i===mode)));
     presets.forEach((button,i) => button.textContent = examples[mode][i][0]);
@@ -132,6 +140,8 @@ function update(reset=false, delay=0) {
     $('#lhs').textContent = mode ? 'z =' : draft.compare ? 'y₁ =' : 'y =';
     $('output').textContent = 'a = '+draft.a;
     $('output[for="param-b"]').textContent = 'b = '+draft.b;
+    keypad.refresh(mode,compare.checked);
+    renderTable();
     save.disabled = true;
     generation++;
     clearTimeout(timer);
@@ -152,7 +162,7 @@ async function draw() {
         try {
             series.push({points:sample(source,surface,+a,+r,+b),dashed,source});
         } catch (err) {
-            message.textContent = err.message === 'domain' ? t('No real samples. Change the range or formula.','采样点没有实数值，请调整范围或公式。') : t('Check the formula. Try ','请检查公式，例如 ')+examples[mode][0][1];
+            message.textContent = !source.trim() ? t('Start with x or choose an example.','输入 x 或选择下方示例。') : source.includes('()') ? t('Fill the empty parentheses.','请填入空括号中的内容。') : err.message === 'domain' ? t('No real samples. Change the range or formula.','采样点没有实数值，请调整范围或公式。') : t('Check the formula. Try ','请检查公式，例如 ')+examples[mode][0][1];
             input.setAttribute('aria-invalid','true');
         }
     }

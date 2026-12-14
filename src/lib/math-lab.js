@@ -8,7 +8,7 @@ const operators = new Map([
 ]);
 
 // Interpret only scalar arithmetic. Never pass the input to a general evaluator.
-export function formula(source, surface, b = 0) {
+function compile(source, surface, b) {
     if (source.length > 160) throw Error('length');
     const text = source.trim().replace(surface ? /^z\s*=/ : /^y\s*=/, '').replaceAll('π','pi').replaceAll('−','-').replaceAll('×','*');
     const vars = { x: x => x, a: (_,y,a) => a, b: () => b, pi: () => Math.PI, e: () => Math.E };
@@ -22,7 +22,16 @@ export function formula(source, surface, b = 0) {
         const [left,right] = node.args.map(visit);
         return right ? (x,y,a) => op(left(x,y,a),right(x,y,a)) : (x,y,a) => op(left(x,y,a));
     }
-    return visit(parse(text));
+    const tree = parse(text);
+    return {tree, evaluate:visit(tree)};
+}
+
+export function formula(source, surface, b = 0) {
+    return compile(source,surface,b).evaluate;
+}
+
+export function formulaTex(source, surface) {
+    return compile(source,surface,0).tree.toTex({parenthesis:'auto'});
 }
 
 export function sample(source, surface, a, radius, b = 0) {

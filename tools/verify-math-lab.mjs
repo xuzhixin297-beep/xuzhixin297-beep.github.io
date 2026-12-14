@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { formula, sample, slope, integral } from '../src/lib/math-lab.js';
+import { formula, formulaTex, sample, slope, integral } from '../src/lib/math-lab.js';
+assert.match(formulaTex('(x^2)/(sqrt(x+1))',false),/\\frac.*\\sqrt/);
+assert.match(formulaTex('z=π*x*y',true),/\\pi/);
+for (const input of ['y','x=2','unknown(x)','sqrt()']) assert.throws(()=>formulaTex(input,false));
 assert.equal(formula('y = 2sin(π/2) + a*x',false)(2,0,3),8);
 assert.equal(formula('z = x^2-y^2',true)(2,3),-5);
 assert.equal(formula('-x^2',false)(3),-9);
