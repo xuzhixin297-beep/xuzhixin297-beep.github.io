@@ -1,5 +1,6 @@
 import { curves, matrices, initial, validate, transform, curvePoints } from '../lib/math-studio.js';
 
+import { eliminate } from '../lib/math-matrix.js';
 import { experiments } from '../lib/math-experiments.js';
 import { plotExperiment } from './math-experiments.js';
 
@@ -15,8 +16,9 @@ function draw(svg, state, points, matrix) {
         for (const [k,v] of Object.entries(attrs)) el.setAttribute(k, v);
         el.textContent = text;
         content.append(el);
+        return el;
     }
-    const extent = matrix ? [[vx,vy],matrix.image,matrix.apply(2,2),matrix.apply(-2,2),[3,3]] : points.filter(Boolean);
+    const extent = matrix ? [[vx,vy],matrix.image,matrix.apply(3,3),matrix.apply(-3,3),[3,3]] : points.filter(Boolean);
     // Limit the influence of isolated spikes on the viewport.
     const radii = extent.map(([x,y]) => Math.max(Math.abs(x)/1.5,Math.abs(y))).sort((a,b)=>a-b);
     const radius = (matrix ? radii.at(-1) : radii[Math.floor(radii.length*.98)]) || radii.at(-1) || 1;
@@ -37,11 +39,8 @@ function draw(svg, state, points, matrix) {
     const label = (x,y,text,fill='currentColor') => add('text',{x,y,fill,'font-size':18},text);
     label(578,190,'x'); label(309,19,'y'); label(X(step)+3,220,fmt(step)); label(308,Y(step)-5,fmt(step));
     if (matrix) {
-        const {apply,image,eigen,scalar} = matrix;
-        for (let i=-3;i<=3;i++) {
-            line(apply(i,-3),apply(i,3),ink,1.6,.55);
-            line(apply(-3,i),apply(3,i),ink,1.6,.55);
-        }
+        const {image,eigen,scalar} = matrix;
+        const grid = add('path',{stroke:ink,'stroke-width':1.6,opacity:.55,fill:'none'});
         if (!scalar) for (const {vector:[x,y]} of eigen) {
             line([-2*w*x,-2*w*y],[2*w*x,2*w*y],'currentColor',2,.9,'7 6');
         }
@@ -53,7 +52,28 @@ function draw(svg, state, points, matrix) {
             label(X(x)+5,Y(y)+dy,text,color);
         }
         arrow([vx,vy],accent,'v',-8);
-        arrow(image,ink,'Av',21);
+        const shaft = add('line',{x1:X(0),y1:Y(0),stroke:ink,'stroke-width':4});
+        const head = add('path',{fill:ink});
+        const name = add('text',{fill:ink,'font-size':18});
+        svg.replaceChildren(content);
+        // Keep the viewport and original vector fixed; update only moving SVG nodes.
+        return t => {
+            const {a,b,c,d} = state;
+            const u = 1-t;
+            const point = (x,y) => `${X((u+t*a)*x+t*b*y)} ${Y(t*c*x+(u+t*d)*y)}`;
+            let path = '';
+            for (let i=-3;i<=3;i++) path += `M${point(i,-3)}L${point(i,3)}M${point(-3,i)}L${point(3,i)}`;
+            grid.setAttribute('d',path);
+            const x = u*vx+t*image[0], y = u*vy+t*image[1];
+            shaft.setAttribute('x2',X(x));
+            shaft.setAttribute('y2',Y(y));
+            head.setAttribute('d',x || y ? 'M0 0 L-14 -6 L-14 6 Z' : 'M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0');
+            head.setAttribute('transform',`translate(${X(x)} ${Y(y)}) rotate(${Math.atan2(-y,x)*180/Math.PI})`);
+            name.setAttribute('x',X(x)+5);
+            name.setAttribute('y',Y(y)+21);
+            name.textContent = t===1 ? 'Av' : 'Bv';
+            return [x,y];
+        };
     } else {
         let path='', prev;
         for (const p of points) {
@@ -84,12 +104,60 @@ export function mountStudio(root, zh) {
         parametric:[t('Load the cycloid and move t to 2π. Where is the cusp?','载入摆线，将 t 移至 2π。尖点在哪里？'),t('Change y(t) to 2−2*cos(t). Which dimension doubles?','把 y(t) 改为 2−2*cos(t)，哪个方向变成两倍？'),t('Try x(t) = cos(t), y(t) = sin(t). How many laps span 4π?','试试 x(t) = cos(t)，y(t) = sin(t)。4π 能走几圈？')],
         matrix:[t('Set v to (1, 0). Compare Av with the first column of A.','设 v = (1, 0)，对照 Av 与 A 的第一列。'),t('Load the shear. What happens to area when det A = 1?','载入剪切。当 det A = 1 时，面积如何变化？'),t('Rotate 90°. Can any nonzero vector stay on its original line?','旋转 90°，有非零向量仍在原来的直线上吗？')]
     };
-    let state;
+    let state, paint, frameId;
+    const win = root.ownerDocument.defaultView;
+    function pause() {
+        if (frameId != null) win.cancelAnimationFrame(frameId);
+        frameId = null;
+        $('play').textContent = t('Play','播放');
+    }
+    function preview(percent) {
+        $('progress').value = percent;
+        $('percent').textContent = `${percent}%`;
+        const image = paint(percent/100);
+        $('frame').textContent = `B = (1 − t)I + tA · t = ${percent/100} · Bv = ${pair(image)}`;
+    }
+    $('play').onclick = () => {
+        if (!paint || frameId != null) return pause();
+        const start = $('progress').valueAsNumber % 100;
+        let origin;
+        function tick(now) {
+            origin ??= now;
+            const percent = Math.min(100,start+Math.floor((now-origin)/20));
+            if (percent !== $('progress').valueAsNumber) preview(percent);
+            if (percent===100) pause();
+            else frameId = win.requestAnimationFrame(tick);
+        }
+        preview(start);
+        $('play').textContent = t('Pause','暂停');
+        frameId = win.requestAnimationFrame(tick);
+    };
+    function showElimination(next) {
+        const {steps,kind,result} = eliminate(next);
+        const label = {unique:t('Unique solution','唯一解'),none:t('No solution','无解'),infinite:t('Infinitely many solutions','无穷多解')};
+        $('solution').dataset.kind = kind;
+        $('solution').textContent = `${label[kind]} · ${result}`;
+        $('steps').replaceChildren(...steps.map(({operation,rows}) => {
+            const item = document.createElement('li');
+            item.textContent = operation;
+            const table = document.createElement('table');
+            table.setAttribute('aria-label',operation);
+            for (const row of rows) {
+                const tr = table.insertRow();
+                for (const value of row) tr.insertCell().textContent = value;
+            }
+            item.append(table);
+            return item;
+        }));
+    }
     function guide() { $('guide').textContent = `${state.step+1}/3 · ${lessons[state.mode][state.step]}`; }
     function activeRange(s) {
         return s.mode==='parametric' ? {...s,from:s.paramFrom,to:s.paramTo} : s;
     }
     function render(next) {
+        pause();
+        paint = null;
+        $('motion').hidden = $('gauss').hidden = true;
         if (Object.hasOwn(experiments,next.mode)) $('result').textContent = plotExperiment($('plot'),next,t);
         else renderOriginal(next);
         $('error').textContent = '';
@@ -103,8 +171,11 @@ export function mountStudio(root, zh) {
         const {from,to} = activeRange(next);
         const matrix = next.mode==='matrix' ? transform(next) : null;
         const points = matrix ? null : curvePoints(activeRange(next));
-        draw($('plot'),next,points,matrix);
+        paint = draw($('plot'),next,points,matrix);
         if (matrix) {
+            preview(100);
+            showElimination(next);
+            $('motion').hidden = $('gauss').hidden = false;
             const {image,det,eigen,scalar} = matrix;
             const directions = scalar ? `λ = ${fmt(next.a)} · ${t('Every nonzero vector is an eigenvector.','所有非零向量都是特征向量。')}` :
                 eigen.map(({lambda,vector}) => `λ = ${fmt(lambda)} → ${pair(vector)}`).join('  ·  ') || t('No real eigenvectors.','无实特征向量。');
@@ -138,6 +209,11 @@ export function mountStudio(root, zh) {
     $('next').onclick = () => { state.step = (state.step+1)%3; guide(); };
     root.addEventListener('input', event => {
         if (event.target.tagName!=='INPUT') return;
+        if (event.target === $('progress')) {
+            pause();
+            if (paint) preview(event.target.valueAsNumber);
+            return;
+        }
         const next = {...state};
         const fields = experiments[state.mode] ? [...Object.keys(experiments[state.mode]),'trace'] : state.mode==='matrix' ? ['a','b','c','d','vx','vy'] : ['from','to','trace',...(state.mode==='polar'?['r']:['x','y'])];
         for (const key of fields) next[key] = typeof initial[key]==='number' ? $(key).valueAsNumber : $(key).value;

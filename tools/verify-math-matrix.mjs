@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { JSDOM } from 'jsdom';
+import { eliminate } from '../src/lib/math-matrix.js';
+
+const solve = (a,b,c,d,vx,vy) => eliminate({a,b,c,d,vx,vy});
+assert.equal(solve(0,0,0,0,0,0).result,'x = (s, t), s, t ∈ ℝ');
+assert.equal(solve(0,0,0,0,1,0).kind,'none');
+assert.equal(solve(0,0,0,2,0,3).result,'x = (t, 3/2), t ∈ ℝ');
+assert.equal(solve(.1,.3,.3,.9,.2,.6).kind,'infinite');
+assert.equal(solve(.1,.3,.3,.9,.2,.600000000000001).kind,'none');
+assert.equal(solve(1,1,1,1.000000000000001,1,1).kind,'unique');
+assert.deepEqual(solve(2,1,1,-1,4,1).steps.at(-1).rows,[['1','0','5/3'],['0','1','2/3']]);
+const source = await readFile(new URL('../src/components/MathStudio.astro',import.meta.url),'utf8');
+for (const zh of [false,true]) {
+    const {window} = new JSDOM(source,{url:`https://example.org/${zh?'zh-cn/':''}`});
+    globalThis.document = window.document;
+    globalThis.location = window.location;
+    let frame;
+    window.requestAnimationFrame = cb => { frame = cb; return 1; };
+    window.cancelAnimationFrame = () => { frame = null; };
+    await import(`../src/scripts/math-studio.js?zh=${zh}`);
+    const root = document.querySelector('#studio');
+    const $ = id => root.querySelector(`#studio-${id}`);
+    function set(id,value) {
+        $(id).value = value;
+        $(id).dispatchEvent(new window.Event($(id).tagName==='SELECT'?'change':'input',{bubbles:true}));
+    }
+    set('mode','matrix');
+    set('transform','turn');
+    const saved = root.snapshot();
+    assert.match($('solution').textContent,zh?/唯一解/:/Unique solution/);
+    assert.match($('solution').textContent,/\(2, -1\)/);
+    assert.match($('steps').textContent,/R₁ ↔ R₂/);
+    const grid = $('plot').querySelector('path');
+    const finalPath = grid.getAttribute('d');
+    $('play').click();
+    assert.equal($('progress').value,'0');
+    frame(0); frame(1000);
+    assert.match($('frame').textContent,/Bv = \(-0.5, 1.5\)/);
+    assert.notEqual(grid.getAttribute('d'),finalPath);
+    $('play').click();
+    assert.equal(frame,null);
+    $('play').click(); frame(1200); frame(2200);
+    assert.equal($('progress').value,'100');
+    assert.equal(grid.getAttribute('d'),finalPath);
+    $('play').click(); set('progress',25);
+    assert.equal(frame,null);
+    assert.deepEqual(root.snapshot(),saved);
+    set('transform','project');
+    assert.match($('solution').textContent,zh?/无解/:/No solution/);
+    set('vy',0);
+    assert.match($('solution').textContent,zh?/无穷多解/:/Infinitely many solutions/);
+    $('play').click(); set('a','');
+    assert.equal(frame,null);
+    assert.ok($('gauss').hidden && $('motion').hidden);
+    assert.ok(root.restore(saved));
+    assert.equal($('solution').dataset.kind,'unique');
+    assert.equal($('progress').value,'100');
+    $('play').click(); set('mode','polar');
+    assert.equal(frame,null);
+    assert.ok($('gauss').hidden && $('motion').hidden);
+    window.close();
+}
+console.log('Matrix OK: exact elimination, bilingual results, animation, cancellation and snapshot recovery.');

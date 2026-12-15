@@ -1,0 +1,29 @@
+#calculus-lab .calc-panel {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: .5rem;
+    margin-block: .6rem;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+#calculus-lab .calc-panel > * { grid-column: 1/-1; min-width: 0; }
+#calculus-lab .calc-panel label { display: grid; gap: .2rem; font-size: .875rem; }
+#calculus-lab .calc-panel label:has(#calc-from,#calc-to) { grid-column: auto; }
+#calculus-lab .calc-panel :is(input,select,button) {
+    min-width: 0;
+    width: 100%;
+    min-height: 2.5rem;
+    box-sizing: border-box;
+    margin: 0;
+    font-size: 1rem;
+}
+#calculus-lab .calc-actions { display: flex; gap: .35rem; }
+#calculus-lab .calc-panel [hidden] { display: none; }
+#calculus-lab #calc-result {
+    white-space: pre-line;
+    background: color-mix(in srgb,currentColor 6%,transparent);
+    padding: .6rem;
+    border-radius: .5rem;
+    font-size: .88rem;
+    line-height: 1.6;
+}

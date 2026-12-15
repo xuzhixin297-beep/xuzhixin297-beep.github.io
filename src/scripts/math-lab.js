@@ -1,3 +1,5 @@
+import { setupCalculus } from './math-calculus.js';
+import { setupSurfaces } from './math-surfaces.js';
 import { setupLocus, trailSeries } from './math-locus.js';
 import { setupProbe } from './math-probe.js';
 import '../styles/math-explore.css';
@@ -170,6 +172,8 @@ const canvasTools={lab,chart,t,
 const refreshDrawing=setupDrawing(canvasTools);
 const refreshProbe=setupProbe(canvasTools);
 const refreshLocus=setupLocus(canvasTools,()=>update());
+const labOptions={...canvasTools,update:()=>update()};
+const calculus=setupCalculus(labOptions), surfaces=setupSurfaces(labOptions);
 function syncRows() {
     const list = drafts[mode].rows;
     ensureRows(list.length);
@@ -346,7 +350,7 @@ function update(reset=false, delay=0, editKey=null) {
     if (reset || draft.r !== radius.value) { revision++; restoredView = undefined; }
     Object.assign(draft,{a:slider.value,b:offset.value,r:radius.value});
     motion.refresh();
-    $('output').textContent = 'a = '+draft.a;
+    $('output[for=param]').textContent = 'a = '+draft.a;
     $('output[for="param-b"]').textContent = 'b = '+draft.b;
     resolved = mode ? draft.rows.map(row=>{
         if(row.kind!=='function') return row;
@@ -354,7 +358,9 @@ function update(reset=false, delay=0, editKey=null) {
         return {...row,text,kind:text.includes('=') && !/^z\s*=/.test(text) ? 'implicit3' : 'function'};
     }) : resolveRows(draft.rows,+draft.a,+draft.b,+draft.r);
     $('#syntax').hidden = !!mode;
-    $('#space-help').hidden = !mode;
+    $('#space-help').hidden = $('#surface-lab').hidden = !mode;
+    $('#calculus-lab').hidden = !!mode;
+    if (mode) $('#locations').hidden=true;
     const missing=mode?[]:missingParameters(resolved).slice(0,rowLimit-resolved.length);
     suggest.hidden=!missing.length;
     suggest.textContent=t('Create sliders: ','创建滑块：')+missing.join(', ');
@@ -460,13 +466,13 @@ async function draw() {
     }
     try {
         list.forEach(add);
+        const extras = surface ? surfaces.traces(series) : [...markers(series,+r),...calculus.traces()];
         const functions = series.filter(s=>s.kind==='function');
         const geometric = !series.length || functions.length!==series.length;
         const complex = series.some(s=>s.kind==='complex');
-        const extras = surface ? [] : markers(series,+r);
         const first = list.findIndex(item=>item.visible && item.kind==='function');
         if (!surface && first>=0) extras.push(...overlays({...drafts[0],text:list[first].text},functions.find(item=>item.id===first+1)?.points));
-        if (surface && !series.length) {
+        if (surface && !series.length && !extras.length) {
             handles([]);
             chart.style.visibility = 'hidden';
             status.textContent = list.some(item=>item.visible && (item.kind==='scalar' || item.answer) && !item.error) ? t('Add a function or point to plot.','添加函数或点即可绘图。') : list.every(item=>!item.visible) ? t('Show an object to plot it','请先显示一个对象') : t('Waiting for a valid formula','等待有效公式');
@@ -490,7 +496,7 @@ async function draw() {
             const stroke=drafts[mode].rows[series[index].id-1].stroke;
             if (stroke && trace.mode?.includes('lines')) trace.line={...trace.line,dash:stroke[0],width:stroke[1]};
         });
-        if (!series.length) traces.push({type:'scatter',x:[],y:[]});
+        if (!surface && !series.length) traces.push({type:'scatter',x:[],y:[]});
         traces.push(...extras);
         if (!surface) traces.push(...trailSeries(drafts[0].rows));
         const axes = surface ? {scene:{xaxis:axis,yaxis:axis,zaxis:axis,aspectmode:geometric?'data':'cube'}} : {
@@ -538,6 +544,8 @@ function loadExample(next,text,second) {
     const list = [curve(text,0)];
     if (second) list.push(curve(second,1));
     Object.assign(drafts[next],{rows:list,a:'1',b:'0'});
+    showTool(next?'3d':'2d');
+    (next?surfaces:calculus).restore(undefined);
     select(next);
 }
 slider.oninput = offset.oninput = () => update(false,30);
@@ -594,6 +602,7 @@ const presets = {
 for (const button of lab.querySelectorAll('[data-preset]')) button.onclick = () => {
     const draft = drafts[mode], incoming = presets[button.dataset.preset];
     if (draft.rows.some(row=>row.text.trim()) && !confirm(t('Replace the expressions with this example?','用此示例替换当前表达式？'))) return;
+    (mode?surfaces:calculus).restore(undefined);
     draft.rows = incoming.map((text,i)=>curve(text,i));
     draft.r = '5';
     if (['system','algebra','linear'].includes(button.dataset.preset)) {
@@ -652,11 +661,17 @@ const requested=new URLSearchParams(location.search).get('tool');
 const available=['2d','3d','geometry','stats','matrix','experiments'];
 showTool(location.hash==='#studio'?'experiments':available.includes(requested)?requested:'2d');
 select(tool==='3d'?1:0);
-setupStorage(lab,t,()=>({mode,drafts,tool}),state=>{
+setupStorage(lab,t,()=>({mode,drafts,tool,calculus:calculus.snapshot(),surfaces:surfaces.snapshot()}),state=>{
+    calculus.restore(state.calculus);
+    surfaces.restore(state.surfaces);
+    const surfaceState=surfaces.snapshot();
+    $('#surface-lab').open=surfaceState.slice || surfaceState.model!=='rows';
+    $('#calculus-lab').open=calculus.snapshot().mode!=='off';
     refreshProbe.reset();
     editing.clear();
     drafts.splice(0,2,...state.drafts);
-    showTool(available.includes(state.tool)?state.tool:state.mode?'3d':'2d');
+    const studio=['matrix','experiments'].includes(state.tool);
+    showTool(studio ? state.tool : state.mode ? '3d' : ['geometry','stats'].includes(state.tool) ? state.tool : '2d');
     select(state.mode);
     point.value = state.point;
     update();

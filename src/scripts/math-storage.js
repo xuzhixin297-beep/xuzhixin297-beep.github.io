@@ -56,7 +56,7 @@ export function setupStorage(lab,t,current,apply,thumbnail) {
         return topic;
     }
     function snapshot(project=false) {
-        const {mode,drafts,tool} = current();
+        const {mode,drafts,tool,calculus,surfaces} = current();
         const experiment = ['matrix','experiments'].includes(tool);
         const selected=drafts.map((draft,i)=>project && (experiment || i!==mode)?blankDrafts[i]:draft);
         const layout = $('save').disabled ? null : $('chart')._fullLayout;
@@ -64,6 +64,7 @@ export function setupStorage(lab,t,current,apply,thumbnail) {
         if (project && experiment) return JSON.stringify({version:1,mode:0,tool,drafts:selected,view:null,
             analysis:'off',special:false,point:'0',from:'0',to:'1',studio:activeTopic()});
         return JSON.stringify({version:1,mode,tool,grid:$('grid').checked,axes:$('axes').checked,drafts:selected.map(({rows,a,b,r})=>({rows,a,b,r})),view:viewOf(mode,view),
+            calculus:project && mode ? undefined : calculus, surfaces:project && !mode ? undefined : surfaces,
             analysis:$('analysis').value,special:$('special').checked,point:$('point').value,
             from:$('from').value,to:$('to').value,studio:project?blankStudio:studio.snapshot()});
     }
@@ -86,7 +87,9 @@ export function setupStorage(lab,t,current,apply,thumbnail) {
     $('store').onclick = () => {
         url.hidden = true;
         try {
-            localStorage.setItem(key,snapshot());
+            const text=snapshot();
+            decode(text);
+            localStorage.setItem(key,text);
             receipt.textContent = t('Saved in this browser. Saving again replaces it.','已保存在此浏览器，再次保存将覆盖此记录。');
         } catch { receipt.textContent = t('Cannot save locally. Try copying a link.','无法本地保存，请尝试复制链接。'); }
     };

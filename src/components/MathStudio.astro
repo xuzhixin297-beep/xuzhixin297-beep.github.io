@@ -90,8 +90,23 @@
   <div class="view">
     <svg id="studio-plot" viewBox="0 0 600 400" role="img" aria-labelledby="studio-mode studio-result"></svg>
     <label id="studio-scrub"><span data-cn="沿曲线移动">Trace curve</span><input id="studio-trace" type="range" min="0" max="1000" /></label>
+    <div id="studio-motion" hidden>
+      <button id="studio-play" type="button" data-cn="播放">Play</button>
+      <label for="studio-progress" data-cn="变换 I → A">Transform I → A</label>
+      <input id="studio-progress" type="range" min="0" max="100" value="100" />
+      <span id="studio-percent">100%</span>
+      <small id="studio-frame"></small>
+    </div>
     <div id="studio-feedback" role="status"></div>
     <div id="studio-result" role="status"></div>
+    <div id="studio-gauss" hidden>
+      <strong data-cn="高斯消元 · 求解 Ax = v">Gaussian elimination · Solve Ax = v</strong>
+      <div id="studio-solution" role="status"></div>
+      <details>
+        <summary data-cn="查看增广矩阵与行变换">Show augmented matrix and row operations</summary>
+        <ol id="studio-steps"></ol>
+      </details>
+    </div>
     <div class="lesson">
       <span id="studio-guide" aria-live="polite"></span>
       <button id="studio-add" type="button" data-cn="加入主图">Add to graph</button>
@@ -119,6 +134,18 @@
   #studio-result,#studio-error,.lesson { overflow-wrap:anywhere; line-height:1.55; font-size:15px; }
   #studio-result { color:var(--ink); white-space:pre-line; font-variant-numeric:tabular-nums; }
   #studio-error { color:var(--contrast); }
+  #studio-motion,#studio-gauss { flex:none; overflow-wrap:anywhere; font-size:15px; line-height:1.5; }
+  #studio-motion { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; }
+  #studio-progress { flex:1 1 92px; padding:0; margin:0; accent-color:var(--ink); cursor:pointer; }
+  #studio-percent { width:5ch; text-align:right; font-variant-numeric:tabular-nums; }
+  #studio-frame { flex-basis:100%; }
+  #studio-gauss { border-top:1px solid var(--border-color); padding-top:10px; }
+  #studio-solution { color:var(--ink); }
+  #studio-gauss summary { cursor:pointer; padding:10px 0; }
+  #studio-steps { margin:0; padding-inline-start:1.6em; font:14px/1.6 monospace; }
+  #studio-steps :global(table) { table-layout:fixed; width:100%; max-width:26em; margin:4px 0 14px; border-collapse:collapse; border-inline:2px solid currentColor; }
+  #studio-steps :global(td) { text-align:center; padding:3px; }
+  #studio-steps :global(td:last-child) { border-inline-start:1px solid currentColor; color:var(--ink); }
   .lesson { border-top:1px solid var(--border-color); padding-top:12px; justify-content:space-between; }
   button { width:auto; margin:0; flex:none; }
   @media(max-width:760px) {

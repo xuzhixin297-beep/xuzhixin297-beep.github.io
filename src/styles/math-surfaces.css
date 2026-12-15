@@ -1,0 +1,26 @@
+#lab #surface-lab [hidden] { display:none; }
+#lab #surface-lab .surface-tools {
+    display:grid; gap:6px; grid-template-columns:minmax(0,1fr);
+    padding:8px 2px; font:500 14px/1.45 system-ui,sans-serif; overflow-wrap:anywhere;
+}
+#lab #surface-lab label { display:flex; gap:8px; align-items:center; cursor:pointer; }
+#lab #surface-lab label:has(input) { min-height:44px; }
+#lab #surface-lab :is(select,input) {
+    box-sizing:border-box; min-width:0; width:100%; min-height:44px; margin:0;
+    font:inherit; font-size:16px; accent-color:var(--ink); cursor:pointer;
+}
+#lab #surface-lab :is(select,input[type=number]) {
+    border:1px solid var(--border-color); border-radius:8px; padding:4px 6px;
+    color:var(--text-color); background:var(--page-background);
+}
+#lab #surface-lab input[type=number] { cursor:text; }
+#lab #surface-lab input[type=checkbox] { width:19px; height:19px; min-height:0; }
+#lab #surface-lab :focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+#lab #surface-lab small { color:var(--secondary-text); font-size:13px; white-space:normal; }
+#lab #surface-controls { display:grid; grid-template-columns:auto minmax(0,1fr) min(42%,7em); gap:6px; }
+#lab #surface-section, #lab #surface-status { grid-column:1/-1; }
+#lab #surface-section {
+    width:min(100%,260px); height:auto; justify-self:center;
+    color:var(--ink); background:var(--page-background); border-radius:8px;
+}
+#lab #surface-section text { font:12px system-ui,sans-serif; fill:var(--text-color); }
