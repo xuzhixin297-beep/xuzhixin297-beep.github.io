@@ -151,7 +151,7 @@ function draw(){
     });
     forceDiagram(world.bodies[selected]);
     kit.paint(ctx,world.bodies,colors);
-    figure.paint(ctx);
+    figure.paint(ctx,world.bodies);
     get('time').textContent=`t = ${(ticks*dt).toFixed(3)} s`;
 }
 function advance(count){
@@ -175,7 +175,7 @@ function run(on){
 }
 function reset(){
     if(drag==null&&!figure.reading())build.remember();
-    stop();run(false);ticks=debt=0;kit.reset();world=simulation(config);refresh();
+    stop();run(false);ticks=debt=0;kit.reset();world=simulation(config);figure.origin(world.bodies);refresh();
     paths=world.bodies.map(b=>[[100*b.x,800-100*b.y]]);
     const table=root.querySelector('tbody');table.replaceChildren();
     world.bodies.forEach((_,i)=>{const row=table.insertRow();row.insertCell().textContent=name(i);for(let j=0;j<5;j++) row.insertCell()});

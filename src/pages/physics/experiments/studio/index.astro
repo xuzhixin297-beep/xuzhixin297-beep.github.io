@@ -25,8 +25,11 @@ const t=(en:string,zh:string)=>cn?zh:en;
         <p>{t('Place a label or arrow, then drag its ends. Copy the snapshot link into a paragraph of its own.','添加文字或箭头后可拖动端点。把快照链接单独放在文章的一段中。')}</p>
         <label>{t('Reader prompt','读者提示')}<textarea id="prompt-text" rows="2" maxlength="160"></textarea></label>
         <label>{t('Reader slider','读者滑块')} <select id="reader-key"></select></label>
+        <div id="more-keys"></div><button id="add-key">+ {t('Reader slider','读者滑块')}</button>
         <label><input type="checkbox" id="grid-lines" checked/> {t('Grid','网格')}</label>
         <div class="layers"><button id="new-label">+ {t('Text','文字')}</button><button id="new-arrow">+ {t('Arrow','箭头')}</button></div>
+        <div class="layers" id="shapes">{[['segment','Segment','线段'],['circle','Circle','圆'],['box','Rectangle','矩形'],['triangle','Triangle','直角三角形'],['arc','Arc','半圆弧']].map(([kind,en,zh])=><button data-kind={kind}>+ {t(en,zh)}</button>)}</div>
+        <small>{t('Drag the dots to edit. Follow moves a layer with a ball from its starting position.','拖动圆点编辑图形。选择跟随后，图层随小球相对初始位置的位移移动。')}</small>
         <div id="annotations"></div><button id="preview-figure">{t('Preview as reader','预览文章效果')}</button>
       </details>
       <div id="objects"><select id="object" aria-label={t('Selected ball','选中小球')}></select><button id="add">{t('+ Ball','＋ 小球')}</button><button id="remove">{t('Remove','移除')}</button></div>
@@ -65,7 +68,7 @@ const t=(en:string,zh:string)=>cn?zh:en;
         <div class="layers"><button id="watch"></button><button id="zero">{t('Zero','清零')}</button><strong id="elapsed"></strong></div>
       </details>
       <canvas width="1000" height="800" aria-label={t('Motion and trails','运动与轨迹')}></canvas>
-      <label id="reader-slider" hidden><span></span><input type="range"/><output></output></label>
+      <div id="reader-slider" hidden></div>
       <div class="controls"><button id="play">{t('Run','运行')}</button><button id="next">+0.05 s</button><button id="reset">{t('Reset','重置')}</button><select id="rate" aria-label={t('Speed','播放速度')}><option value="0.25">¼×</option><option value="0.5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select></div>
       <div class="controls"><button id="record">{t('Start recording','开始记录')}</button><button id="graphs" aria-expanded="false" aria-controls="measure">{t('Plot','绘图')}</button><button id="export" disabled>↓ CSV</button></div>
       <small id="capture"></small>

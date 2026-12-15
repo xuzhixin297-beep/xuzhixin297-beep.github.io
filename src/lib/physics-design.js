@@ -11,11 +11,15 @@ export function validDesign(doc){
     if(!shape(c,{g:[0,30],e:[0,1],...scenes[scene]},['figure','balls',...(free?['links','ramp']:[])]))return false;
     if('figure' in c){
         const f=c.figure;
-        if(!f||typeof f.caption!=='string'||f.caption.length>160||typeof f.control!=='string'||
-            !/^(none|arrow:(?:[0-9]|1[01])|g|e|k|offset|slope|mu|length|angle|[0-5]:(m|vx|vy|fx|fy))$/.test(f.control)||
+        const control=k=>typeof k==='string'&&/^(none|arrow:(?:[0-9]|1[01])|g|e|k|offset|slope|mu|length|angle|[0-5]:(m|vx|vy|fx|fy))$/.test(k);
+        if(!f||typeof f.caption!=='string'||f.caption.length>160||!control(f.control)||
+            ('extra' in f&&(!Array.isArray(f.extra)||f.extra.length>3||!f.extra.every(control)))||
             !['grid','forces','vectors','trails'].every(k=>typeof f[k]==='boolean')||
             !Array.isArray(f.notes)||f.notes.length>12||!f.notes.every(n=>
-                shape(n,{x:[0,10],y:[0,8],u:[0,10],v:[0,8]},['text','arrow','color'])&&
+                shape(n,{x:[0,10],y:[0,8],u:[0,10],v:[0,8]},['text','arrow','color','kind','follow','locked','hidden','dash'])&&
+                (!('kind' in n)||['segment','circle','box','triangle','arc'].includes(n.kind)&&!n.arrow)&&
+                (!('follow' in n)||Number.isInteger(n.follow)&&n.follow>=0&&n.follow<c.balls?.length)&&
+                ['locked','hidden','dash'].every(k=>!(k in n)||typeof n[k]==='boolean')&&
                 typeof n.text==='string'&&n.text.length<=40&&typeof n.arrow==='boolean'&&typeof n.color==='string'&&/^#[a-f0-9]{6}$/i.test(n.color)))return false;
     }
     const {balls,links=[],ramp}=c;
@@ -37,11 +41,30 @@ export function validDesign(doc){
     }
     return ramp===undefined||shape(ramp,{x:[0,10],y:[0,8],length:[.5,10],angle:[-180,180],mu:[0,2]});
 }
+export function controls(f){return f?[...new Set([f.control,...(f.extra??[])])].filter(k=>k!=='none'):[]}
+export function setControls(f,items){
+    const [first='none',...rest]=[...new Set(items.filter(k=>k&&k!=='none'))];
+    f.control=first;if(rest.length)f.extra=rest;else delete f.extra;
+}
+export function moveLayer(f,i,to){
+    const before=f.notes.slice(),[note]=f.notes.splice(i,1);
+    if(to!==null)f.notes.splice(to,0,note);
+    setControls(f,controls(f).map(k=>{
+        if(!k.startsWith('arrow:'))return k;
+        const j=f.notes.indexOf(before[Number(k.slice(6))]);
+        return j<0?null:`arrow:${j}`;
+    }));
+}
 export function removeBall(c,i){
     c.balls.splice(i,1);
-    if(c.figure&&/^[0-5]:/.test(c.figure.control)){
-        const [j,key]=c.figure.control.split(':');
-        if(+j>=i)c.figure.control=+j===i?'none':`${j-1}:${key}`;
+    if(c.figure){
+        for(const n of c.figure.notes){
+            if(n.follow===i)delete n.follow;else if(n.follow>i)n.follow--;
+        }
+        setControls(c.figure,controls(c.figure).map(k=>{
+            if(!/^[0-5]:/.test(k))return k;
+            const j=Number(k[0]);return j===i?null:j>i?`${j-1}${k.slice(1)}`:k;
+        }));
     }
     if(c.links)c.links=c.links.filter(({a,b})=>a!==i&&b!==i).map(l=>({...l,a:l.a-Number(l.a>i),b:l.b-Number(l.b>i)}));
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {validDesign,removeBall} from '../src/lib/physics-design.js';
+import {validDesign,removeBall,controls,moveLayer} from '../src/lib/physics-design.js';
 import {simulation,ball,dt,forcesOn} from '../src/lib/physics-scene.js';
 const a={...ball(2,3,0,2),fx:4,fy:6};
 const c={g:1,e:1,balls:[a]};
@@ -13,3 +13,16 @@ c.figure={caption:'方向',control:'0:fx',grid:true,forces:false,trails:true,vec
 assert(valid());removeBall(c,0);assert.equal(c.figure.control,'none');c.figure.control='arrow:0';assert(valid());
 c.figure.notes[0].x=-1;assert(!valid());
 console.log('PASS applied force and acceleration, snapshot bounds, control removal, object-free diagram');
+
+const f=c.figure;
+f.notes[0].x=5;
+c.balls=[ball(1,1),ball(4,4)];
+f.notes.push({...f.notes[0],follow:1},{...f.notes[0],arrow:false,kind:'circle',dash:true});
+f.extra=['1:fx','arrow:1','0:m'];
+assert(valid());moveLayer(f,0,2);
+assert.deepEqual(controls(f),['arrow:2','1:fx','arrow:0','0:m']);
+removeBall(c,0);assert.equal(f.notes[0].follow,0);
+assert.deepEqual(controls(f),['arrow:2','0:fx','arrow:0']);
+moveLayer(f,0,null);assert.deepEqual(controls(f),['arrow:1','0:fx']);
+assert(valid());f.notes[0].follow=1;assert(!valid());
+console.log('PASS layer order, follower index, slider deletion and remapping');
