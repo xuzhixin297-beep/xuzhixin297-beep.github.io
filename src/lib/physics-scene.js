@@ -1,4 +1,5 @@
 import {dt,pendulum} from './pendulum.js';
+import {constraints,inv} from './physics-links.js';
 export {dt};
 export const radius=.3;
 export const ball=(x,y,vx=0,m=1)=>({x,y,vx,vy:0,m});
@@ -20,12 +21,12 @@ function contact(a,b,e){
     if(d>2*radius) return;
     const nx=d?dx/d:1,ny=d?dy/d:0;
     const approach=Math.min(0,(b.vx-a.vx)*nx+(b.vy-a.vy)*ny);
-    const impulse=-(1+e)*approach/(1/a.m+1/b.m);
-    const shift=(2*radius-d)/(1/a.m+1/b.m);
-    a.vx-=nx*impulse/a.m;a.vy-=ny*impulse/a.m;
-    b.vx+=nx*impulse/b.m;b.vy+=ny*impulse/b.m;
-    a.x-=nx*shift/a.m;a.y-=ny*shift/a.m;
-    b.x+=nx*shift/b.m;b.y+=ny*shift/b.m;
+    const wa=inv(a),wb=inv(b);if(!wa&&!wb)return;
+    const impulse=-(1+e)*approach/(wa+wb),shift=(2*radius-d)/(wa+wb);
+    a.vx-=nx*impulse*wa;a.vy-=ny*impulse*wa;
+    b.vx+=nx*impulse*wb;b.vy+=ny*impulse*wb;
+    a.x-=nx*shift*wa;a.y-=ny*shift*wa;
+    b.x+=nx*shift*wb;b.y+=ny*shift*wb;
 }
 function wall(b,k,v,size,e){
     if(b[k]<radius){b[k]=radius;b[v]=Math.max(0,-e*b[v])}
@@ -56,21 +57,9 @@ function track({g,k,offset,slope,mu},bodies){
     }
     update();return {bodies,step(){ticks++;update()}};
 }
-// Each playground spring connects one disk to a fixed anchor.
-function springState(b,g){
-    const {ax,ay,rest,stiffness}=b.anchor;
-    const dx=ax-b.x,dy=ay-b.y,d=Math.hypot(dx,dy);
-    const stretch=d-rest,scale=d?stiffness*stretch/d:0;
-    b.elastic=stiffness*stretch**2/2;
-    b.forces={G:[0,-b.m*g],Fs:[scale*dx,scale*dy]};
-}
-function halfKick(b){
-    const [fx,fy]=b.forces.Fs;
-    b.vx+=fx*dt/(2*b.m);b.vy+=fy*dt/(2*b.m);
-}
 export function forcesOn(b,g){
     const parts=b.forces?{...b.forces}:{G:[0,-b.m*g]};
-    if((!b.forces||b.anchor)&&b.y===radius&&b.vy===0)parts.N=[0,Math.max(0,b.m*g-(parts.Fs?.[1]??0))];
+    if(!b.forces&&b.y===radius&&b.vy===0)parts.N=[0,b.m*g];
     const net=[0,0];
     for(const [x,y] of Object.values(parts)){net[0]+=x;net[1]+=y}
     return {...parts,Σ:net};
@@ -78,12 +67,9 @@ export function forcesOn(b,g){
 export function simulation(config){
     const {balls,g,e,length,angle}=config;
     const bodies=balls.map(b=>({...b}));
-    if(config.k||config.slope!==undefined)return track(config,bodies);
-    const attached=bodies.filter(b=>b.anchor);
-    if(attached.length){
-        for(const b of bodies)b.elastic=0;
-        for(const b of attached)springState(b,g);
-    }
+    if(config.k||config.slope!==undefined)return {...track(config,bodies),links:[]};
+    const solver=constraints(bodies,config,radius,dt);
+    for(const b of bodies)if(b.fixed)b.vx=b.vy=0;
     const swing=length?pendulum(1,angle,length,g):null;
     function sync(){
         const [q,w]=swing.state,dx=length*Math.sin(q),dy=length*Math.cos(q);
@@ -91,21 +77,21 @@ export function simulation(config){
         bodies[0].forces={G:[0,-m*g],T:[-radial*dx,radial*dy]};
         Object.assign(bodies[0],{x:5+dx,y:4-dy,vx:w*dy,vy:w*dx});
     }
-    if(swing) sync();
+    if(swing)sync();else solver.update();
     function step(){
         if(swing){swing.step();sync();return}
-        for(const b of attached)halfKick(b);
-        for(const b of bodies){
-            b.x+=b.vx*dt;b.y+=b.vy*dt-g*dt*dt/2;b.vy-=g*dt;
+        solver.kick();
+        for(const b of bodies)if(!b.fixed){b.x+=b.vx*dt;b.y+=b.vy*dt}
+        for(let pass=0;pass<Math.max(3,solver.passes);pass++){
+            solver.project(true);
+            for(let i=0;i<bodies.length;i++)for(let j=0;j<i;j++)contact(bodies[i],bodies[j],e);
+            for(const b of bodies)if(!b.fixed){
+                solver.collide(b);wall(b,'x','vx',10,e);wall(b,'y','vy',8,e);
+            }
         }
-        for(let pass=0;pass<3;pass++){
-            for(let i=0;i<bodies.length;i++) for(let j=0;j<i;j++) contact(bodies[i],bodies[j],e);
-            for(const b of bodies){wall(b,'x','vx',10,e);wall(b,'y','vy',8,e)}
-        }
-        for(const b of attached){
-            springState(b,g);halfKick(b);
-            if(b.y===radius&&b.vy<0)b.vy=0;
-        }
+        solver.update();solver.kick();
+        for(let pass=0;pass<solver.passes;pass++)solver.project(false);
+        if(solver.links.length||config.ramp)solver.update();
     }
-    return {bodies,step};
+    return {bodies,links:solver.links,step};
 }

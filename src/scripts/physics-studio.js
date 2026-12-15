@@ -1,3 +1,7 @@
+import {builder} from './physics-builder.js';
+import {review} from './physics-review.js';
+import {projects} from './physics-projects.js';
+import {validDesign,removeBall} from '../lib/physics-design.js';
 import {instruments} from './physics-instruments.js';
 import {columns,sample,csv,limit} from '../lib/physics-record.js';
 import {plot} from './experiment-plot.js';
@@ -11,12 +15,20 @@ const drafts=new Map(),colors=['#078379','#d45a23','#5066ca','#a64684','#887026'
 const name=i=>String.fromCharCode(65+i);
 let config,world,selected=0,ticks,paths,running=false,last,debt,frame,drag;
 const graph=plot(get('chart'),t),record=get('record'),side=get('measure');
+const replay=review(get('replay'),t,colors);
+let moving=null;
+function apply(){panel();reset()}
+function replace(value){
+    drafts.set(scene.value,value);config=value;selected=0;drag=moving=null;apply();
+}
+const build=builder({get,t,name,field,state:()=>({config,selected}),replace,apply,add});
 let data,active=false,startTick;
 function refresh(){
     record.disabled=!world.bodies.length;
     record.setAttribute('aria-pressed',String(active));
     record.textContent=active?t('Stop recording','停止记录'):t('Start recording','开始记录');
     get('export').disabled=active||!data;
+    replay(data,active);
     if(!data)return;
     const state=active?t('Recording','记录中'):data.rows.length===limit?t('Limit reached','已达上限'):t('Stopped','已停止');
     get('capture').textContent=`${state} · ${data.title} · ${data.rows.length} · ${data.rows[0][0].toFixed(3)}–${data.rows.at(-1)[0].toFixed(3)} s`;
@@ -52,8 +64,8 @@ get('export').onclick=()=>{
     link.href=URL.createObjectURL(new Blob([csv(data)],{type:'text/csv;charset=utf-8'}));
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 };
-const forceLabels={G:t('Weight','重力'),N:t('Normal','支持力'),T:t('Rod','摆杆力'),Fs:t('Spring','弹力'),f:t('Friction','摩擦力'),R:t('Stop','挡块力'),Σ:t('Net','合力')};
-const forceColors={G:'#d3542e',N:'#167ab5',T:'#167ab5',Fs:'#8656ca',f:'#ad7317',R:'#64748b',Σ:'#008773'};
+const forceLabels={L:t('Links','连接力'),P:t('Pin','固定反力'),G:t('Weight','重力'),N:t('Normal','支持力'),T:t('Rod','摆杆力'),Fs:t('Spring','弹力'),f:t('Friction','摩擦力'),R:t('Stop','挡块力'),Σ:t('Net','合力')};
+const forceColors={L:'#a855f7',P:'#64748b',G:'#d3542e',N:'#167ab5',T:'#167ab5',Fs:'#8656ca',f:'#ad7317',R:'#64748b',Σ:'#008773'};
 function forceDiagram(b){
     const host=get('force-values');host.replaceChildren();
     if(!b||!get('forces').checked)return;
@@ -92,6 +104,7 @@ function draw(){
     if(config.length){
         const b=world.bodies[0];ctx.beginPath();ctx.moveTo(500,400);ctx.lineTo(b.x*100,800-b.y*100);ctx.stroke();ctx.fillStyle=ink;ctx.fillRect(491,391,18,18);
     }
+    build.paint(ctx,world);
     for(const b of world.bodies)if(b.anchor){
         const {ax,ay}=b.anchor;
         const len=100*Math.hypot(b.x-ax,b.y-ay);
@@ -107,6 +120,7 @@ function draw(){
         if(get('trails').checked)for(const [u,v] of paths[i]) ctx.lineTo(u,v);
         ctx.globalAlpha=.45;ctx.stroke();ctx.globalAlpha=1;
         ctx.fillStyle=colors[i];ctx.beginPath();ctx.arc(x,y,100*radius,0,Math.PI*2);ctx.fill();
+        if(b.fixed){ctx.lineWidth=4;ctx.strokeRect(x-32,y-32,64,64)}
         if(i===selected){ctx.beginPath();ctx.arc(x,y,38,0,Math.PI*2);ctx.stroke()}
         if(get('vectors').checked && Math.hypot(b.vx,b.vy)>.01){
             const angle=Math.atan2(-b.vy,b.vx),len=Math.hypot(b.vx,b.vy)*15;
@@ -143,6 +157,7 @@ function run(on){
     if(on) frame=requestAnimationFrame(loop);
 }
 function reset(){
+    if(drag==null)build.remember();
     stop();run(false);ticks=debt=0;kit.reset();world=simulation(config);refresh();
     paths=world.bodies.map(b=>[[100*b.x,800-100*b.y]]);
     const table=root.querySelector('tbody');table.replaceChildren();
@@ -154,10 +169,10 @@ function valid(){
     if(fits(config.balls)) return true;
     get('notice').textContent=t('Balls cannot start overlapping.','初始位置不能重叠。');return false;
 }
-function field(target,key,label,min,max){
+function field(target,key,label,min,max,host=get('fields'),prefix='param-'){
     const input=document.createElement('input'),line=document.createElement('label');
-    Object.assign(input,{type:'number',id:'param-'+key,min,max,step:'any',required:true,value:target[key]});
-    line.append(label,input);get('fields').append(line);
+    Object.assign(input,{type:'number',id:prefix+key,min,max,step:'any',required:true,value:target[key]});
+    line.append(label,input);host.append(line);
     input.onchange=()=>{
         if(!input.checkValidity()){
             get('notice').textContent=`${label}: ${min} – ${max}`;input.value=target[key];return;
@@ -199,6 +214,7 @@ function panel(){
         field(b.anchor,'rest',t('Rest length','原长')+' (m)',.1,10);
         field(b.anchor,'stiffness',t('Stiffness','劲度系数')+' (N/m)',.1,100);
     }
+    build.panel();
     get('hint').textContent=config.k?t('Frictionless · released from rest · Es = ½kΔx²','光滑水平面 · 静止释放 · 弹性势能 Es = ½kΔx²'):
         config.slope!==undefined?t('6 m slide · no rolling · μs = μk · stops at the end','6 m 斜面 · 只滑动不滚动 · 静、动摩擦系数相同 · 末端挡停'):
         config.length?t('Drag the bob to set the release angle.','拖动摆球设置释放角度。'):t('Tap empty space to add a ball (max 6). Drag a ball to reposition. Grid: 1 m.','点空白处加球（最多 6 个），拖动改初始位置。每格 1 m。');
@@ -211,7 +227,7 @@ get('attach').onclick=()=>{
 };
 function load(){
     if(!drafts.has(scene.value)) drafts.set(scene.value,preset(scene.value));
-    config=drafts.get(scene.value);selected=0;drag=null;panel();reset();
+    config=drafts.get(scene.value);selected=0;drag=moving=null;panel();reset();
 }
 function add(b){
     if(config.balls.length>=colors.length || config.length) return;
@@ -221,7 +237,7 @@ function add(b){
 get('add').onclick=()=>{
     for(let x=1;x<=9;x++) if(fits([...config.balls,ball(x,6)])) return add(ball(x,6));
 };
-get('remove').onclick=()=>{config.balls.splice(selected,1);selected=Math.max(0,selected-1);panel();reset()};
+get('remove').onclick=()=>{removeBall(config,selected);selected=Math.max(0,selected-1);panel();reset()};
 object.onchange=()=>{selected=object.selectedIndex;panel();draw()};
 get('forces').onchange=get('trails').onchange=get('vectors').onchange=draw;
 scene.onchange=load;
@@ -237,15 +253,27 @@ function coords(e,margin=.3){
 }
 canvas.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0)return;
+    moving=null;
     if(kit.start(...coords(e,0))){drag=e.pointerId;canvas.setPointerCapture(drag);return}
     if(config.k||config.slope!==undefined)return;
     const [x,y]=coords(e),i=world.bodies.findIndex(b=>Math.hypot(x-b.x,y-b.y)<.45);
-    if(i<0)return add(ball(x,y));
-    run(false);selected=i;panel();draw();drag=e.pointerId;canvas.setPointerCapture(drag);
+    if(i<0){
+        const j=config.balls.findIndex(b=>b.anchor&&Math.hypot(x-b.anchor.ax,y-b.anchor.ay)<.42);
+        if(j>=0){selected=j;moving='anchor'}
+        else if(config.ramp&&Math.hypot(x-config.ramp.x,y-config.ramp.y)<.42)moving='ramp';
+        else return add(ball(x,y));
+    }
+    run(false);if(i>=0)selected=i;panel();draw();drag=e.pointerId;canvas.setPointerCapture(drag);
 };
 canvas.onpointermove=e=>{
     if(drag!==e.pointerId||kit.move(...coords(e,0)))return;
     const [x,y]=coords(e);
+    if(moving){
+        const [u,v]=coords(e,0);
+        if(moving==='anchor')Object.assign(config.balls[selected].anchor,{ax:u,ay:v});
+        else Object.assign(config.ramp,{x:u,y:v});
+        panel();reset();return;
+    }
     if(config.length) config.angle=Math.max(-175,Math.min(175,Math.round(Math.atan2(x-5,4-y)*180/Math.PI)));
     else{
         const b=config.balls[selected],old={...b};Object.assign(b,{x,y});
@@ -254,6 +282,16 @@ canvas.onpointermove=e=>{
     reset();
     for(const key of config.length?['angle']:['x','y']) get('param-'+key).value=(config.length?config:config.balls[selected])[key];
 };
-canvas.onlostpointercapture=()=>{drag=null;kit.end()};
+canvas.onlostpointercapture=()=>{drag=moving=null;kit.end();build.remember()};
 scene.value=new URLSearchParams(location.search).get('scene')||'free';
 if(!scene.value)scene.value='free';load();
+
+projects(get('phys-files'),t,{
+    snapshot:()=>({version:1,scene:scene.value,config:structuredClone(config)}),
+    restore(doc){
+        if(!validDesign(doc))return false;
+        scene.value=doc.scene;replace(structuredClone(doc.config));return true;
+    },
+    blank(){scene.value='free';replace(preset('free'))}
+});
+scene.disabled=false;

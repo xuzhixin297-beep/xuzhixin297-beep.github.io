@@ -1,0 +1,15 @@
+.physics-projects { min-width:0; max-width:100%; font:14px/1.5 system-ui; color:var(--text-color); overflow-wrap:anywhere }
+.physics-projects [hidden] { display:none !important }
+.physics-projects > div:first-child,.physics-projects section > div,.physics-projects li { display:flex; flex-wrap:wrap; align-items:center; gap:6px }
+.physics-projects > div > input,.physics-projects li span { flex:1 1 9rem; min-width:0 }
+.physics-projects input { width:100%; box-sizing:border-box }
+.physics-projects button { cursor:pointer; border:1px solid var(--border-color); border-radius:8px; padding:7px 10px; background:var(--card-background); color:inherit; font:inherit; font-weight:600; min-height:36px }
+.physics-projects button:hover,.physics-projects button[aria-expanded=true] { border-color:var(--lab-action); color:var(--lab-action) }
+.physics-projects > div:first-child button:first-of-type { background:var(--lab-action); color:var(--card-background) }
+.physics-projects [role=status]:not(:empty) { margin-top:5px }
+.physics-projects section { padding-block:6px }
+.physics-projects p { margin:8px 0; font-size:13px }
+.physics-projects ul { max-height:36dvh; overflow:auto; margin:0; padding:0; list-style:none }
+.physics-projects li { border-top:1px solid var(--border-color); padding:9px 3px }
+.physics-projects small { display:block; font-variant-numeric:tabular-nums }
+.physics-projects li button:last-child { color:light-dark(#a43125,#ffaca1) }

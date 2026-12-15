@@ -1,11 +1,24 @@
 // Only upgrade standalone share links after Markdown rendering and sanitization.
 // The lab remains responsible for validating and restoring the experiment itself.
+const physicsPaths=['/physics/experiments/studio/','/zh-cn/physics/experiments/studio/'];
 const paths = ["/mathematics/math-lab/", "/zh-cn/mathematics/math-lab/"];
 const maxEmbeds = 3;
 
 function shareTarget(value, origin) {
     if (!value || value.length > 48000) return null;
     const relative = value.startsWith(origin + "/") ? value.slice(origin.length) : value;
+    const physics=physicsPaths.find(path=>relative.startsWith(path+'#physics='));
+    if(physics){
+        const hash=relative.slice(physics.length);
+        if(!/^#physics=(?:[\w.!~*'()-]|%[\da-fA-F]{2})+$/.test(hash))return null;
+        try{
+            const text=decodeURIComponent(hash.slice(9));
+            if(text.length>16000)return null;
+            const state=JSON.parse(text);
+            if(state?.version!==1||typeof state.scene!=='string'||!Array.isArray(state.config?.balls))return null;
+            return {path:physics,hash,physics:true};
+        }catch{return null}
+    }
     const live = paths.find(path => relative.startsWith(path + '?shared='));
     if (live && /^\?shared=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(relative.slice(live.length))) {
         return {path:live,hash:relative.slice(live.length)};
@@ -46,10 +59,10 @@ export function embedLabLinks(root) {
         open.href = target.path + target.hash;
         open.target = "_blank";
         open.rel = "noopener noreferrer";
-        open.textContent = chinese ? "在新标签页打开数学实验室 ↗" : "Open Math Lab in a new tab ↗";
+        open.textContent = target.physics ? (chinese?'在新标签页打开物理实验室 ↗':'Open Physiilab in a new tab ↗') : chinese ? "在新标签页打开数学实验室 ↗" : "Open Math Lab in a new tab ↗";
         caption.append(open);
         const frame = doc.createElement("iframe");
-        frame.title = chinese ? "数学实验室互动实验" : "Interactive Math Lab experiment";
+        frame.title = target.physics ? (chinese?'物理实验室互动实验':'Interactive Physiilab experiment') : chinese ? "数学实验室互动实验" : "Interactive Math Lab experiment";
         frame.setAttribute("loading", "lazy");
         frame.src = target.path + "?embed=1" + target.hash.replace(/^\?/, "&");
         figure.append(caption, frame);

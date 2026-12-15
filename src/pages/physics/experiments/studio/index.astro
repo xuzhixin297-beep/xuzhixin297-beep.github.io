@@ -1,22 +1,33 @@
 ---
 import '../../../../styles/experiment-plot.css';
+import '../../../../styles/physics-projects.css';
 import SiteLayout from '../../../../layouts/SiteLayout.astro';
 import '../../../../styles/lab-home.css';
 const cn=Astro.url.pathname.startsWith('/zh-cn/');
 const t=(en:string,zh:string)=>cn?zh:en;
 ---
 <SiteLayout title={t('Mechanics · Physiilab','力学工作区 · Physiilab')} description="Build and measure a mechanics experiment.">
-<script is:inline>document.documentElement.classList.add('lab-home')</script>
+<script is:inline>document.documentElement.classList.add('lab-home');if(window.self!==window.top&&new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('physics-embed')</script>
 <section id="mechanics" class="lab-landing" translate="no" data-cn={String(cn)}>
   <div class="workbar"><a href="../">← Physiilab</a><h1>{t('Mechanics','力学工作区')}</h1>
-    <select id="scene" aria-label={t('Scene','场景')}><option value="free">{t('Playground','自由实验')}</option><option value="fall">{t('Free fall','自由落体')}</option><option value="swing">{t('Pendulum','单摆')}</option><option value="collision">{t('Collision','双球碰撞')}</option><option value="spring">{t('Spring','弹簧振子')}</option><option value="incline">{t('Incline','斜面与摩擦')}</option></select>
+    <select disabled id="scene" aria-label={t('Scene','场景')}><option value="free">{t('Playground','自由实验')}</option><option value="fall">{t('Free fall','自由落体')}</option><option value="swing">{t('Pendulum','单摆')}</option><option value="collision">{t('Collision','双球碰撞')}</option><option value="spring">{t('Spring','弹簧振子')}</option><option value="incline">{t('Incline','斜面与摩擦')}</option></select>
   </div>
+  <div id="phys-files"></div>
   <div class="bench">
     <div class="shelf">
       <h2>{t('Initial conditions','初始条件')}</h2>
       <p>{t('Editing resets time. Each scene keeps your edits until you leave.','修改参数会重置时间。离开页面前，各场景保留修改。')}</p>
+      <div class="layers"><button id="undo">↶ {t('Undo','撤销')}</button><button id="redo">↷ {t('Redo','重做')}</button></div>
       <div id="objects"><select id="object" aria-label={t('Selected ball','选中小球')}></select><button id="add">{t('+ Ball','＋ 小球')}</button><button id="remove">{t('Remove','移除')}</button></div>
-      <button id="attach" hidden></button>
+      <details id="build" open>
+        <summary>{t('Build a system','自由搭建')}</summary>
+        <div class="layers"><button id="double">{t('Double pendulum','双摆')}</button><button id="chain">{t('Spring chain','弹簧链')}</button></div>
+        <div class="layers"><button id="fix"></button><button id="clone">{t('Duplicate ball','复制小球')}</button><button id="attach" hidden></button><button id="ramp"></button></div>
+        <div class="layers" id="pair"><label>{t('Connect to','连接到')} <select id="target"></select></label>
+          <select id="kind" aria-label={t('Connector','连接类型')}><option value="spring">{t('Spring','弹簧')}</option><option value="rope">{t('Rope','绳索')}</option><option value="rod">{t('Rod','刚杆')}</option></select>
+          <button id="join">{t('Connect','连接')}</button></div>
+        <small id="build-help"></small><div id="connections"></div>
+      </details>
       <div id="fields"></div>
       <div id="notice" role="status"></div>
       <div class="layers">
@@ -24,6 +35,7 @@ const t=(en:string,zh:string)=>cn?zh:en;
         <label><input type="checkbox" id="vectors"/> {t('Velocity · 0.15 s','速度箭头 · 0.15 s')}</label>
         <label><input type="checkbox" id="forces" checked/> {t('Forces','受力分析')}</label>
       </div>
+      <div id="gauges"></div>
       <div id="force-values"></div>
       <button id="restore">{t('Restore preset','恢复预设')}</button>
     </div>
@@ -48,6 +60,7 @@ const t=(en:string,zh:string)=>cn?zh:en;
     </div>
     <aside id="measure" hidden>
       <div class="meter"><h2>{t('Measurements','实验数据')}</h2><button id="wide" aria-pressed="false">{t('Expand','展开')}</button></div>
+      <details id="replay" hidden></details>
       <div id="chart"></div>
       <p>{t('Start recording to plot all balls at 20 Hz for up to 5 min. Editing or resetting stops capture. Export before leaving.','开始记录后绘制所有小球的数据，20 Hz，最长 5 分钟。编辑或重置会停止记录，离开前请导出。')}</p>
       <p>{t('v = speed · Ep = mgy · E = Ek + Ep + Es','v 为速率 · Ep = mgy · E = Ek + Ep + Es')}</p>
@@ -58,6 +71,20 @@ const t=(en:string,zh:string)=>cn?zh:en;
 </SiteLayout>
 <script>import '../../../../scripts/physics-studio.js';</script>
 <style>
+#phys-files{padding:8px 16px;background:var(--card-background)}
+:global(.physics-embed) #phys-files,:global(.physics-embed) .workbar{display:none}
+:global(.physics-embed) .view{grid-row:1}
+:global(.physics-embed) #mechanics .bench{grid-template-columns:minmax(0,1fr)}
+
+#build,#replay{margin:12px 0;padding:10px;border:1px solid var(--border-color);border-radius:12px;min-width:0}
+#build summary,#replay summary{cursor:pointer;font-weight:650}
+#build .layers{gap:6px}#build :global(button){padding:8px 10px;font-size:14px}
+#connections :global(label){display:grid;grid-template-columns:1fr 35%;align-items:center;gap:5px;margin:5px 0;font-size:14px}
+#connections :global(section){margin-top:10px;border-top:1px solid var(--border-color);padding-top:8px}
+#replay :global(canvas),#replay :global(input){display:block;width:100%;box-sizing:border-box}
+#replay :global(canvas){background:var(--page-background);margin-top:8px}
+#gauges{font-size:14px;white-space:pre-line;font-variant-numeric:tabular-nums;color:var(--lab-action)}
+
 #mechanics [hidden]{display:none}
 #kit{width:min(100%,70dvh,850px);font:14px/1.5 system-ui;margin:0 0 10px;font-variant-numeric:tabular-nums}
 #kit summary{cursor:pointer;color:var(--lab-action);font-weight:650}
