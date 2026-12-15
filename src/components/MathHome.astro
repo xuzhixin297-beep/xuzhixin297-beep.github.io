@@ -1,4 +1,5 @@
 ---
+import '../styles/lab-home.css';
 const cn=Astro.url.pathname.startsWith('/zh-cn/');
 const tools=[
  ['2d','2D Graphing','二维计算器','#008e70','M5 9 Q24 73 43 9 M4 28H44 M24 4V44'],
@@ -9,10 +10,11 @@ const tools=[
  ['experiments','Experiments','主题实验','#c63575','M16 5H32 M19 5V19L6 39Q5 43 10 43H38Q43 43 42 39L29 19V5 M13 29Q19 24 25 29T36 29']
 ];
 ---
-<section id="math-home" translate="no">
+<section id="math-home" class="lab-landing" translate="no">
   <div class="workbar">
     <h1>∿ Math Lab</h1>
     <a href={cn?'/zh-cn/mathematics/':'/mathematics/'}>{cn?'数学':'Mathematics'}</a>
+    <a href={cn?'/zh-cn/physics/experiments/':'/physics/experiments/'}>Physiilab ↗</a>
     <a class="projects" href="?projects=1">{cn?'我的作品集':'My projects'}</a>
   </div>
   <div class="bench">
@@ -152,40 +154,3 @@ const tools=[
     restore(new URLSearchParams(location.search).get('loom')??'');
   }
 </script>
-<style>
-  #math-home{display:flex;flex-direction:column;min-width:0;color:var(--text-color);font:15px/1.4 system-ui,sans-serif}
-  a{color:inherit;text-decoration:none;font-weight:600}
-  h1{margin:0 auto 0 0;color:inherit;font:600 19px system-ui;letter-spacing:-.5px}
-  .workbar a{padding:9px 12px;border-radius:8px}
-  .projects,button[aria-pressed=true]{background:var(--lab-action);color:white}
-  .workbar a:hover{text-decoration:underline}
-  .bench{flex:1;display:grid;grid-template-columns:clamp(336px,31vw,55%) 1fr}
-  .shelf{padding:clamp(20px,3vw,48px) 6%;background:var(--card-background);border-right:1px solid var(--border-color)}
-  h2{margin:0;color:inherit;font:650 24px/1.25 system-ui}
-  .tiles{display:grid;margin-top:22px;gap:10px}
-  .tiles a{display:flex;align-items:center;gap:16px;padding:14px;border:1px solid var(--border-color);border-radius:10px;background:var(--page-background)}
-  .tiles a:hover,.tiles a:focus-visible{border-color:#198e88;background:color-mix(in srgb,#198e88 10%,var(--page-background))}
-  .tiles svg{width:30px;background:#fff;border-radius:6px;padding:3px}
-  .tiles span{margin-left:auto;color:var(--secondary-text)}
-  .loom{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px 16px;background:radial-gradient(circle,var(--border-color) 1px,transparent 1.2px) center/22px 22px,var(--page-background)}
-  p{margin:8px 0 0;max-width:54ch;color:var(--secondary-text)}
-  .loom svg{width:min(100%,43dvh,480px);height:auto;display:block}
-  .controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
-  b{display:inline-block;min-width:2ch}
-  .sliders{width:min(100%,400px);margin-bottom:10px}
-  .sliders label{display:grid;grid-template-columns:5em 1fr 4em;gap:8px;align-items:center;text-align:left;font-size:14px}
-  .sliders b{text-align:right;font-variant-numeric:tabular-nums}
-  #loom-url{width:min(90%,400px)}
-  #loom-share{background:var(--lab-action);color:white}
-  input[type=range]{accent-color:#198e88;width:100%;min-width:0;height:32px;margin:0;cursor:pointer}
-  button{border:1px solid var(--border-color);border-radius:8px;padding:10px 14px;background:var(--card-background);font:inherit;color:inherit;cursor:pointer}
-  button:disabled{opacity:.55;cursor:default}
-  output{margin-top:12px;font:14px/1.5 ui-monospace,monospace}
-  @media(max-width:760px){
-    .workbar a{font-size:13px;padding:9px 7px}h1{font-size:17px;padding-left:6px}
-    .bench{grid-template-columns:100%}.shelf{padding:16px;border:0;border-bottom:1px solid var(--border-color)}
-    h2{font-size:20px}.tiles{grid-template-columns:repeat(2,1fr);margin-top:12px;gap:7px}
-    .tiles a{font-size:13px;padding:9px 6px;gap:6px}.tiles svg{width:22px;flex:none}.tiles span{display:none}
-    .loom{padding:20px 12px}.loom svg{width:min(85%,330px)}.controls{gap:8px;font-size:14px}button{padding:10px 7px}
-  }
-</style>

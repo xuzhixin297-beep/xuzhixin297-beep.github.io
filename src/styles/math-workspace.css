@@ -1,12 +1,9 @@
-html:is(.lab-home,.lab-editor) body,html:is(.lab-home,.lab-editor) main{width:100%;max-width:none;margin:0;padding:0}
-:is(.lab-home,.lab-editor) body>footer,.lab-home #lab,.lab-editor #math-home{display:none!important}
+html.lab-editor body,html.lab-editor main{width:100%;max-width:none;margin:0;padding:0}
+.lab-editor body>footer,.lab-home #lab,.lab-editor #math-home{display:none!important}
 html.lab-editor,html.lab-editor body{overflow:hidden}
 html.lab-editor body{display:flex;flex-direction:column;height:100dvh}
 html.lab-editor body>.topbar{flex:none;padding-block:8px;position:relative;z-index:10}
 html.lab-editor body>main{flex:1;min-height:0}
-html.lab-home #math-home{flex:1}
-html.lab-home body{display:flex;flex-direction:column;min-height:100dvh}
-html.lab-home main{flex:1;display:flex;flex-direction:column}
 @media(max-width:1024px),(max-height:520px){
  html.lab-editor body>.topbar{flex-flow:row nowrap;align-items:center;gap:12px;padding:5px 10px}
  html.lab-editor .topbar .main-navigation{min-width:0;flex-wrap:wrap;white-space:nowrap;gap:5px 12px;padding-block:3px}
@@ -15,8 +12,8 @@ html.lab-home main{flex:1;display:flex;flex-direction:column}
  html.lab-editor .topbar .nav-dropdown .dropdown-menu{position:fixed;left:4%;right:4%;top:auto;width:auto}
 }
 html.lab-editor #lab{position:relative;width:100%;height:100%;margin:0;display:flex;flex-direction:column;background:var(--page-background);font:15px/1.4 system-ui,sans-serif;--side:31vw;--sheet:48%;--ink:#198e88}
-html.lab-editor #lab .workbar,html.lab-home #math-home .workbar{display:flex;align-items:center;flex:none;flex-wrap:nowrap;background:#142339;color:white;padding:6px 14px;gap:10px;z-index:6}
-html:is(.lab-home,.lab-editor){--lab-action:#14746c}
+html.lab-editor #lab .workbar{display:flex;align-items:center;flex:none;flex-wrap:nowrap;background:#142339;color:white;padding:6px 14px;gap:10px;z-index:6}
+html.lab-editor{--lab-action:#14746c}
 #lab .workbar>a{color:white;white-space:nowrap;font-size:19px;letter-spacing:-.5px}
 #lab #project-name{background:#ffffff0e;border:1px solid #ffffff30;color:white;font:inherit;border-radius:6px;min-width:0;width:clamp(120px,22vw,350px);padding:8px;margin-right:auto}
 #lab #project-name::placeholder{color:#d5dceb}
@@ -51,7 +48,7 @@ html.lab-editor #lab .desk,html.lab-editor #lab #studio{flex:1;min-height:0;heig
 html.lab-editor #lab #receipt,html.lab-editor #lab #share-url{margin:0;padding:5px 12px;box-sizing:border-box;overflow-wrap:anywhere;max-height:15dvh;overflow:auto}
 #lab #receipt:empty{display:none}#lab #keys{max-height:calc(100% - 150px);box-sizing:border-box}
 @media(max-width:760px){
- html.lab-editor #lab .workbar,html.lab-home #math-home .workbar{gap:2px;padding:4px}#lab .workbar>a{width:auto;font-size:28px}#lab .workbar>a span{display:none}#lab .workbar>button,#lab #file-menu summary{padding:4px;font-size:12px}#lab #project-name{font-size:16px;padding:5px;width:0;flex:1}
+ html.lab-editor #lab .workbar{gap:2px;padding:4px}#lab .workbar>a{width:auto;font-size:28px}#lab .workbar>a span{display:none}#lab .workbar>button,#lab #file-menu summary{padding:4px;font-size:12px}#lab #project-name{font-size:16px;padding:5px;width:0;flex:1}
  #lab .desk .canvas{margin:0;width:100%;height:auto}#lab .desk .dock,#lab .desk .dock:has(#expressions[hidden]){position:relative;inset:auto;width:100%;height:clamp(110px,var(--sheet),75%);padding:10px 0 0}
  #lab .desk .dock:has(#expressions[hidden]){height:auto;padding:0}#lab .desk .dock:has(#keys:not([hidden])){height:75%}
  #lab #divider{inset:0 0 auto;width:100%;height:10px;min-height:0;cursor:ns-resize}#lab #divider:after{content:'';display:block;width:44px;height:4px;border-radius:3px;background:#8494a6;margin:auto}
