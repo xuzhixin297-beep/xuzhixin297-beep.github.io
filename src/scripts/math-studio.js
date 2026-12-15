@@ -3,6 +3,7 @@ import { curves, matrices, initial, validate, transform, curvePoints } from '../
 import { eliminate } from '../lib/math-matrix.js';
 import { experiments } from '../lib/math-experiments.js';
 import { plotExperiment } from './math-experiments.js';
+import { mountSimulation } from './math-simulation.js';
 
 const ink = 'var(--ink)', accent = 'var(--contrast)';
 const fmt = n => String(Number(n.toPrecision(5)));
@@ -187,7 +188,9 @@ export function mountStudio(root, zh) {
             $('result').textContent = `${next.mode==='polar'?'θ':'t'} = ${fmt(value)}π · ${radial}${p ? `(x, y) = ${pair(p)}` : t('Undefined here','此处无有效值')}`;
         }
     }
-    function sync(next) {
+    const resetSimulation = mountSimulation(root, $, t, kind => sync(state,kind));
+    function sync(next, simulation='binomial') {
+        resetSimulation(simulation);
         for (const [key,v] of Object.entries(activeRange(next))) if ($(key)) $(key).value = v;
         for (const mode of Object.keys(lessons)) $(mode).hidden = next.mode!==mode;
         $('curves').hidden = !['polar','parametric'].includes(next.mode);

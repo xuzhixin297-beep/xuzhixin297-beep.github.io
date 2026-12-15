@@ -1,3 +1,6 @@
+import { setupGuide } from './math-guide.js';
+import { setupMathImport } from './math-import.js';
+import '../styles/math-import.css';
 import { setupCalculus } from './math-calculus.js';
 import { setupSurfaces } from './math-surfaces.js';
 import { setupLocus, trailSeries } from './math-locus.js';
@@ -357,6 +360,7 @@ function update(reset=false, delay=0, editKey=null) {
         const text=natural(row.text).replace(/(?<![a-zA-Z_])([xyz]{2,})\b/g,v=>v.split('').join('*'));
         return {...row,text,kind:text.includes('=') && !/^z\s*=/.test(text) ? 'implicit3' : 'function'};
     }) : resolveRows(draft.rows,+draft.a,+draft.b,+draft.r);
+    refreshImport(mode,tool,draft.rows,resolved);
     $('#syntax').hidden = !!mode;
     $('#space-help').hidden = $('#surface-lab').hidden = !mode;
     $('#calculus-lab').hidden = !!mode;
@@ -657,10 +661,48 @@ function zoom(factor){
 for(const [id,label,action] of [['plus',t('Zoom in','放大'),()=>zoom(.8)],['minus',t('Zoom out','缩小'),()=>zoom(1.25)],['float-settings',gear.title,()=>settings(true)],['reset',t('Reset view','重置视角'),()=>update(true)]]){
     const button=$('#'+id);button.title=label;button.setAttribute('aria-label',label);button.onclick=action;
 }
-const requested=new URLSearchParams(location.search).get('tool');
+setupGuide(lab,t,()=>tool);
+const refreshImport=setupMathImport($('#math-import'),t,texts=>{
+    drafts[0].rows=texts.map((text,i)=>curve(text,i));
+    calculus.restore(undefined);
+    select(0);
+});
+const params=new URLSearchParams(location.search);
+const requested=params.get('tool');
 const available=['2d','3d','geometry','stats','matrix','experiments'];
 showTool(location.hash==='#studio'?'experiments':available.includes(requested)?requested:'2d');
 select(tool==='3d'?1:0);
+if(tool==='matrix'){$('#studio-mode').value='matrix';$('#studio-mode').dispatchEvent(new Event('change'));}
+if(tool==='geometry'||tool==='stats'){
+    drafts[0].rows=presets[tool==='stats'?'data':'geometry'].map((text,i)=>curve(text,i));
+    editing.clear();
+    select(0);
+}
+
+// A guide opens a clean workspace, never a saved or embedded document.
+if(params.get('example')==='1' && !location.hash && [...params.keys()].every(k=>['tool','example'].includes(k))){
+    if(tool==='2d') {
+        settings(true);
+        $('#parameters').open=true;
+        $('#parameters').scrollIntoView({block:'nearest'});
+    }
+    if(tool==='3d') {
+        surfaces.restore({model:'sphere',slice:true,height:0});
+        $('#surface-lab').open=true;
+        update(true);
+    }
+    if(tool==='matrix'||tool==='experiments') {
+        const control=$(tool==='matrix'?'#studio-transform':'#studio-mode');
+        control.value=tool==='matrix'?'project':'probability';
+        control.dispatchEvent(new Event('change'));
+        if(tool==='experiments') {
+            $('#studio-simulation').value='coin';
+            $('#studio-simulation').dispatchEvent(new Event('change'));
+        }
+    }
+}
+
+// Restore last: a snapshot may be read synchronously when the page has loaded.
 setupStorage(lab,t,()=>({mode,drafts,tool,calculus:calculus.snapshot(),surfaces:surfaces.snapshot()}),state=>{
     calculus.restore(state.calculus);
     surfaces.restore(state.surfaces);
@@ -686,9 +728,3 @@ setupStorage(lab,t,()=>({mode,drafts,tool,calculus:calculus.snapshot(),surfaces:
     }
     return save.disabled?'':plot.toImage(chart,{format:'png',width:320,height:200});
 });
-if(tool==='matrix'){$('#studio-mode').value='matrix';$('#studio-mode').dispatchEvent(new Event('change'));}
-if(tool==='geometry'||tool==='stats'){
-    drafts[0].rows=presets[tool==='stats'?'data':'geometry'].map((text,i)=>curve(text,i));
-    editing.clear();
-    select(0);
-}

@@ -1,0 +1,19 @@
+#math-import { min-width:0; font:14px/1.45 system-ui,sans-serif; overflow-wrap:anywhere; }
+#math-import summary { cursor:pointer; color:var(--ink); padding:12px 0; font-weight:600; }
+#math-import label, #math-import small { display:block; margin:4px 0; }
+#math-import small { font-size:13px; }
+#math-import textarea, #math-import input, #math-import button {
+    display:block; width:100%; min-width:0; box-sizing:border-box; margin:6px 0 10px;
+    color:inherit; background:var(--page-background); border:1px solid var(--border-color);
+    border-radius:8px; padding:8px; font:inherit; min-height:44px;
+}
+#math-import textarea { font:16px/1.4 monospace; resize:vertical; tab-size:6; }
+#math-import button { cursor:pointer; color:var(--page-background); background:var(--ink); font-weight:600; }
+#math-import input::file-selector-button { min-height:32px; cursor:pointer; }
+#math-import-status { color:var(--ink); }
+#math-residuals p { margin:6px 0; }
+#math-residuals svg { width:100%; max-width:430px; display:block; margin:auto; font:12px system-ui; fill:currentColor; }
+#math-residuals circle { fill:var(--ink); }
+#math-residuals details { max-height:13rem; overflow:auto; border-top:1px solid var(--border-color); }
+#math-residuals table { width:100%; table-layout:fixed; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+#math-residuals th, #math-residuals td { padding:4px; text-align:right; border-bottom:1px solid var(--border-color); }

@@ -22,6 +22,15 @@ html:is(.lab-home,.lab-editor){--lab-action:#14746c}
 #lab #project-name::placeholder{color:#d5dceb}
 #lab .workbar>button,#lab #file-menu summary{background:none;color:white;border:0;padding:6px 10px;min-height:36px;white-space:nowrap}
 #lab .workbar>button:hover,#lab #file-menu summary:hover{background:#ffffff1f}
+#lab .workbar #quick-help{min-width:34px;font-size:18px;font-weight:600}
+#lab #quick-guide{box-sizing:border-box;width:min(92vw,420px);max-height:85dvh;overflow:auto;padding:22px;border:1px solid var(--border-color);border-radius:16px;color:var(--text-color);background:var(--card-background);line-height:1.55}
+#quick-guide::backdrop{background:#08182a80}
+#quick-guide form{float:right}
+#quick-guide small{line-height:38px;color:var(--secondary-text)}
+#quick-guide h2{clear:both;font:600 21px/1.3 system-ui;margin:12px 0}
+#quick-guide ol{padding-left:22px;margin:14px 0 22px}
+#quick-guide li+li{margin-top:10px}
+#lab #quick-guide a{display:block;padding:10px;background:var(--lab-action);color:white;border-radius:8px;text-align:center}
 #lab .workbar #cloud-save{background:var(--lab-action);color:#fff}
 #lab #file-menu{position:relative}#file-menu summary{list-style:none;font-size:20px}
 #lab #file-menu>div{position:absolute;right:0;top:100%;display:grid;gap:6px;background:var(--card-background);color:var(--text-color);padding:14px;min-width:172px;max-height:70dvh;overflow:auto;box-shadow:0 10px 35px #0003;border-radius:10px}

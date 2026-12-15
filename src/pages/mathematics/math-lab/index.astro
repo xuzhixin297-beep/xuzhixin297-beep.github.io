@@ -17,6 +17,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     <nav class="workbar">
       <a href="./" aria-label="Math Lab">∿ <span>Math Lab</span></a>
       <input id="project-name" maxlength="80" aria-label="Project name" />
+      <button id="quick-help" aria-haspopup="dialog" aria-controls="quick-guide">?</button>
       <button id="cloud-save" data-cn="保存">Save</button>
       <button id="share" data-cn="分享">Share</button>
       <button id="portfolio" data-cn="作品集">Projects</button>
@@ -29,6 +30,13 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         <button id="save" disabled data-cn="导出 PNG">Export PNG</button>
       </div></details>
     </nav>
+    <dialog id="quick-guide" aria-labelledby="guide-title">
+      <form method="dialog"><button autofocus data-cn="关闭">Close</button></form>
+      <small data-cn="上手指南">Quick start</small>
+      <h2 id="guide-title"></h2>
+      <ol></ol>
+      <a target="_blank" rel="noopener noreferrer" data-cn="在新标签页打开示例 ↗">Open example in a new tab ↗</a>
+    </dialog>
     <MathProjects />
     <div id="receipt" role="status"></div>
     <input hidden readonly id="share-url" aria-label="URL" />
@@ -58,6 +66,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         </div>
         <div class="panel" id="expressions">
         <section id="entry">
+        <div id="math-import" hidden></div>
         <div class="edit-bar">
           <button id="undo-edit" disabled data-cn="↶ 撤销">↶ Undo</button>
           <button id="redo-edit" disabled data-cn="↷ 重做">↷ Redo</button>

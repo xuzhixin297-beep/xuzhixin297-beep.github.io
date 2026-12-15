@@ -8,7 +8,7 @@
       <option value="matrix" data-cn="线性代数 · 矩阵变换">Linear algebra · matrices</option>
       <option value="implicit" data-cn="隐函数绘图">Implicit curves</option>
       <option value="complex" data-cn="复平面 · 复数乘法">Complex plane · multiplication</option>
-      <option value="probability" data-cn="概率统计 · 二项分布">Probability · binomial distribution</option>
+      <option value="probability" data-cn="概率统计 · 分布与模拟">Probability · distributions &amp; trials</option>
       <option value="ode" data-cn="微分方程 · 方向场">Differential equations · slope field</option>
     </select>
     <div id="studio-implicit" hidden>
@@ -23,12 +23,25 @@
       <label>Im(w)<input id="studio-wi" type="number" step="any" /></label>
     </div>
     <div id="studio-probability" hidden>
-      <small data-cn="X 为 n 次独立试验中成功的次数，每次成功概率为 p。">X counts successes in n independent trials with success probability p.</small>
-      <div class="pair">
-        <label>n<input id="studio-trials" type="number" min="1" max="100" /></label>
-        <label>p<input id="studio-chance" type="number" min="0" max="1" step="0.01" /></label>
-        <label><span data-cn="下限">Lower</span><input id="studio-low" type="number" min="0" /></label>
-        <label><span data-cn="上限">Upper</span><input id="studio-high" type="number" min="0" /></label>
+      <label for="studio-simulation" data-cn="概率实验">Probability experiment</label>
+      <select id="studio-simulation">
+        <option value="binomial" data-cn="二项分布">Binomial distribution</option>
+        <option value="coin" data-cn="抛硬币">Coin toss</option>
+        <option value="die" data-cn="掷骰子">Die roll</option>
+        <option value="sample" data-cn="随机抽样">Random sampling</option>
+      </select>
+      <div id="studio-binomial">
+        <small data-cn="X 为 n 次独立试验中成功的次数，每次成功概率为 p。">X counts successes in n independent trials with success probability p.</small>
+        <div class="pair">
+          <label>n<input id="studio-trials" type="number" min="1" max="100" /></label>
+          <label>p<input id="studio-chance" type="number" min="0" max="1" step="0.01" /></label>
+          <label><span data-cn="下限">Lower</span><input id="studio-low" type="number" min="0" /></label>
+          <label><span data-cn="上限">Upper</span><input id="studio-high" type="number" min="0" /></label>
+        </div>
+      </div>
+      <div id="studio-temporary" hidden>
+        <strong id="studio-event"></strong>
+        <small data-cn="模拟结果仅临时显示，不进入存档或分享链接。切换实验会清空结果，恢复存档时返回二项分布。">Temporary results are not saved or shared. Switching experiments clears them. Restoring this project opens the binomial distribution.</small>
       </div>
     </div>
     <div id="studio-ode" hidden>
@@ -88,6 +101,27 @@
     <div id="studio-error" role="alert"></div>
   </div>
   <div class="view">
+    <div id="studio-runner" hidden>
+      <div class="batches">
+        <button type="button" data-batch="1">+1</button>
+        <button type="button" data-batch="100">+100</button>
+        <button type="button" data-batch="1000">+1000</button>
+        <button type="button" id="studio-reset-simulation" data-cn="重置">Reset</button>
+      </div>
+      <div id="studio-frequency" role="status"></div>
+      <svg viewBox="0 0 400 210" role="img" aria-labelledby="studio-event studio-frequency studio-legend">
+        <g fill="currentColor" font-size="17">
+          <text x="2" y="22">100%</text><text x="12" y="102">50%</text><text x="22" y="182">0%</text>
+          <text x="56" y="204">1</text><text id="studio-total" x="390" y="204" text-anchor="end"></text>
+          <text x="220" y="204" text-anchor="middle" data-cn="试验次数">Trials</text>
+        </g>
+        <path d="M56 16V176H390" fill="none" stroke="currentColor" />
+        <path id="studio-observed" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" />
+        <path id="studio-theory" stroke="var(--contrast)" stroke-width="2" stroke-dasharray="6 5" />
+        <circle id="studio-latest" fill="var(--ink)" r="0" />
+      </svg>
+      <small id="studio-legend" data-cn="实线为累计频率，虚线为理论概率。试验次数越多，频率通常越接近理论值，但仍会波动。">Solid: cumulative frequency. Dashed: theoretical probability. With more trials, the frequency tends toward the probability but can still fluctuate.</small>
+    </div>
     <svg id="studio-plot" viewBox="0 0 600 400" role="img" aria-labelledby="studio-mode studio-result"></svg>
     <label id="studio-scrub"><span data-cn="沿曲线移动">Trace curve</span><input id="studio-trace" type="range" min="0" max="1000" /></label>
     <div id="studio-motion" hidden>
@@ -117,7 +151,7 @@
 <script src="../scripts/math-studio.js"></script>
 <style>
   #studio { display:grid; grid-template-columns:minmax(300px,31%) minmax(0,1fr); margin-top:28px; border:1px solid var(--border-color); border-radius:18px; overflow:hidden; background:var(--section-background); scroll-margin-top:90px; }
-  #studio [hidden] { display:none; }
+  #studio [hidden], #studio-runner:not([hidden]) + #studio-plot { display:none; }
   .controls,.view { padding:22px; min-width:0; }
   .controls { background:var(--card-background); }
   h2 { font:600 26px/1.15 'Source Serif 4',serif; margin:0 0 18px; }
@@ -134,6 +168,10 @@
   #studio-result,#studio-error,.lesson { overflow-wrap:anywhere; line-height:1.55; font-size:15px; }
   #studio-result { color:var(--ink); white-space:pre-line; font-variant-numeric:tabular-nums; }
   #studio-error { color:var(--contrast); }
+  #studio-runner { flex:none; display:grid; gap:10px; min-width:0; }
+  .batches { display:flex; gap:6px; flex-wrap:wrap; }
+  .batches button { flex:1 0 auto; padding-inline:6px; }
+  #studio-frequency { color:var(--ink); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; line-height:1.5; }
   #studio-motion,#studio-gauss { flex:none; overflow-wrap:anywhere; font-size:15px; line-height:1.5; }
   #studio-motion { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; }
   #studio-progress { flex:1 1 92px; padding:0; margin:0; accent-color:var(--ink); cursor:pointer; }
