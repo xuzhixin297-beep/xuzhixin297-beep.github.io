@@ -1,12 +1,12 @@
 export const limit=6001;
 const quantities=['x (m)','y (m)','vx (m/s)','vy (m/s)','v (m/s)','Ek (J)','Ep (J)','E (J)','px (kg m/s)','py (kg m/s)'];
-export function columns(n){
-    return ['t (s)',...Array.from({length:n},(_,i)=>quantities.map(q=>`${'ABCDEF'[i]} ${q}`)).flat()];
+export function columns(n,spring=false){
+    return ['t (s)',...Array.from({length:n},(_,i)=>(spring?[...quantities,'Es (J)']:quantities).map(q=>`${'ABCDEF'[i]} ${q}`)).flat()];
 }
 export function sample(time,bodies,g){
-    return [time,...bodies.flatMap(({x,y,vx,vy,m})=>{
+    return [time,...bodies.flatMap(({x,y,vx,vy,m,elastic})=>{
         const speed=Math.hypot(vx,vy),k=m*speed**2/2,p=m*g*y;
-        return [x,y,vx,vy,speed,k,p,k+p,m*vx,m*vy];
+        return [x,y,vx,vy,speed,k,p,k+p+(elastic??0),m*vx,m*vy,...(elastic===undefined?[]:[elastic])];
     })];
 }
 export function csv({labels,rows}){
@@ -14,9 +14,10 @@ export function csv({labels,rows}){
 }
 export function parseRecord(text){
     const [head,...lines]=text.trim().split(/\r?\n/);
-    const n=(head.split(',').length-1)/quantities.length;
-    if(!Number.isInteger(n)||n<1||n>6||columns(n).join(',')!==head||!lines.length||lines.length>limit) throw Error('record');
-    const labels=columns(n);
+    const spring=head===columns(1,true).join(',');
+    const n=spring?1:(head.split(',').length-1)/quantities.length;
+    if(!Number.isInteger(n)||n<1||n>6||columns(n,spring).join(',')!==head||!lines.length||lines.length>limit) throw Error('record');
+    const labels=columns(n,spring);
     let previous=-1;
     const rows=lines.map(line=>{
         const values=line.split(',');

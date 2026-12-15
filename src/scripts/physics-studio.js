@@ -1,6 +1,6 @@
 import {columns,sample,csv,limit} from '../lib/physics-record.js';
 import {plot} from './experiment-plot.js';
-import {simulation,dt,preset,ball,fits,radius} from '../lib/physics-scene.js';
+import {forcesOn,simulation,dt,preset,ball,fits,radius} from '../lib/physics-scene.js';
 const root=document.querySelector('#mechanics'), get=id=>root.querySelector('#'+id);
 const t=(en,zh)=>root.dataset.cn==='true'?zh:en;
 const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
@@ -42,7 +42,7 @@ get('wide').onclick=e=>{
 record.onclick=()=>{
     if(active)return stop();
     if(data&&!confirm(t('Replace the previous recording?','替换上一次记录？未导出的数据将丢失。')))return;
-    data={labels:columns(world.bodies.length),rows:[],title:scene.selectedOptions[0].textContent,g:config.g};
+    data={labels:columns(world.bodies.length,!!config.k),rows:[],title:scene.selectedOptions[0].textContent,g:config.g};
     active=true;startTick=ticks;capture();show(true);run(true);
 };
 get('export').onclick=()=>{
@@ -50,12 +50,43 @@ get('export').onclick=()=>{
     link.href=URL.createObjectURL(new Blob([csv(data)],{type:'text/csv;charset=utf-8'}));
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 };
+const forceLabels={G:t('Weight','重力'),N:t('Normal','支持力'),T:t('Rod','摆杆力'),Fs:t('Spring','弹力'),f:t('Friction','摩擦力'),R:t('Stop','挡块力'),Σ:t('Net','合力')};
+const forceColors={G:'#d3542e',N:'#167ab5',T:'#167ab5',Fs:'#8656ca',f:'#ad7317',R:'#64748b',Σ:'#008773'};
+function forceDiagram(b){
+    const host=get('force-values');host.replaceChildren();
+    if(!b||!get('forces').checked)return;
+    const forces=forcesOn(b,config.g);
+    const scale=135/Math.max(1,...Object.values(forces).map(v=>Math.hypot(...v)));
+    host.append(`${name(selected)} · (Fx, Fy) N`);
+    for(const [key,[fx,fy]] of Object.entries(forces)){
+        const line=document.createElement('div');line.style.borderColor=forceColors[key];
+        line.textContent=`${forceLabels[key]} (${fx.toFixed(2)}, ${fy.toFixed(2)})`;host.append(line);
+        const len=scale*Math.hypot(fx,fy);if(len<1)continue;
+        ctx.save();ctx.translate(100*b.x,800-100*b.y);ctx.rotate(Math.atan2(-fy,fx));
+        ctx.strokeStyle=forceColors[key];ctx.lineWidth=key==='Σ'?5:9;
+        if(key==='Σ')ctx.setLineDash([10,7]);
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len,0);ctx.stroke();ctx.setLineDash([]);
+        const h=Math.min(18,len*.45);ctx.beginPath();ctx.moveTo(len-h,h*.55);ctx.lineTo(len,0);ctx.lineTo(len-h,-h*.55);ctx.stroke();ctx.restore();
+    }
+    host.append(`a = (${forces.Σ.map(v=>(v/b.m).toFixed(2)).join(', ')}) m/s²`);
+    if(!config.length&&!config.k&&config.slope===undefined)host.append(document.createElement('br'),t('Excludes impact impulses.','不含瞬时碰撞冲量。'));
+}
 function draw(){
     const ink=getComputedStyle(root).color;
     ctx.clearRect(0,0,1000,800);ctx.strokeStyle=ink;ctx.globalAlpha=.14;ctx.lineWidth=2;
     ctx.beginPath();
     for(let i=0;i<=1000;i+=100){ctx.moveTo(i,0);ctx.lineTo(i,800);ctx.moveTo(0,i);ctx.lineTo(1000,i)}
     ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=5;
+    if(config.k){
+        const end=100*world.bodies[0].x-30;
+        ctx.beginPath();ctx.moveTo(35,500);
+        for(let i=1;i<25;i++)ctx.lineTo(35+(end-35)*i/25,500+(i%2?18:-18));
+        ctx.lineTo(end,500);ctx.moveTo(35,460);ctx.lineTo(35,530);ctx.lineTo(970,530);ctx.stroke();
+    }
+    if(config.slope!==undefined){
+        ctx.save();ctx.translate(500,400);ctx.rotate(config.slope*Math.PI/180);
+        ctx.beginPath();ctx.moveTo(-345,30);ctx.lineTo(330,30);ctx.lineTo(330,-30);ctx.stroke();ctx.restore();
+    }
     if(config.length){
         const b=world.bodies[0];ctx.beginPath();ctx.moveTo(500,400);ctx.lineTo(b.x*100,800-b.y*100);ctx.stroke();ctx.fillStyle=ink;ctx.fillRect(491,391,18,18);
     }
@@ -77,6 +108,7 @@ function draw(){
         const cells=root.querySelector('tbody').rows[i].cells;
         [b.x,b.y,b.vx,b.vy,b.m*(b.vx**2+b.vy**2)/2].forEach((v,j)=>cells[j+1].textContent=v.toFixed(2));
     });
+    forceDiagram(world.bodies[selected]);
     get('time').textContent=`t = ${(ticks*dt).toFixed(3)} s`;
 }
 function advance(count){
@@ -125,12 +157,18 @@ function field(target,key,label,min,max){
 }
 function panel(){
     const balls=config.balls,b=balls[selected];
-    get('objects').hidden=!!config.length;
+    get('objects').hidden=!!config.length||!!config.k||config.slope!==undefined;
     object.replaceChildren(...balls.map((_,i)=>new Option(t('Ball ','小球 ')+name(i),i)));
     object.selectedIndex=selected;object.disabled=get('remove').disabled=!b;get('add').disabled=balls.length>=colors.length;
     get('fields').replaceChildren();
     field(config,'g',t('Gravity','重力加速度')+' (m/s²)',0,30);
-    if(config.length){
+    if(config.k){
+        field(config,'k',t('Stiffness','劲度系数')+' (N/m)',.1,100);
+        field(config,'offset',t('Extension','初始形变')+' (m)',-3.5,3.5);
+    }else if(config.slope!==undefined){
+        field(config,'slope',t('Incline','倾角')+' (°)',0,85);
+        field(config,'mu',t('Friction','摩擦系数')+' μ',0,2);
+    }else if(config.length){
         field(config,'length',t('Length','摆长')+' (m)',.3,3.6);
         field(config,'angle',t('Release','释放角度')+' (°)',-175,175);
     }else{
@@ -141,7 +179,9 @@ function panel(){
         }
     }
     if(b) field(b,'m',t('Mass','质量')+' (kg)',.1,20);
-    get('hint').textContent=config.length?t('Drag the bob to set the release angle.','拖动摆球设置释放角度。'):t('Tap empty space to add a ball (max 6). Drag a ball to reposition. Grid: 1 m.','点空白处加球（最多 6 个），拖动改初始位置。每格 1 m。');
+    get('hint').textContent=config.k?t('Frictionless · released from rest · Es = ½kΔx²','光滑水平面 · 静止释放 · 弹性势能 Es = ½kΔx²'):
+        config.slope!==undefined?t('6 m slide · no rolling · μs = μk · stops at the end','6 m 斜面 · 只滑动不滚动 · 静、动摩擦系数相同 · 末端挡停'):
+        config.length?t('Drag the bob to set the release angle.','拖动摆球设置释放角度。'):t('Tap empty space to add a ball (max 6). Drag a ball to reposition. Grid: 1 m.','点空白处加球（最多 6 个），拖动改初始位置。每格 1 m。');
 }
 function load(){
     if(!drafts.has(scene.value)) drafts.set(scene.value,preset(scene.value));
@@ -157,7 +197,7 @@ get('add').onclick=()=>{
 };
 get('remove').onclick=()=>{config.balls.splice(selected,1);selected=Math.max(0,selected-1);panel();reset()};
 object.onchange=()=>{selected=object.selectedIndex;panel();draw()};
-get('trails').onchange=get('vectors').onchange=draw;
+get('forces').onchange=get('trails').onchange=get('vectors').onchange=draw;
 scene.onchange=load;
 get('restore').onclick=()=>{drafts.delete(scene.value);load()};
 play.onclick=()=>run(!running);
@@ -170,7 +210,7 @@ function coords(e){
     return [clamp((e.clientX-r.left)*10/r.width,10),clamp((r.bottom-e.clientY)*8/r.height,8)];
 }
 canvas.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0)return;
+    if(config.k||config.slope!==undefined||!e.isPrimary||e.button!==0)return;
     const [x,y]=coords(e),i=world.bodies.findIndex(b=>Math.hypot(x-b.x,y-b.y)<.45);
     if(i<0)return add(ball(x,y));
     run(false);selected=i;panel();draw();drag=e.pointerId;canvas.setPointerCapture(drag);
