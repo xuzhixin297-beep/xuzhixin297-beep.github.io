@@ -1,12 +1,56 @@
-
 ---
-import SubjectSubpage from "../../../components/SubjectSubpage.astro";
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+const cn=Astro.url.pathname.startsWith('/zh-cn/');
+const presets=[
+ [1,75,'Simple pendulum','单摆 · 周期运动','M10 5L31 31'],
+ [2,130,'Double pendulum','双摆 · 探索混沌','M10 5L28 16 17 34'],
+ [3,115,'Triple pendulum','三摆 · 能量传递','M10 5L24 12 15 24 29 32'],
+ [6,100,'Six links','六摆 · 链式运动','M10 5L17 7 21 13 18 20 11 22 10 29 16 33']
+];
 ---
-
-<SubjectSubpage
-    subject="Physics"
-    title="Experiments & Simulations"
-    eyebrow="TURN THEORY INTO EXPERIENCE"
-    introduction="Investigate physical principles through experiments, visualizations, and interactive mathematical models."
-    description="This section will feature experimental investigations, interactive simulations, data analysis, and computational models of physical systems."
-/>
+<SiteLayout title="Physiilab — Antemundane sprǣc" description="Explore periodic motion and chaos with a chain of coupled pendulums.">
+<section id="physiilab" translate="no" data-cn={String(cn)}>
+  <div class="mast"><h1>Physiilab</h1><span>{cn?'物理实验室':'Physics lab'}</span><a href={`${cn?'/zh-cn':''}/mathematics/math-lab/`}>Math Lab ↗</a></div>
+  <div class="bench">
+    <aside>
+      <h2>{cn?'专题实验':'Experiments'}</h2>
+      <p>{cn?'选择一个起点，再自由调整。':'Pick a starting point, then make it yours.'}</p>
+      {presets.map(([n,a,en,zh,d])=><button type="button" data-links={n} data-angle={a}>
+        <svg viewBox="0 0 40 40" aria-hidden="true"><path d={d} stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/><circle cx="10" cy="5" r="4" fill="#e88645"/></svg>
+        {cn?zh:en}<small>{a}°</small></button>)}
+      <p>{cn?'试试双摆：先从 130° 释放，再改成 131°。几秒后，末端还会走同一条路吗？':'Try the double pendulum at 130°, then 131°. After a few seconds, do the tips still follow the same path?'}</p>
+    </aside>
+    <div class="studio">
+      <h2>{cn?'从周期到混沌':'From rhythm to chaos'}</h2>
+      <p>{cn?'增加摆的节数，观察橙色摆球留下的轨迹。':'Add links and follow the trail of the orange bob.'}</p>
+      <div class="stage"><canvas width="960" height="960" role="img" aria-label={cn?'串联摆与末端运动轨迹':'Linked pendulums and tip trajectory'}></canvas><span id="clock"></span></div>
+      <label>{cn?'摆的节数':'Links'}<input id="links" type="range" min="1" max="6" step="1" value="1"/><b>1</b></label>
+      <label>{cn?'释放角度':'Release'}<input id="angle" type="range" min="5" max="170" value="75"/><b>75°</b></label>
+      <div class="actions"><button id="play" type="button">{cn?'播放':'Play'}</button><button id="restart" type="button">{cn?'重新释放':'Restart'}</button><button id="clear" type="button">{cn?'清除轨迹':'Clear trail'}</button></div>
+      <p>{cn?'总长 2 m · 等质量摆球 · 无阻力 · 保留最近 12 秒轨迹':'2 m total · Equal masses · No drag · 12 s trail'}</p>
+      <noscript>{cn?'请启用 JavaScript 运行实验。':'Enable JavaScript to run the experiment.'}</noscript>
+    </div>
+  </div>
+</section>
+</SiteLayout>
+<script>import '../../../scripts/physiilab.js';</script>
+<style>
+#physiilab{max-width:1160px;margin:auto;color:var(--text-color);font:15px/1.5 system-ui,sans-serif;background:var(--card-background);border:1px solid var(--border-color);border-radius:16px;overflow:hidden}
+.mast,.actions,button{display:flex;align-items:center;gap:12px}
+.mast{padding:14px 4%;border-bottom:1px solid var(--border-color)}
+h1,h2{color:inherit;margin:0;font:700 24px/1.2 system-ui;letter-spacing:-.03em}
+.mast span,p{color:var(--secondary-text);font-size:14px}p{margin:8px 0 16px}
+a,small{margin-left:auto;color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+.bench{display:grid;grid-template-columns:34% 1fr}
+aside{padding:clamp(18px,3vw,42px)}
+button{font:600 14px system-ui;color:inherit;border:1px solid var(--border-color);border-radius:10px;background:var(--card-background);padding:10px 14px;min-height:44px;cursor:pointer}
+aside button{width:100%;margin-bottom:12px;text-align:left}svg{width:36px;color:#17998e;flex:none}
+button:hover,button[aria-pressed=true]{border-color:#15958a;background:color-mix(in srgb,#15958a 12%,var(--card-background))}
+.studio{padding:24px 12px;text-align:center;background:radial-gradient(circle,var(--border-color) 1px,transparent 1.2px) center/21px 21px,var(--page-background)}
+.stage{position:relative;width:min(100%,44dvh,480px);margin:auto}canvas{display:block;width:100%;height:auto}#clock{position:absolute;left:0;top:0;font:13px monospace}
+label{display:grid;grid-template-columns:5em 1fr 3em;gap:12px;align-items:center;text-align:left;max-width:440px;margin:auto}b{text-align:right;font-variant-numeric:tabular-nums}
+input{width:100%;min-width:0;height:38px;margin:0;accent-color:#108477;cursor:pointer}
+.actions{justify-content:center;margin-top:10px;gap:6px;flex-wrap:wrap}#play{background:#08766e;color:white;min-width:78px;justify-content:center}
+.studio p:last-of-type{margin:14px 0 0;font-size:12px}
+@media(max-width:760px){.bench{display:flex;flex-direction:column-reverse}.mast span{display:none}.studio{padding:16px 10px}.actions button{padding:8px;font-size:13px}h1,h2{font-size:21px}.stage{width:min(100%,36dvh)}}
+</style>
