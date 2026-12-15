@@ -1,3 +1,5 @@
+import {space} from './physics-space.js';
+import {figureTools} from './physics-figure.js';
 import {builder} from './physics-builder.js';
 import {review} from './physics-review.js';
 import {projects} from './physics-projects.js';
@@ -22,6 +24,20 @@ function replace(value){
     drafts.set(scene.value,value);config=value;selected=0;drag=moving=null;apply();
 }
 const build=builder({get,t,name,field,state:()=>({config,selected}),replace,apply,add});
+const embedded=document.documentElement.classList.contains('physics-embed');
+const bench=root.querySelector('.bench');
+let spatial,original;
+function dimension(isSpace){
+    stop();run(false);spatial?.pause();
+    if(isSpace)root.classList.remove('reading');
+    bench.hidden=isSpace;get('space-lab').hidden=!isSpace;
+    if(isSpace)spatial??=space(get('space-lab'),t,embedded);
+}
+function preview(on){
+    if(on){original=config;config=structuredClone(config)}else{config=original;original=null}
+    get('leave-preview').hidden=!on;apply();
+}
+const figure=figureTools({get,t,root,embedded,state:()=>config,reset,draw,remember:build.remember,preview});
 let data,active=false,startTick;
 function refresh(){
     record.disabled=!world.bodies.length;
@@ -64,8 +80,8 @@ get('export').onclick=()=>{
     link.href=URL.createObjectURL(new Blob([csv(data)],{type:'text/csv;charset=utf-8'}));
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 };
-const forceLabels={L:t('Links','连接力'),P:t('Pin','固定反力'),G:t('Weight','重力'),N:t('Normal','支持力'),T:t('Rod','摆杆力'),Fs:t('Spring','弹力'),f:t('Friction','摩擦力'),R:t('Stop','挡块力'),Σ:t('Net','合力')};
-const forceColors={L:'#a855f7',P:'#64748b',G:'#d3542e',N:'#167ab5',T:'#167ab5',Fs:'#8656ca',f:'#ad7317',R:'#64748b',Σ:'#008773'};
+const forceLabels={F:t('Applied','外力'),L:t('Links','连接力'),P:t('Pin','固定反力'),G:t('Weight','重力'),N:t('Normal','支持力'),T:t('Rod','摆杆力'),Fs:t('Spring','弹力'),f:t('Friction','摩擦力'),R:t('Stop','挡块力'),Σ:t('Net','合力')};
+const forceColors={F:'#be3888',L:'#a855f7',P:'#64748b',G:'#d3542e',N:'#167ab5',T:'#167ab5',Fs:'#8656ca',f:'#ad7317',R:'#64748b',Σ:'#008773'};
 function forceDiagram(b){
     const host=get('force-values');host.replaceChildren();
     if(!b||!get('forces').checked)return;
@@ -89,7 +105,7 @@ function draw(){
     const ink=getComputedStyle(root).color;
     ctx.clearRect(0,0,1000,800);ctx.strokeStyle=ink;ctx.globalAlpha=.14;ctx.lineWidth=2;
     ctx.beginPath();
-    for(let i=0;i<=1000;i+=100){ctx.moveTo(i,0);ctx.lineTo(i,800);ctx.moveTo(0,i);ctx.lineTo(1000,i)}
+    if(get('grid-lines').checked)for(let i=0;i<=1000;i+=100){ctx.moveTo(i,0);ctx.lineTo(i,800);ctx.moveTo(0,i);ctx.lineTo(1000,i)}
     ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=5;
     if(config.k){
         const end=100*world.bodies[0].x-30;
@@ -135,6 +151,7 @@ function draw(){
     });
     forceDiagram(world.bodies[selected]);
     kit.paint(ctx,world.bodies,colors);
+    figure.paint(ctx);
     get('time').textContent=`t = ${(ticks*dt).toFixed(3)} s`;
 }
 function advance(count){
@@ -157,7 +174,7 @@ function run(on){
     if(on) frame=requestAnimationFrame(loop);
 }
 function reset(){
-    if(drag==null)build.remember();
+    if(drag==null&&!figure.reading())build.remember();
     stop();run(false);ticks=debt=0;kit.reset();world=simulation(config);refresh();
     paths=world.bodies.map(b=>[[100*b.x,800-100*b.y]]);
     const table=root.querySelector('tbody');table.replaceChildren();
@@ -171,13 +188,13 @@ function valid(){
 }
 function field(target,key,label,min,max,host=get('fields'),prefix='param-'){
     const input=document.createElement('input'),line=document.createElement('label');
-    Object.assign(input,{type:'number',id:prefix+key,min,max,step:'any',required:true,value:target[key]});
+    Object.assign(input,{type:'number',id:prefix+key,min,max,step:'any',required:true,value:target[key]??0});
     line.append(label,input);host.append(line);
     input.onchange=()=>{
         if(!input.checkValidity()){
             get('notice').textContent=`${label}: ${min} – ${max}`;input.value=target[key];return;
         }
-        const old=target[key];target[key]=input.valueAsNumber;
+        const old=target[key]??0;target[key]=input.valueAsNumber;
         if(!valid()){target[key]=old;input.value=old;return}
         reset();
     };
@@ -202,6 +219,7 @@ function panel(){
         field(config,'e',t('Restitution','恢复系数'),0,1);
         if(b){
             field(b,'x','x₀ (m)',.3,9.7);field(b,'y','y₀ (m)',.3,7.7);
+            if(scene.value==='free'){field(b,'fx',t('Applied','外力')+' Fₓ (N)',-50,50);field(b,'fy',t('Applied','外力')+' Fᵧ (N)',-50,50)}
             field(b,'vx','vₓ₀ (m/s)',-15,15);field(b,'vy','vᵧ₀ (m/s)',-15,15);
         }
     }
@@ -214,7 +232,7 @@ function panel(){
         field(b.anchor,'rest',t('Rest length','原长')+' (m)',.1,10);
         field(b.anchor,'stiffness',t('Stiffness','劲度系数')+' (N/m)',.1,100);
     }
-    build.panel();
+    build.panel();figure.panel();
     get('hint').textContent=config.k?t('Frictionless · released from rest · Es = ½kΔx²','光滑水平面 · 静止释放 · 弹性势能 Es = ½kΔx²'):
         config.slope!==undefined?t('6 m slide · no rolling · μs = μk · stops at the end','6 m 斜面 · 只滑动不滚动 · 静、动摩擦系数相同 · 末端挡停'):
         config.length?t('Drag the bob to set the release angle.','拖动摆球设置释放角度。'):t('Tap empty space to add a ball (max 6). Drag a ball to reposition. Grid: 1 m.','点空白处加球（最多 6 个），拖动改初始位置。每格 1 m。');
@@ -226,6 +244,8 @@ get('attach').onclick=()=>{
     panel();reset();
 };
 function load(){
+    dimension(scene.value==='space');
+    if(scene.value==='space')return;
     if(!drafts.has(scene.value)) drafts.set(scene.value,preset(scene.value));
     config=drafts.get(scene.value);selected=0;drag=moving=null;panel();reset();
 }
@@ -239,7 +259,7 @@ get('add').onclick=()=>{
 };
 get('remove').onclick=()=>{removeBall(config,selected);selected=Math.max(0,selected-1);panel();reset()};
 object.onchange=()=>{selected=object.selectedIndex;panel();draw()};
-get('forces').onchange=get('trails').onchange=get('vectors').onchange=draw;
+
 scene.onchange=load;
 get('restore').onclick=()=>{drafts.delete(scene.value);load()};
 play.onclick=()=>run(!running);
@@ -252,9 +272,9 @@ function coords(e,margin=.3){
     return [clamp((e.clientX-r.left)*10/r.width,10),clamp((r.bottom-e.clientY)*8/r.height,8)];
 }
 canvas.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0)return;
+    if(figure.reading()||!e.isPrimary||e.button!==0)return;
     moving=null;
-    if(kit.start(...coords(e,0))){drag=e.pointerId;canvas.setPointerCapture(drag);return}
+    if(figure.start(...coords(e,0))||kit.start(...coords(e,0))){drag=e.pointerId;canvas.setPointerCapture(drag);return}
     if(config.k||config.slope!==undefined)return;
     const [x,y]=coords(e),i=world.bodies.findIndex(b=>Math.hypot(x-b.x,y-b.y)<.45);
     if(i<0){
@@ -266,7 +286,7 @@ canvas.onpointerdown=e=>{
     run(false);if(i>=0)selected=i;panel();draw();drag=e.pointerId;canvas.setPointerCapture(drag);
 };
 canvas.onpointermove=e=>{
-    if(drag!==e.pointerId||kit.move(...coords(e,0)))return;
+    if(drag!==e.pointerId||figure.move(...coords(e,0))||kit.move(...coords(e,0)))return;
     const [x,y]=coords(e);
     if(moving){
         const [u,v]=coords(e,0);
@@ -287,11 +307,17 @@ scene.value=new URLSearchParams(location.search).get('scene')||'free';
 if(!scene.value)scene.value='free';load();
 
 projects(get('phys-files'),t,{
-    snapshot:()=>({version:1,scene:scene.value,config:structuredClone(config)}),
+    snapshot:()=>({version:1,scene:scene.value,config:scene.value==='space'?spatial.snapshot():structuredClone(original??config)}),
     restore(doc){
+        if(doc?.version===1&&doc.scene==='space'){
+            spatial??=space(get('space-lab'),t,embedded);
+            if(!spatial.restore(doc.config))return false;
+            scene.value='space';dimension(true);return true;
+        }
         if(!validDesign(doc))return false;
+        dimension(false);
         scene.value=doc.scene;replace(structuredClone(doc.config));return true;
     },
-    blank(){scene.value='free';replace(preset('free'))}
+    blank(){dimension(false);scene.value='free';replace(preset('free'))}
 });
 scene.disabled=false;

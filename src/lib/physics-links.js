@@ -57,6 +57,7 @@ export function constraints(bodies,{links=[],ramp,g,e},radius,dt){
         const contacts=[];
         for(const b of bodies){
             b.forces={G:[0,-b.m*g]};
+            if(b.fx||b.fy)b.forces.F=[b.fx??0,b.fy??0];
             if(elastic)b.elastic=0;
             if(b.anchor){
                 const {ax,ay,rest,stiffness:k}=b.anchor;

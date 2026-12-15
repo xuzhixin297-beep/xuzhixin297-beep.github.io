@@ -8,11 +8,21 @@ const scenes={free:{},fall:{},collision:{},swing:{length:[.3,3.6],angle:[-175,17
 export function validDesign(doc){
     if(doc?.version!==1||typeof doc.scene!=='string'||!Object.hasOwn(scenes,doc.scene))return false;
     const {config:c,scene}=doc,free=scene==='free';
-    if(!shape(c,{g:[0,30],e:[0,1],...scenes[scene]},free?['balls','links','ramp']:['balls']))return false;
+    if(!shape(c,{g:[0,30],e:[0,1],...scenes[scene]},['figure','balls',...(free?['links','ramp']:[])]))return false;
+    if('figure' in c){
+        const f=c.figure;
+        if(!f||typeof f.caption!=='string'||f.caption.length>160||typeof f.control!=='string'||
+            !/^(none|arrow:(?:[0-9]|1[01])|g|e|k|offset|slope|mu|length|angle|[0-5]:(m|vx|vy|fx|fy))$/.test(f.control)||
+            !['grid','forces','vectors','trails'].every(k=>typeof f[k]==='boolean')||
+            !Array.isArray(f.notes)||f.notes.length>12||!f.notes.every(n=>
+                shape(n,{x:[0,10],y:[0,8],u:[0,10],v:[0,8]},['text','arrow','color'])&&
+                typeof n.text==='string'&&n.text.length<=40&&typeof n.arrow==='boolean'&&typeof n.color==='string'&&/^#[a-f0-9]{6}$/i.test(n.color)))return false;
+    }
     const {balls,links=[],ramp}=c;
     if(!Array.isArray(balls)||balls.length>6||(Object.keys(scenes[scene]).length&&balls.length!==1))return false;
     for(const b of balls){
-        if(!shape(b,{x:[.3,9.7],y:[.3,7.7],vx:[-15,15],vy:[-15,15],m:[.1,20]},free?['fixed','anchor']:[]))return false;
+        if(!shape(b,{x:[.3,9.7],y:[.3,7.7],vx:[-15,15],vy:[-15,15],m:[.1,20]},free?['fixed','anchor','fx','fy']:[]))return false;
+        for(const key of ['fx','fy'])if(key in b&&!numeric(b[key],-50,50))return false;
         if('fixed' in b&&typeof b.fixed!=='boolean')return false;
         if('anchor' in b&&!shape(b.anchor,{ax:[0,10],ay:[0,8],rest:[.1,10],stiffness:[.1,100]}))return false;
     }
@@ -29,6 +39,10 @@ export function validDesign(doc){
 }
 export function removeBall(c,i){
     c.balls.splice(i,1);
+    if(c.figure&&/^[0-5]:/.test(c.figure.control)){
+        const [j,key]=c.figure.control.split(':');
+        if(+j>=i)c.figure.control=+j===i?'none':`${j-1}:${key}`;
+    }
     if(c.links)c.links=c.links.filter(({a,b})=>a!==i&&b!==i).map(l=>({...l,a:l.a-Number(l.a>i),b:l.b-Number(l.b>i)}));
 }
 export function example(chain){

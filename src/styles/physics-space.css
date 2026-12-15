@@ -1,0 +1,23 @@
+.physics-space { display:grid; gap:16px; padding:12px; min-width:0; font:14px/1.45 system-ui; color:var(--text-color); overflow-wrap:anywhere; container-type:inline-size }
+.physics-space > div { min-width:0; display:grid; align-content:start; gap:10px }
+.physics-space canvas { width:100%; height:clamp(270px,56dvh,650px); display:block; background:#0c1b2b; border-radius:12px; touch-action:none; cursor:grab }
+.physics-space canvas:active { cursor:grabbing }
+.physics-space.ps-reader { padding:4px; gap:4px }
+.physics-space.ps-reader canvas { height:clamp(200px,49dvh,420px) }
+.physics-space .ps-row { display:flex; align-items:center; flex-wrap:wrap; gap:6px }
+.physics-space .ps-row span { margin-inline-start:auto; font-variant-numeric:tabular-nums }
+.physics-space .ps-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+.physics-space label { display:flex; flex-wrap:wrap; align-content:space-between; gap:3px; min-width:0 }
+.physics-space label span { font-variant-numeric:tabular-nums }
+.physics-space input { display:block; width:100%; min-width:0; box-sizing:border-box; margin:0; accent-color:var(--lab-action) }
+#mechanics .physics-space input[type=range] { padding:0; min-height:30px; cursor:pointer }
+.physics-space button { background:var(--card-background); color:inherit; font:inherit; font-weight:600; border:1px solid var(--border-color); padding:7px 10px; border-radius:8px; min-height:36px; cursor:pointer }
+.physics-space button:disabled { opacity:.55; cursor:default }
+.physics-space button:not(:disabled):hover { border-color:var(--lab-action) }
+.physics-space .ps-stage button:first-child { background:var(--lab-action); color:var(--card-background); min-width:5em }
+.physics-space small { font-size:13px }
+.physics-space [role=status]:empty { display:none }
+@container (min-width:760px) {
+    .physics-space .ps-editor { grid-column:2; grid-row:1; width:clamp(310px,30cqw,390px) }
+    .physics-space:not(.ps-reader) .ps-stage { width:calc(100cqw - clamp(310px,30cqw,390px) - 16px) }
+}

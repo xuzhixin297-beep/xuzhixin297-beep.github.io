@@ -1,6 +1,8 @@
 ---
 import '../../../../styles/experiment-plot.css';
 import '../../../../styles/physics-projects.css';
+import '../../../../styles/physics-space.css';
+import '../../../../styles/physics-figure.css';
 import SiteLayout from '../../../../layouts/SiteLayout.astro';
 import '../../../../styles/lab-home.css';
 const cn=Astro.url.pathname.startsWith('/zh-cn/');
@@ -10,14 +12,23 @@ const t=(en:string,zh:string)=>cn?zh:en;
 <script is:inline>document.documentElement.classList.add('lab-home');if(window.self!==window.top&&new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('physics-embed')</script>
 <section id="mechanics" class="lab-landing" translate="no" data-cn={String(cn)}>
   <div class="workbar"><a href="../">← Physiilab</a><h1>{t('Mechanics','力学工作区')}</h1>
-    <select disabled id="scene" aria-label={t('Scene','场景')}><option value="free">{t('Playground','自由实验')}</option><option value="fall">{t('Free fall','自由落体')}</option><option value="swing">{t('Pendulum','单摆')}</option><option value="collision">{t('Collision','双球碰撞')}</option><option value="spring">{t('Spring','弹簧振子')}</option><option value="incline">{t('Incline','斜面与摩擦')}</option></select>
+    <select disabled id="scene" aria-label={t('Scene','场景')}><option value="free">{t('Playground','自由实验')}</option><option value="fall">{t('Free fall','自由落体')}</option><option value="swing">{t('Pendulum','单摆')}</option><option value="collision">{t('Collision','双球碰撞')}</option><option value="spring">{t('Spring','弹簧振子')}</option><option value="incline">{t('Incline','斜面与摩擦')}</option><option value="space">{t('3D · Space','3D · 空间质点')}</option></select>
   </div>
   <div id="phys-files"></div>
+  <div id="space-lab" hidden></div>
   <div class="bench">
     <div class="shelf">
       <h2>{t('Initial conditions','初始条件')}</h2>
       <p>{t('Editing resets time. Each scene keeps your edits until you leave.','修改参数会重置时间。离开页面前，各场景保留修改。')}</p>
       <div class="layers"><button id="undo">↶ {t('Undo','撤销')}</button><button id="redo">↷ {t('Redo','重做')}</button></div>
+      <details id="illustrate"><summary>{t('Article figure · labels & arrows','文章插图 · 标注与箭头')}</summary>
+        <p>{t('Place a label or arrow, then drag its ends. Copy the snapshot link into a paragraph of its own.','添加文字或箭头后可拖动端点。把快照链接单独放在文章的一段中。')}</p>
+        <label>{t('Reader prompt','读者提示')}<textarea id="prompt-text" rows="2" maxlength="160"></textarea></label>
+        <label>{t('Reader slider','读者滑块')} <select id="reader-key"></select></label>
+        <label><input type="checkbox" id="grid-lines" checked/> {t('Grid','网格')}</label>
+        <div class="layers"><button id="new-label">+ {t('Text','文字')}</button><button id="new-arrow">+ {t('Arrow','箭头')}</button></div>
+        <div id="annotations"></div><button id="preview-figure">{t('Preview as reader','预览文章效果')}</button>
+      </details>
       <div id="objects"><select id="object" aria-label={t('Selected ball','选中小球')}></select><button id="add">{t('+ Ball','＋ 小球')}</button><button id="remove">{t('Remove','移除')}</button></div>
       <details id="build" open>
         <summary>{t('Build a system','自由搭建')}</summary>
@@ -40,6 +51,8 @@ const t=(en:string,zh:string)=>cn?zh:en;
       <button id="restore">{t('Restore preset','恢复预设')}</button>
     </div>
     <div class="view">
+      <button id="leave-preview" hidden>{t('Back to editing','返回编辑')}</button>
+      <strong id="reader-prompt"></strong>
       <div class="meter"><strong id="time"></strong><span>10 × 8 m</span></div>
       <details id="kit"><summary>{t('Measuring tools','测量仪器')}</summary>
         <div class="layers">
@@ -52,6 +65,7 @@ const t=(en:string,zh:string)=>cn?zh:en;
         <div class="layers"><button id="watch"></button><button id="zero">{t('Zero','清零')}</button><strong id="elapsed"></strong></div>
       </details>
       <canvas width="1000" height="800" aria-label={t('Motion and trails','运动与轨迹')}></canvas>
+      <label id="reader-slider" hidden><span></span><input type="range"/><output></output></label>
       <div class="controls"><button id="play">{t('Run','运行')}</button><button id="next">+0.05 s</button><button id="reset">{t('Reset','重置')}</button><select id="rate" aria-label={t('Speed','播放速度')}><option value="0.25">¼×</option><option value="0.5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select></div>
       <div class="controls"><button id="record">{t('Start recording','开始记录')}</button><button id="graphs" aria-expanded="false" aria-controls="measure">{t('Plot','绘图')}</button><button id="export" disabled>↓ CSV</button></div>
       <small id="capture"></small>

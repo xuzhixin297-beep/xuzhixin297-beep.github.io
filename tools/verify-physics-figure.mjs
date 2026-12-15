@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {validDesign,removeBall} from '../src/lib/physics-design.js';
+import {simulation,ball,dt,forcesOn} from '../src/lib/physics-scene.js';
+const a={...ball(2,3,0,2),fx:4,fy:6};
+const c={g:1,e:1,balls:[a]};
+const scene=simulation(c), b=scene.bodies[0];
+assert.deepEqual(forcesOn(b,1).Σ,[4,4]);
+for(let i=0;i<Math.round(1/dt);i++)scene.step();
+assert(Math.abs(b.x-3)<1e-9&&Math.abs(b.y-4)<1e-9);
+const valid=()=>validDesign({version:1,scene:'free',config:c});
+assert(valid());a.fx=51;assert(!valid());a.fx=0;
+c.figure={caption:'方向',control:'0:fx',grid:true,forces:false,trails:true,vectors:false,notes:[{x:5,y:4,u:8,v:3,color:'#abcdef',text:'F',arrow:true}]};
+assert(valid());removeBall(c,0);assert.equal(c.figure.control,'none');c.figure.control='arrow:0';assert(valid());
+c.figure.notes[0].x=-1;assert(!valid());
+console.log('PASS applied force and acceleration, snapshot bounds, control removal, object-free diagram');
