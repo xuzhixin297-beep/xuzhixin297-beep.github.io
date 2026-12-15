@@ -110,13 +110,15 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <summary data-cn="三维方程示例">3D equations</summary>
           <p data-cn="直接输入曲面方程。隐式曲面按网格估算，细节可能遗漏，建议使用连续函数。">Enter a surface equation. Implicit surfaces are sampled and may miss details. Use continuous functions.</p>
           <p>3x+2y+16z=1 · x=2 · (1,2,3)<br/>segment((0,0,0),(a,0,0))<br/>(x,y,z)=(1,2,3)+t(1,0,a)</p>
+          <p data-cn="向量按起点、终点输入。参数曲线默认用 t，可用花括号限制范围。">Enter the start and end of a vector. Use t for curves and braces to restrict its range.</p>
+          <code>vec((1,2,0),(3,a,2)) · vec(P,Q)<br/>(1+t,2-t,3t)&#123;0≤t≤1&#125;</code>
           <button data-preset="sphere">x² + y² + z² = 9</button>
           <button data-preset="torus" data-cn="圆环面">Torus</button>
         </details>
         <details id="syntax">
           <summary data-cn="公式与示例">Formulas & examples</summary>
           <p data-cn="每行一个表达式。按回车或「＋ 添加」换行。a、b 是滑块参数。">One expression per row. Press Enter or ＋ Add for a new row. Sliders control a and b.</p>
-          <code>3x+2y=1 · x=2 · xy=1 · sin(x)=y · x²+y²=4 · A=(1,2)</code>
+          <code>3x+2y=1 · x=2 · xy=1 · sin(x)=y · x²+y²=4 · A=(1,2)<br/>vec((1,2),(3,4)) · vec(A,B)<br/>(cos(t),sin(t))&#123;0≤t≤π&#125;</code>
           <p data-cn="联立方程请分行输入，在齿轮设置中打开数值求解。拖动 a 改变直线斜率。">Enter equations on separate lines and enable Solve in settings. Move a to change the line’s slope.</p>
           <button data-preset="system" data-cn="载入方程组">Try a system</button>
           <p data-cn="精确求解一元一次、二次方程，或二元线性方程组。多项式可展开、合并同类项，二次式可分解。">Solve linear and quadratic equations or linear pairs exactly. Expand or simplify polynomials and factor quadratics.</p>

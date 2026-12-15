@@ -1,4 +1,4 @@
-import { natural } from './math-input.js';
+import { natural, vectorEnds } from './math-input.js';
 import { listValues, dataCommand, calculateData } from './math-data.js';
 import { commands, symbolic } from './math-cas.js';
 import { constructionNames } from './math-geometry.js';
@@ -30,6 +30,7 @@ function prepare(row,r) {
         if (reserved.has(name)) throw Error('reserved');
         text = def[3];
     }
+    if (kind==='function' && vectorEnds(text)) kind='vector';
     const data=kind==='function' && dataCommand(text);
     if (kind==='function' && !def?.[2] && /^\[.*\]$/.test(text)) kind='list';
     else if (data && (!name || !!def[2]===(data[1]==='fit'))) kind='data';
@@ -83,7 +84,7 @@ function expand(text,get,depth=0,exact=false) {
 export function resolveRows(rows,a=0,b=0,r=5) {
     const names=new Map(), duplicate=new Set();
     const result=rows.map((row,i)=>{
-        if (!['function','point','implicit','inequality','parametric'].includes(row.kind)) return {...row};
+        if (!['function','point','implicit','inequality','parametric'].includes(row.kind) && !(row.kind==='vector' && vectorEnds(natural(row.text)))) return {...row};
         try {
             const item=prepare(row,r);
             if (item.name) {
@@ -122,7 +123,18 @@ export function resolveRows(rows,a=0,b=0,r=5) {
             return ref;
         }
         try {
-            if (row.kind==='data' && !names.has(dataCommand(row.text)[1])) {
+            if (row.kind==='vector') {
+                const [p,q]=vectorEnds(row.text).map(s=>{
+                    if (s.startsWith('(')) {
+                        const {x,y}=planePoints('vector',expand(s,get),a,b);
+                        return {x:x[1],y:y[1]};
+                    }
+                    const point=get(s)?.point;
+                    if (!point) throw Error('reference');
+                    return point;
+                });
+                row.endpoints={x:[p.x,q.x],y:[p.y,q.y]};
+            } else if (row.kind==='data' && !names.has(dataCommand(row.text)[1])) {
                 Object.assign(row,calculateData(row,get));
                 if (row.kind==='function') {
                     const f=formula(row.text,false);
@@ -198,7 +210,7 @@ export function resolveRows(rows,a=0,b=0,r=5) {
         } finally { visiting.delete(i); }
     }
     result.forEach((row,i)=>{
-        if (!['function','point','implicit','inequality','parametric','construction','scalar','symbolic','list','data'].includes(row.kind)) return;
+        if (!(row.kind==='vector' && vectorEnds(row.text)) && !['function','point','implicit','inequality','parametric','construction','scalar','symbolic','list','data'].includes(row.kind)) return;
         try { resolve(i,0); }
         catch (err) { row.error=err.message || 'syntax'; }
     });

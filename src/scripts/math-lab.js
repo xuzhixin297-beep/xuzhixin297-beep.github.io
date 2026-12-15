@@ -405,7 +405,7 @@ function update(reset=false, delay=0, editKey=null) {
 function planeTrace(kind,points,id,color) {
     const trace = {...points,type:'scatter',line:{color,width:2.5},connectgaps:false};
     if (kind==='polar') return {...trace,mode:'lines',hovertemplate:'θ = %{customdata:.4g} rad<br>(%{x:.4g}, %{y:.4g})<extra>r'+id+'</extra>'};
-    const x = points.x[1], y = points.y[1], length = Math.hypot(x,y);
+    const x = points.x[1]-points.x[0], y = points.y[1]-points.y[0], length = Math.hypot(x,y);
     const z = kind==='complex', name = (z?'z':'v')+id;
     const value = z ? format(x)+(y<0?' − ':' + ')+format(Math.abs(y))+'i' : '('+format(x)+', '+format(y)+')';
     const info = value+'<br>|'+name+'| = '+format(length)+(length?'<br>θ = '+format(Math.atan2(y,x))+' rad':'');
@@ -448,7 +448,7 @@ async function draw() {
             const data = list[i].direct ?? (kind==='implicit3' ? {trace:implicitSurface(source,+a,+b,r,color)} : kind==='function' ?
                 {points:sample(source,surface,+a,window2?.half ?? r,+b,window2?.center ?? 0)} : geometry(list,i,+a,+b,r));
             if (surface && drafts[mode].rows[i].kind==='function') {
-                const labels={point3:t('Point','空间点'),segment3:t('Segment','线段'),line3:t('Line','空间直线'),plane3:t('Plane','平面'),implicit3:t('Implicit surface','隐式曲面')};
+                const labels={vector3:t('Vector','空间向量'),point3:t('Point','空间点'),segment3:t('Segment','线段'),line3:t('Line','空间直线'),plane3:t('Plane','平面'),implicit3:t('Implicit surface','隐式曲面')};
                 measurement.textContent=labels[kind] ?? '';
                 if(kind==='plane3') data.trace.opacity=.64;
                 if(kind==='point3') measurement.textContent=(name || labels.point3)+' = ('+['x','y','z'].map(k=>format(data.trace[k][0])).join(', ')+')';
@@ -457,7 +457,11 @@ async function draw() {
                 measurement.textContent = data.points.info.replace('点积',t('Dot product','点积')).replace('夹角',t('Angle','夹角'));
                 return;
             }
-            if (kind==='vector' && /v\d+/.test(source)) measurement.textContent = '('+format(data.points.x[1])+', '+format(data.points.y[1])+')';
+            if (kind==='vector' || kind==='vector3') {
+                const coords=data.points ?? data.trace;
+                const delta=(surface?['x','y','z']:['x','y']).map(k=>coords[k][1]-coords[k][0]);
+                measurement.textContent='Δ = ('+delta.map(n=>format(n)).join(', ')+') · |v| = '+format(Math.hypot(...delta));
+            }
             if (!surface && name && data.trace?.mode==='markers') {
                 Object.assign(data.trace,{mode:'markers+text',text:[name],textposition:'top center',name});
                 measurement.textContent = name+' = ('+format(data.trace.x[0])+', '+format(data.trace.y[0])+')';

@@ -5,7 +5,7 @@ import { spaceExamples, spaceHints, spaceTrace } from './math-space.js';
 import { vectorResult } from './math-vectors.js';
 
 export const samples = {...examples,...regionExamples,...spaceExamples,matrix:'mat(0,-1,1,0,g1)',point:'(2, 1)'};
-export const hints = {...regionHints,...spaceHints,matrix:'mat(A,B,C,D,g1) · g1 = #1',polar:'r(θ) ; 0 ; 2*pi',point:'P = (x, y)',vector:'(x,y) · v1+v2 · proj(v1,v2) · dot(v1,v2) · angle(v1,v2) · mat(0,-1,1,0,v1)'};
+export const hints = {...regionHints,...spaceHints,matrix:'mat(A,B,C,D,g1) · g1 = #1',polar:'r(θ) ; 0 ; 2*pi',point:'P = (x, y)',vector:'vec((1,2),(3,4)) · (x,y) · v1+v2 · proj(v1,v2) · dot(v1,v2) · angle(v1,v2) · mat(0,-1,1,0,v1)'};
 export const names = [
     {function:['y','Function','函数'],matrix:['M','Matrix transform','矩阵变换'],point:['P','Point','坐标点'],vector:['v','Vector','向量'],complex:['z','Complex','复数'],polar:['r','Polar','极坐标'],implicit:['F','Implicit','隐函数'],parametric:['C','Parametric','参数曲线'],inequality:['D','Inequality','不等式']},
     {function:['z','Surface','函数曲面'],vector3:['v','Vector','空间向量'],line3:['L','Line','空间直线'],plane3:['Π','Plane','平面'],parametric3:['S','Parametric','参数曲面'],spherical:['ρ','Spherical','球坐标'],cylindrical:['R','Cylindrical','柱坐标']}

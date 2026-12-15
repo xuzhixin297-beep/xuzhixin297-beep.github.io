@@ -1,7 +1,7 @@
 import { parse } from 'mathjs/number';
-import { natural } from './math-input.js';
+import { natural, vectorEnds, parameterRange } from './math-input.js';
 import { formula } from './math-lab.js';
-import { planeTrace, polyline } from './math-space.js';
+import { arrow, planeTrace, polyline } from './math-space.js';
 
 function normalize(source) {
     return natural(source).replaceAll('；',';')
@@ -45,17 +45,33 @@ function coords(text) {
     return parts;
 }
 
-function line(p,d,r,color) {
+function line(p,d,[lo,hi],color) {
     if (!d.some(Boolean)) throw Error('domain');
-    return polyline([-r,r].map(t=>p.map((v,i)=>v+t*d[i])),color);
+    return polyline([lo,hi].map(t=>p.map((v,i)=>v+t*d[i])),color);
 }
 
 const pointDefinition=/^([A-Z]\w*)\s*=\s*(\(.*\))$/;
 const parameter=/(?<![a-zA-Z_])t\b/;
 
 export function resolveSpaceRows(rows,a=0,b=0,r=5) {
-    const points=new Map();
-    const tuple=s=>coords(normalize(s)).map(v=>{
+    const points=new Map(), constants=new Map();
+    // Keep single-letter coordinate definitions local to space tuples. Sliders own a,b.
+    for (const row of rows) {
+        if (row.kind!=='function' || row.text.length>160) continue;
+        const def=/^([c-w])\s*=\s*([^=,;{}#\r\n]+)$/.exec(natural(row.text));
+        if (!def || def[1]==='t') continue;
+        let value;
+        try { value=formula(def[2],true,b)(NaN,NaN,a); } catch { value=NaN; }
+        constants.set(def[1],constants.has(def[1])?null:value);
+    }
+    function scalar(name) {
+        const value=constants.get(name);
+        if (value===null) throw Error('duplicate');
+        if (!Number.isFinite(value)) throw Error('domain');
+        return value;
+    }
+    const substitute=s=>s.replace(/(?<![A-Za-z_])[c-w]\b/g,k=>constants.has(k)?`(${scalar(k)})`:k);
+    const tuple=s=>coords(normalize(substitute(s))).map(v=>{
         const n=formula(v,true,b)(NaN,NaN,a);
         if (!Number.isFinite(n)) throw Error('domain');
         return n;
@@ -79,34 +95,46 @@ export function resolveSpaceRows(rows,a=0,b=0,r=5) {
         return tuple(points.get(s));
     }
     return resolved.map(row=>{
-        if (row.kind!=='function' || !row.text) return row;
-        const {text,color}=row;
+        if (!row.text) return row;
+        const raw=natural(row.text);
+        if (row.kind!=='function' && !(row.kind==='vector3' && vectorEnds(raw)) &&
+            !(row.kind==='line3' && parameter.test(normalize(raw))) && !(row.kind==='plane3' && raw.includes('='))) return row;
+        const {color}=row;
+        const [text,...bounds]=parameterRange(raw);
         const direct=(kind,trace)=>({...row,kind,direct:{trace}});
         try {
-            if (text.length>160) throw Error('length');
+            if (row.text.length>160) throw Error('length');
             if (/[#\r\n]/.test(text)) throw Error('syntax');
             if (![a,b,r].every(Number.isFinite) || r<=0) throw Error('domain');
+            const def=/^([c-w])\s*=/.exec(text);
+            if (def && constants.has(def[1])) return {...row,kind:'scalar',name:def[1],value:scalar(def[1])};
+            const range=bounds.length ? bounds.map(s=>formula(substitute(s),false,b)(NaN,0,a)) : [-r,r];
+            if (!(range[0]<range[1]) || !Number.isFinite(range[1]-range[0])) throw Error('domain');
+            if (bounds.length && !parameter.test(normalize(text))) throw Error('syntax');
+            const ends=vectorEnds(text);
+            if (ends) return direct('vector3',arrow(point(ends[1]),color,point(ends[0])));
             const command=/^(segment|line)\s*\(\s*(\(.*\)|\w+)\s*[,;]\s*(\(.*\)|\w+)\s*\)$/i.exec(text);
             if (command) {
                 const p=point(command[2]), q=point(command[3]);
-                if (command[1].toLowerCase()==='line') return direct('line3',line(p,q.map((v,i)=>v-p[i]),r,color));
+                if (command[1].toLowerCase()==='line') return direct('line3',line(p,q.map((v,i)=>v-p[i]),range,color));
                 return direct('segment3',{...polyline([p,q],color),mode:'lines+markers',marker:{color,size:4}});
             }
-            const assignments=/^x\s*=\s*([^,;]+)[,;]\s*y\s*=\s*([^,;]+)[,;]\s*z\s*=\s*([^,;]+)$/.exec(text);
+            const assignments=/^x\s*(?:\(t\))?\s*=\s*([^,;]+)[,;]\s*y\s*(?:\(t\))?\s*=\s*([^,;]+)[,;]\s*z\s*(?:\(t\))?\s*=\s*([^,;]+)$/.exec(text);
             const body=assignments ? `(${assignments.slice(1).join(',')})` :
                 text.replace(/^(?:\(\s*x\s*,\s*y\s*,\s*z\s*\)|[A-Z]\w*|[a-zA-Z]\s*\(t\))\s*=\s*/,'');
             const vector=/^(\(.*\)|\w+)\s*([+-])\s*t\s*\*?\s*(\(.*\))$/.exec(body);
-            if (vector) return direct('line3',line(point(vector[1]),tuple(vector[3]).map(v=>vector[2]==='-'?-v:v),r,color));
+            if (vector) return direct('line3',line(point(vector[1]),tuple(vector[3]).map(v=>vector[2]==='-'?-v:v),range,color));
             if (body.startsWith('(') && body.includes(',') && !body.includes('{')) {
-                const source=normalize(body);
+                const source=normalize(substitute(body));
                 if (parameter.test(source)) {
                     const f=coords(source).map(s=>formula(s.replace(/(?<![a-zA-Z_])t\b/g,'x'),true,b));
-                    return direct('line3',polyline(Array.from({length:129},(_,i)=>f.map(fn=>fn(r*(i/64-1),0,a))),color));
+                    return direct('line3',polyline(Array.from({length:129},(_,i)=>f.map(fn=>fn(range[0]+(range[1]-range[0])*i/128,0,a))),color));
                 }
                 const [x,y,z]=row.name ? point(row.name) : tuple(body);
                 return direct('point3',{type:'scatter3d',mode:'markers',x:[x],y:[y],z:[z],marker:{color,size:6}});
             }
-            row.text=normalize(text);
+            if (bounds.length) throw Error('syntax');
+            row={...row,text:normalize(text)};
             const sides=row.text.split(/(?<![<>])=/);
             if (sides.length===1 || (sides.length===2 && sides[0].trim()==='z' && !/(?<![a-zA-Z_])z\b/.test(sides[1]))) return row;
             if (sides.length!==2 || sides.some(s=>!s.trim() || /[<>?{}]/.test(s))) throw Error('syntax');

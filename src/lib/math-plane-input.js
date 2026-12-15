@@ -1,3 +1,4 @@
+import { parameterRange } from './math-input.js';
 import { outside, hasY } from './math-relations.js';
 import { construct } from './math-geometry.js';
 import { planePoints } from './math-plane.js';
@@ -33,8 +34,8 @@ export function planeNotation(source,r) {
         .replace(/^(x\s*(?:\(\s*t\s*\))?\s*=[^;]+);\s*(?=y\s*(?:\(\s*t\s*\))?\s*=)/,'$1,');
     const point=/^([A-Z]\d*)\s*(\(.*\))$/.exec(text);
     if (point && pair(point[2])) return `${point[1]}=${point[2]}`;
-    const [head,...bounds]=fields(text,';');
-    const body=head.replace(/^(?:\(\s*x\s*,\s*y\s*\)|r\s*\(\s*t\s*\))\s*=\s*/, '');
+    const [head,...bounds]=fields(parameterRange(text).join(';'),';');
+    const body=head.replace(/^(?:\(\s*x\s*,\s*y\s*\)|[a-wA-Z]\s*\(\s*t\s*\))\s*=\s*/, '');
     const vector=/^(\(.*\))\s*([+-])\s*t\s*\*?\s*(\(.*\))$/.exec(body);
     let coords;
     if (vector) {

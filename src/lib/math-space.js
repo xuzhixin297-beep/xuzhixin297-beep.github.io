@@ -1,3 +1,4 @@
+import { natural, vectorEnds } from './math-input.js';
 import { formula } from './math-lab.js';
 
 export const spaceExamples = {
@@ -10,8 +11,8 @@ export const spaceExamples = {
 };
 
 export const spaceHints = {
-    vector3: '(x, y, z)',
-    line3: '(x₀,y₀,z₀); (dx,dy,dz) · P+tD',
+    vector3: 'vec((1,2,0),(3,a,2)) · (x,y,z)',
+    line3: '(1+t,2-t,3t) · (x₀,y₀,z₀); (dx,dy,dz)',
     plane3: 'A,B,C,D · Ax+By+Cz=D',
     parametric3: '(x(u,v), y(u,v), z(u,v)) · u,v ∈ [−r,r]',
     spherical: 'ρ(θ,φ) · θ ∈ [0,2π], φ ∈ [0,π]',
@@ -42,15 +43,16 @@ export function polyline(points, color) {
     return {type:'scatter3d', mode:'lines', x,y,z, line:{color,width:6}};
 }
 
-function arrow(tip, color) {
-    const [x,y,z] = tip;
+export function arrow(tip, color, start=[0,0,0]) {
+    const delta=tip.map((v,i)=>v-start[i]);
+    const [x,y,z] = delta;
     const length = Math.hypot(x,y,z);
     if (!length || !Number.isFinite(length)) throw Error('domain');
     // Choose a perpendicular that stays nonzero even for a vertical arrow.
     const side = Math.abs(z)<0.9*length ? [-y,x,0] : [0,-z,y];
     const scale = 0.07*length/Math.hypot(...side);
-    const wing = sign => tip.map((v,i)=>0.82*v+sign*scale*side[i]);
-    return polyline([[0,0,0],tip,wing(1),tip,wing(-1)],color);
+    const wing = sign => tip.map((v,i)=>v-0.18*delta[i]+sign*scale*side[i]);
+    return polyline([start,tip,wing(1),tip,wing(-1)],color);
 }
 
 function surface(point, color, steps=64) {
@@ -94,7 +96,10 @@ export function spaceTrace(kind, text, a, b, r, color) {
         return values;
     };
     const span = t=>r*(2*t-1);
-    if (kind==='vector3') return arrow(constants(text),color);
+    if (kind==='vector3') {
+        const ends=vectorEnds(natural(text));
+        return ends ? arrow(constants(ends[1]),color,constants(ends[0])) : arrow(constants(text),color);
+    }
     if (kind==='line3') {
         const parts = text.split(/[;；]/);
         if (parts.length!==2) throw Error('syntax');
