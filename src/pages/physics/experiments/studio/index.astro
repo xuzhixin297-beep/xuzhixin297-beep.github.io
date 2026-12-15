@@ -16,6 +16,7 @@ const t=(en:string,zh:string)=>cn?zh:en;
       <h2>{t('Initial conditions','初始条件')}</h2>
       <p>{t('Editing resets time. Each scene keeps your edits until you leave.','修改参数会重置时间。离开页面前，各场景保留修改。')}</p>
       <div id="objects"><select id="object" aria-label={t('Selected ball','选中小球')}></select><button id="add">{t('+ Ball','＋ 小球')}</button><button id="remove">{t('Remove','移除')}</button></div>
+      <button id="attach" hidden></button>
       <div id="fields"></div>
       <div id="notice" role="status"></div>
       <div class="layers">
@@ -28,6 +29,16 @@ const t=(en:string,zh:string)=>cn?zh:en;
     </div>
     <div class="view">
       <div class="meter"><strong id="time"></strong><span>10 × 8 m</span></div>
+      <details id="kit"><summary>{t('Measuring tools','测量仪器')}</summary>
+        <div class="layers">
+          <label><input id="ruler" type="checkbox"/> {t('Ruler & angle','刻度尺与角度')}</label>
+          <label>{t('Strobe','频闪')} <select id="flash"><option value="0">{t('Off','关')}</option><option value="24">0.05 s</option><option value="48">0.1 s</option><option value="96">0.2 s</option></select></label>
+        </div>
+        <div id="ends" hidden>{t('Drag P and Q · angle from +x','拖动 P、Q 端点 · 相对 x 正轴')}<div class="endgrid">{['Px','Py','Qx','Qy'].map(id=><label>{id}<input id={id} type="number" min="0" max={id.endsWith('x')?10:8} step="0.01"/></label>)}</div><strong id="distance"></strong></div>
+        <div class="layers"><label>{t('Gate · ball centre','光电门 · 球心')} <select id="gate"><option value="off">{t('Off','关')}</option><option value="y">y =</option><option value="x">x =</option></select></label><label id="gate-pos" hidden><input id="level" type="number" min="0" max="8" step="0.01" value="4"/> m</label></div>
+        <div id="crossing"></div>
+        <div class="layers"><button id="watch"></button><button id="zero">{t('Zero','清零')}</button><strong id="elapsed"></strong></div>
+      </details>
       <canvas width="1000" height="800" aria-label={t('Motion and trails','运动与轨迹')}></canvas>
       <div class="controls"><button id="play">{t('Run','运行')}</button><button id="next">+0.05 s</button><button id="reset">{t('Reset','重置')}</button><select id="rate" aria-label={t('Speed','播放速度')}><option value="0.25">¼×</option><option value="0.5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select></div>
       <div class="controls"><button id="record">{t('Start recording','开始记录')}</button><button id="graphs" aria-expanded="false" aria-controls="measure">{t('Plot','绘图')}</button><button id="export" disabled>↓ CSV</button></div>
@@ -47,6 +58,11 @@ const t=(en:string,zh:string)=>cn?zh:en;
 </SiteLayout>
 <script>import '../../../../scripts/physics-studio.js';</script>
 <style>
+#mechanics [hidden]{display:none}
+#kit{width:min(100%,70dvh,850px);font:14px/1.5 system-ui;margin:0 0 10px;font-variant-numeric:tabular-nums}
+#kit summary{cursor:pointer;color:var(--lab-action);font-weight:650}
+#kit .layers{align-items:center}#level{width:6em}.endgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.endgrid input{width:100%;box-sizing:border-box}
+
 #measure{min-width:0;padding:16px;background:var(--card-background)}#measure a{display:block;margin-top:18px;color:var(--text-color)}
 .layers{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;accent-color:var(--lab-action)}
 #force-values{font:13px/1.7 system-ui;font-variant-numeric:tabular-nums;margin-bottom:12px}

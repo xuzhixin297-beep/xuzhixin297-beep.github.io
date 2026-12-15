@@ -1,3 +1,4 @@
+import {instruments} from './physics-instruments.js';
 import {columns,sample,csv,limit} from '../lib/physics-record.js';
 import {plot} from './experiment-plot.js';
 import {forcesOn,simulation,dt,preset,ball,fits,radius} from '../lib/physics-scene.js';
@@ -5,6 +6,7 @@ const root=document.querySelector('#mechanics'), get=id=>root.querySelector('#'+
 const t=(en,zh)=>root.dataset.cn==='true'?zh:en;
 const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
 const scene=get('scene'),object=get('object'),play=get('play');
+const kit=instruments(get,t,draw);
 const drafts=new Map(),colors=['#078379','#d45a23','#5066ca','#a64684','#887026','#48772c'];
 const name=i=>String.fromCharCode(65+i);
 let config,world,selected=0,ticks,paths,running=false,last,debt,frame,drag;
@@ -42,7 +44,7 @@ get('wide').onclick=e=>{
 record.onclick=()=>{
     if(active)return stop();
     if(data&&!confirm(t('Replace the previous recording?','替换上一次记录？未导出的数据将丢失。')))return;
-    data={labels:columns(world.bodies.length,!!config.k),rows:[],title:scene.selectedOptions[0].textContent,g:config.g};
+    data={labels:columns(world.bodies.length,world.bodies.some(b=>b.elastic!==undefined)),rows:[],title:scene.selectedOptions[0].textContent,g:config.g};
     active=true;startTick=ticks;capture();show(true);run(true);
 };
 get('export').onclick=()=>{
@@ -90,6 +92,15 @@ function draw(){
     if(config.length){
         const b=world.bodies[0];ctx.beginPath();ctx.moveTo(500,400);ctx.lineTo(b.x*100,800-b.y*100);ctx.stroke();ctx.fillStyle=ink;ctx.fillRect(491,391,18,18);
     }
+    for(const b of world.bodies)if(b.anchor){
+        const {ax,ay}=b.anchor;
+        const len=100*Math.hypot(b.x-ax,b.y-ay);
+        ctx.save();ctx.translate(100*ax,800-100*ay);ctx.rotate(Math.atan2(ay-b.y,b.x-ax));
+        ctx.strokeStyle=ctx.fillStyle='#8656ca';ctx.fillRect(-12,-12,24,24);
+        ctx.beginPath();ctx.moveTo(0,0);
+        for(let i=1;i<19;i++)ctx.lineTo(i*len/19,(i%2?1:-1)*Math.min(14,len/10));
+        ctx.lineTo(len,0);ctx.stroke();ctx.restore();
+    }
     world.bodies.forEach((b,i)=>{
         const x=b.x*100,y=800-b.y*100;
         ctx.strokeStyle=colors[i];ctx.beginPath();
@@ -109,11 +120,12 @@ function draw(){
         [b.x,b.y,b.vx,b.vy,b.m*(b.vx**2+b.vy**2)/2].forEach((v,j)=>cells[j+1].textContent=v.toFixed(2));
     });
     forceDiagram(world.bodies[selected]);
+    kit.paint(ctx,world.bodies,colors);
     get('time').textContent=`t = ${(ticks*dt).toFixed(3)} s`;
 }
 function advance(count){
     for(let k=0;k<count;k++){
-        world.step();ticks++;
+        world.step();ticks++;kit.step(world.bodies,ticks);
         if(active&&(ticks-startTick)%24===0)capture();
         if(ticks%8===0) world.bodies.forEach((b,i)=>{
             paths[i].push([100*b.x,800-100*b.y]);if(paths[i].length>360) paths[i].shift();
@@ -131,7 +143,7 @@ function run(on){
     if(on) frame=requestAnimationFrame(loop);
 }
 function reset(){
-    stop();run(false);ticks=debt=0;world=simulation(config);refresh();
+    stop();run(false);ticks=debt=0;kit.reset();world=simulation(config);refresh();
     paths=world.bodies.map(b=>[[100*b.x,800-100*b.y]]);
     const table=root.querySelector('tbody');table.replaceChildren();
     world.bodies.forEach((_,i)=>{const row=table.insertRow();row.insertCell().textContent=name(i);for(let j=0;j<5;j++) row.insertCell()});
@@ -179,10 +191,24 @@ function panel(){
         }
     }
     if(b) field(b,'m',t('Mass','质量')+' (kg)',.1,20);
+    get('attach').hidden=scene.value!=='free'||!b;
+    get('attach').textContent=b?.anchor?t('Detach spring','拆除弹簧'):t('+ Fixed spring','＋ 固定点弹簧');
+    if(b?.anchor){
+        field(b.anchor,'ax',t('Anchor x','锚点 x')+' (m)',0,10);
+        field(b.anchor,'ay',t('Anchor y','锚点 y')+' (m)',0,8);
+        field(b.anchor,'rest',t('Rest length','原长')+' (m)',.1,10);
+        field(b.anchor,'stiffness',t('Stiffness','劲度系数')+' (N/m)',.1,100);
+    }
     get('hint').textContent=config.k?t('Frictionless · released from rest · Es = ½kΔx²','光滑水平面 · 静止释放 · 弹性势能 Es = ½kΔx²'):
         config.slope!==undefined?t('6 m slide · no rolling · μs = μk · stops at the end','6 m 斜面 · 只滑动不滚动 · 静、动摩擦系数相同 · 末端挡停'):
         config.length?t('Drag the bob to set the release angle.','拖动摆球设置释放角度。'):t('Tap empty space to add a ball (max 6). Drag a ball to reposition. Grid: 1 m.','点空白处加球（最多 6 个），拖动改初始位置。每格 1 m。');
 }
+get('attach').onclick=()=>{
+    const b=config.balls[selected];
+    if(b.anchor)delete b.anchor;
+    else b.anchor={ax:b.x,ay:b.y>5?8:Math.min(8,b.y+3),rest:1.5,stiffness:15};
+    panel();reset();
+};
 function load(){
     if(!drafts.has(scene.value)) drafts.set(scene.value,preset(scene.value));
     config=drafts.get(scene.value);selected=0;drag=null;panel();reset();
@@ -204,19 +230,21 @@ play.onclick=()=>run(!running);
 get('next').onclick=()=>{run(false);advance(24)};
 get('reset').onclick=reset;
 document.addEventListener('visibilitychange',()=>{if(document.hidden) run(false)});
-function coords(e){
+function coords(e,margin=.3){
     const r=canvas.getBoundingClientRect();
-    const clamp=(v,max)=>Math.max(.3,Math.min(max-.3,Math.round(v*100)/100));
+    const clamp=(v,max)=>Math.max(margin,Math.min(max-margin,Math.round(v*100)/100));
     return [clamp((e.clientX-r.left)*10/r.width,10),clamp((r.bottom-e.clientY)*8/r.height,8)];
 }
 canvas.onpointerdown=e=>{
-    if(config.k||config.slope!==undefined||!e.isPrimary||e.button!==0)return;
+    if(!e.isPrimary||e.button!==0)return;
+    if(kit.start(...coords(e,0))){drag=e.pointerId;canvas.setPointerCapture(drag);return}
+    if(config.k||config.slope!==undefined)return;
     const [x,y]=coords(e),i=world.bodies.findIndex(b=>Math.hypot(x-b.x,y-b.y)<.45);
     if(i<0)return add(ball(x,y));
     run(false);selected=i;panel();draw();drag=e.pointerId;canvas.setPointerCapture(drag);
 };
 canvas.onpointermove=e=>{
-    if(drag!==e.pointerId)return;
+    if(drag!==e.pointerId||kit.move(...coords(e,0)))return;
     const [x,y]=coords(e);
     if(config.length) config.angle=Math.max(-175,Math.min(175,Math.round(Math.atan2(x-5,4-y)*180/Math.PI)));
     else{
@@ -226,6 +254,6 @@ canvas.onpointermove=e=>{
     reset();
     for(const key of config.length?['angle']:['x','y']) get('param-'+key).value=(config.length?config:config.balls[selected])[key];
 };
-canvas.onlostpointercapture=()=>drag=null;
+canvas.onlostpointercapture=()=>{drag=null;kit.end()};
 scene.value=new URLSearchParams(location.search).get('scene')||'free';
 if(!scene.value)scene.value='free';load();

@@ -14,8 +14,8 @@ export function csv({labels,rows}){
 }
 export function parseRecord(text){
     const [head,...lines]=text.trim().split(/\r?\n/);
-    const spring=head===columns(1,true).join(',');
-    const n=spring?1:(head.split(',').length-1)/quantities.length;
+    const spring=head.split(',').includes('A Es (J)');
+    const n=(head.split(',').length-1)/(quantities.length+Number(spring));
     if(!Number.isInteger(n)||n<1||n>6||columns(n,spring).join(',')!==head||!lines.length||lines.length>limit) throw Error('record');
     const labels=columns(n,spring);
     let previous=-1;
