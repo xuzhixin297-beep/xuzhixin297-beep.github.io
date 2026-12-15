@@ -1,0 +1,6 @@
+.experiment-plot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0;min-width:0}
+.experiment-plot label{display:flex;align-items:center;gap:5px;min-width:0}
+.experiment-plot select{width:100%;min-width:0;padding:8px;border-radius:7px;color:inherit;background:var(--card-background);border:1px solid var(--border-color)}
+.experiment-plot canvas,.experiment-plot small{grid-column:1/-1;width:100%;height:auto}
+.experiment-plot canvas{display:block;background:#f8fafc;border-radius:10px}
+.experiment-plot small{font:13px/1.5 system-ui;text-align:center}

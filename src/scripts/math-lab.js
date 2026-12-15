@@ -1,3 +1,4 @@
+import '../styles/experiment-plot.css';
 import { setupGuide } from './math-guide.js';
 import { setupMathImport } from './math-import.js';
 import '../styles/math-import.css';

@@ -1,3 +1,5 @@
+import {columns,sample,csv,limit} from '../lib/physics-record.js';
+import {plot} from './experiment-plot.js';
 import {simulation,dt,preset,ball,fits,radius} from '../lib/physics-scene.js';
 const root=document.querySelector('#mechanics'), get=id=>root.querySelector('#'+id);
 const t=(en,zh)=>root.dataset.cn==='true'?zh:en;
@@ -6,6 +8,48 @@ const scene=get('scene'),object=get('object'),play=get('play');
 const drafts=new Map(),colors=['#078379','#d45a23','#5066ca','#a64684','#887026','#48772c'];
 const name=i=>String.fromCharCode(65+i);
 let config,world,selected=0,ticks,paths,running=false,last,debt,frame,drag;
+const graph=plot(get('chart'),t),record=get('record'),side=get('measure');
+let data,active=false,startTick;
+function refresh(){
+    record.disabled=!world.bodies.length;
+    record.setAttribute('aria-pressed',String(active));
+    record.textContent=active?t('Stop recording','停止记录'):t('Start recording','开始记录');
+    get('export').disabled=active||!data;
+    if(!data)return;
+    const state=active?t('Recording','记录中'):data.rows.length===limit?t('Limit reached','已达上限'):t('Stopped','已停止');
+    get('capture').textContent=`${state} · ${data.title} · ${data.rows.length} · ${data.rows[0][0].toFixed(3)}–${data.rows.at(-1)[0].toFixed(3)} s`;
+    if(!side.hidden)graph(data);
+}
+function capture(){
+    data.rows.push(sample(ticks*dt,world.bodies,data.g));
+    if(data.rows.length===limit)active=false;
+    refresh();
+}
+function stop(){
+    if(!active)return;
+    active=false;
+    if(data.rows.at(-1)[0]!==ticks*dt)capture();else refresh();
+}
+function show(open){
+    side.hidden=!open;get('graphs').setAttribute('aria-expanded',String(open));
+    get('graphs').textContent=open?t('Hide plot','隐藏绘图'):t('Plot','绘图');refresh();
+}
+get('graphs').onclick=()=>show(side.hidden);
+get('wide').onclick=e=>{
+    const wide=e.target.getAttribute('aria-pressed')!=='true';
+    e.target.setAttribute('aria-pressed',String(wide));e.target.textContent=wide?t('Shrink','收起'):t('Expand','展开');
+};
+record.onclick=()=>{
+    if(active)return stop();
+    if(data&&!confirm(t('Replace the previous recording?','替换上一次记录？未导出的数据将丢失。')))return;
+    data={labels:columns(world.bodies.length),rows:[],title:scene.selectedOptions[0].textContent,g:config.g};
+    active=true;startTick=ticks;capture();show(true);run(true);
+};
+get('export').onclick=()=>{
+    const link=document.createElement('a');link.download=`Physiilab-${Date.now()}.csv`;
+    link.href=URL.createObjectURL(new Blob([csv(data)],{type:'text/csv;charset=utf-8'}));
+    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+};
 function draw(){
     const ink=getComputedStyle(root).color;
     ctx.clearRect(0,0,1000,800);ctx.strokeStyle=ink;ctx.globalAlpha=.14;ctx.lineWidth=2;
@@ -18,10 +62,17 @@ function draw(){
     world.bodies.forEach((b,i)=>{
         const x=b.x*100,y=800-b.y*100;
         ctx.strokeStyle=colors[i];ctx.beginPath();
-        for(const [u,v] of paths[i]) ctx.lineTo(u,v);
+        if(get('trails').checked)for(const [u,v] of paths[i]) ctx.lineTo(u,v);
         ctx.globalAlpha=.45;ctx.stroke();ctx.globalAlpha=1;
         ctx.fillStyle=colors[i];ctx.beginPath();ctx.arc(x,y,100*radius,0,Math.PI*2);ctx.fill();
         if(i===selected){ctx.beginPath();ctx.arc(x,y,38,0,Math.PI*2);ctx.stroke()}
+        if(get('vectors').checked && Math.hypot(b.vx,b.vy)>.01){
+            const angle=Math.atan2(-b.vy,b.vx),len=Math.hypot(b.vx,b.vy)*15;
+            ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.translate(30,0);
+            ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len,0);
+            const tip=Math.min(14,len*.5);
+            ctx.lineTo(len-tip,-tip*.6);ctx.moveTo(len,0);ctx.lineTo(len-tip,tip*.6);ctx.stroke();ctx.restore();
+        }
         ctx.fillStyle='white';ctx.font='bold 32px system-ui';ctx.textAlign='center';ctx.fillText(name(i),x,y+11);
         const cells=root.querySelector('tbody').rows[i].cells;
         [b.x,b.y,b.vx,b.vy,b.m*(b.vx**2+b.vy**2)/2].forEach((v,j)=>cells[j+1].textContent=v.toFixed(2));
@@ -31,6 +82,7 @@ function draw(){
 function advance(count){
     for(let k=0;k<count;k++){
         world.step();ticks++;
+        if(active&&(ticks-startTick)%24===0)capture();
         if(ticks%8===0) world.bodies.forEach((b,i)=>{
             paths[i].push([100*b.x,800-100*b.y]);if(paths[i].length>360) paths[i].shift();
         });
@@ -47,7 +99,7 @@ function run(on){
     if(on) frame=requestAnimationFrame(loop);
 }
 function reset(){
-    run(false);ticks=debt=0;world=simulation(config);
+    stop();run(false);ticks=debt=0;world=simulation(config);refresh();
     paths=world.bodies.map(b=>[[100*b.x,800-100*b.y]]);
     const table=root.querySelector('tbody');table.replaceChildren();
     world.bodies.forEach((_,i)=>{const row=table.insertRow();row.insertCell().textContent=name(i);for(let j=0;j<5;j++) row.insertCell()});
@@ -105,6 +157,7 @@ get('add').onclick=()=>{
 };
 get('remove').onclick=()=>{config.balls.splice(selected,1);selected=Math.max(0,selected-1);panel();reset()};
 object.onchange=()=>{selected=object.selectedIndex;panel();draw()};
+get('trails').onchange=get('vectors').onchange=draw;
 scene.onchange=load;
 get('restore').onclick=()=>{drafts.delete(scene.value);load()};
 play.onclick=()=>run(!running);

@@ -1,3 +1,5 @@
+import {parseRecord} from '../lib/physics-record.js';
+import {plot} from './experiment-plot.js';
 import { importPairs, readCSV } from '../lib/math-import.js';
 
 function diagnostics(host,row,index,t) {
@@ -57,8 +59,13 @@ export function setupMathImport(host,t,replace) {
     $('small').textContent=t('2–64 numeric pairs, separated by tabs or commas. Optional X,Y header. Up to 160 characters per list including X=[…].','2–64 行数字，以制表符或逗号分列，可含 X,Y 表头。每列含 X=[…] 最多 160 字符。');
     paste.placeholder='X\tY\n1\t2\n2\t5';
     apply.textContent=t('Import pasted data','导入粘贴数据');
-    $('[for="math-csv"]').textContent=t('Or choose a CSV (UTF-8, ≤32 KiB)','或选择 CSV（UTF-8，≤32 KiB）');
+    const experiment=document.createElement('div');
+    panel.append(experiment);
+    const render=plot(experiment,t);
+    experiment.hidden=true;
+    $('[for="math-csv"]').textContent=t('CSV · X,Y ≤32 KiB or Physiilab ≤12 MiB','CSV · 两列数据 ≤32 KiB 或 Physiilab ≤12 MiB');
     const errors={
+        record:t('Invalid Physiilab CSV.','实验 CSV 无效，请重新导出。'),
         file:t('Choose a .csv file.','请选择 .csv 文件。'),
         read:t('Cannot read file. Save as UTF-8 CSV and retry.','无法读取，请另存为 UTF-8 CSV 后重试。'),
         size:t('Limit: 32 KiB.','数据上限为 32 KiB。'),
@@ -74,6 +81,14 @@ export function setupMathImport(host,t,replace) {
         status.textContent=t('Checking…','正在检查…');
         let data;
         try {
+            if(source && /\.csv$/i.test(source.name) && source.size<=12*1024**2 && (await source.slice(0,16).text()).startsWith('t (s),A x (m)')){
+                const text=await source.text();
+                if(current!==revision)return;
+                const record=parseRecord(text);
+                experiment.hidden=false;render(record);
+                status.textContent=t('Physiilab · temporary plot, not saved with expressions.','Physiilab · 临时图表，不随表达式保存。');
+                return;
+            }
             const text=source ? await readCSV(source) : paste.value;
             if (current!==revision) return;
             if (rows.length!==initial.length || rows.some((row,i)=>row.text!==initial[i])) {
@@ -90,7 +105,7 @@ export function setupMathImport(host,t,replace) {
             status.textContent=t('Cancelled. Data unchanged.','已取消，原数据未变。');
             return;
         }
-        replace(data.texts);
+        experiment.hidden=true;replace(data.texts);
         if (!source) paste.value='';
         status.textContent=t(`Imported ${data.count} pairs.`,`已导入 ${data.count} 对数据。`);
     }

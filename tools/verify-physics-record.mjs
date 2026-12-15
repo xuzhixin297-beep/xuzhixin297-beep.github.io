@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {columns,sample,csv,parseRecord,limit} from '../src/lib/physics-record.js';
+import {ball} from '../src/lib/physics-scene.js';
+const bodies=Array.from({length:6},(_,i)=>({...ball(i+1,2,3,2),vy:-4}));
+const rows=Array.from({length:limit},(_,i)=>sample(i/20,bodies,10));
+assert.deepEqual(rows[0].slice(0,11),[0,1,2,3,-4,5,25,40,65,6,-8]);
+const data={labels:columns(6),rows};
+const text=csv(data);
+assert.deepEqual(parseRecord(text),data);
+assert.equal(rows.at(-1)[0],300);
+assert.equal(data.labels.length,61);
+for(const bad of [text+'\n'+rows[0],text.replace('0,1,2','0,=1,2'),text.replace('0.05,','0,'),text.replace('A x','A z')]) assert.throws(()=>parseRecord(bad));
+console.log('PASS: 6001 samples × 61 columns, energies, momentum, invalid input');

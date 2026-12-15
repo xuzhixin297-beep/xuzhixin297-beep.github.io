@@ -21,14 +21,14 @@ const presets=[
       <div class="tiles">
         {Object.entries({free:['Physics playground','自由物理实验室'],fall:['Free fall','自由落体'],swing:['Simple pendulum','单摆实验'],collision:['Collisions','双球碰撞']}).map(([key,names])=><a href={`./studio/?scene=${key}`}>{names[cn?1:0]}<span>↗</span></a>)}
       </div>
-      <h2 style="margin-top:24px">{cn?'多摆预设':'Pendulum presets'}</h2>
-      <p>{cn?'选择一个起点，再自由调整。':'Pick a starting point, then make it yours.'}</p>
+      <details><summary>{cn?'多摆预设 · 4 种':'Pendulum presets · 4'}</summary>
       <div class="tiles">
       {presets.map(([n,a,en,zh,d])=><button type="button" data-links={n} data-angle={a}>
         <svg viewBox="0 0 40 40" aria-hidden="true"><path d={d} stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/><circle cx="10" cy="5" r="4" fill="#e88645"/></svg>
         {cn?zh:en}<small>{a}°</small></button>)}
       </div>
       <p>{cn?'试试双摆，开启对照摆。初始角度只差 0.01°，末端轨迹多久会分开？':'Try the double pendulum with comparison on. How long before a 0.01° difference becomes visible?'}</p>
+      </details>
     </div>
     <div class="studio loom">
       <h2>{cn?'从周期到混沌':'From rhythm to chaos'}</h2>
@@ -50,6 +50,10 @@ const presets=[
 </SiteLayout>
 <script>import '../../../scripts/physiilab.js';</script>
 <style>
+summary{cursor:pointer;padding:18px 0 0;font-weight:600}
+#physiilab .shelf{align-self:center;border:none}
+#physiilab .tiles a:first-child{background:var(--lab-action);color:white}
+#physiilab .tiles a:first-child span{color:white}
 .tiles button{font-weight:600;text-align:left}
 .tiles button[aria-pressed=true]{border-color:#198e88;background:color-mix(in srgb,#198e88 12%,var(--page-background))}
 small{margin-left:auto;color:var(--secondary-text)}
