@@ -1,0 +1,44 @@
+---
+import SiteLayout from '../../../../layouts/SiteLayout.astro';
+import '../../../../styles/lab-home.css';
+const cn=Astro.url.pathname.startsWith('/zh-cn/');
+const t=(en:string,zh:string)=>cn?zh:en;
+---
+<SiteLayout title={t('Mechanics · Physiilab','力学工作区 · Physiilab')} description="Build and measure a mechanics experiment.">
+<script is:inline>document.documentElement.classList.add('lab-home')</script>
+<section id="mechanics" class="lab-landing" translate="no" data-cn={String(cn)}>
+  <div class="workbar"><a href="../">← Physiilab</a><h1>{t('Mechanics','力学工作区')}</h1>
+    <select id="scene" aria-label={t('Scene','场景')}><option value="free">{t('Playground','自由实验')}</option><option value="fall">{t('Free fall','自由落体')}</option><option value="swing">{t('Pendulum','单摆')}</option><option value="collision">{t('Collision','双球碰撞')}</option></select>
+  </div>
+  <div class="bench">
+    <div class="shelf">
+      <h2>{t('Initial conditions','初始条件')}</h2>
+      <p>{t('Editing resets time. Each scene keeps your edits until you leave.','修改参数会重置时间。离开页面前，各场景保留修改。')}</p>
+      <div id="objects"><select id="object" aria-label={t('Selected ball','选中小球')}></select><button id="add">{t('+ Ball','＋ 小球')}</button><button id="remove">{t('Remove','移除')}</button></div>
+      <div id="fields"></div>
+      <div id="notice" role="status"></div>
+      <button id="restore">{t('Restore preset','恢复预设')}</button>
+    </div>
+    <div class="view">
+      <div class="meter"><strong id="time"></strong><span>10 × 8 m</span></div>
+      <canvas width="1000" height="800" aria-label={t('Motion and trails','运动与轨迹')}></canvas>
+      <div class="controls"><button id="play">{t('Run','运行')}</button><button id="next">+0.05 s</button><button id="reset">{t('Reset','重置')}</button><select id="rate" aria-label={t('Speed','播放速度')}><option value="0.25">¼×</option><option value="0.5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select></div>
+      <p id="hint"></p>
+      <table><thead><tr><th>{t('Ball','小球')}</th><th>x (m)</th><th>y (m)</th><th>vₓ (m/s)</th><th>vᵧ (m/s)</th><th>Eₖ (J)</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</section>
+</SiteLayout>
+<script>import '../../../../scripts/physics-studio.js';</script>
+<style>
+#mechanics .shelf{padding:24px 18px}
+.view{min-width:0;display:flex;flex-direction:column;align-items:center;padding:16px;background:var(--page-background)}
+.meter,canvas,table{width:min(100%,70dvh,850px)}.meter,#objects{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:10px}
+canvas{height:auto;touch-action:none;border:1px solid var(--border-color);border-radius:8px;background:var(--card-background);cursor:crosshair}
+.controls,#objects,#fields,table{margin-top:14px}#objects[hidden]{display:none}
+#mechanics :global(:is(select,input)){background:var(--card-background);border:1px solid var(--border-color);color:var(--text-color);font:inherit;border-radius:8px;min-width:0;padding:8px}
+#fields :global(label){display:grid;grid-template-columns:1fr 38%;gap:6px;align-items:center;margin:8px 0}
+#notice{color:var(--text-color);margin-bottom:10px}#mechanics button:not(:disabled):hover{border-color:#198e88}
+table{font:14px/1.6 ui-monospace,monospace;text-align:center;border-collapse:collapse;font-variant-numeric:tabular-nums}th{border-bottom:1px solid var(--border-color)}
+@media(max-width:760px){.view{grid-row:1;padding:10px 6px}table{font-size:clamp(10px,3vw,13px)}.workbar h1{display:none}#scene{margin-left:auto}.controls{gap:4px}#mechanics button{padding:9px 7px}#mechanics :global(input){font-size:16px}}
+</style>

@@ -17,7 +17,11 @@ const presets=[
     <a href={`${cn?'/zh-cn':''}/mathematics/math-lab/`}>Math Lab ↗</a></div>
   <div class="bench">
     <div class="shelf">
-      <h2>{cn?'专题实验':'Experiments'}</h2>
+      <h2>{cn?'力学工作区':'Mechanics workspace'}</h2>
+      <div class="tiles">
+        {Object.entries({free:['Physics playground','自由物理实验室'],fall:['Free fall','自由落体'],swing:['Simple pendulum','单摆实验'],collision:['Collisions','双球碰撞']}).map(([key,names])=><a href={`./studio/?scene=${key}`}>{names[cn?1:0]}<span>↗</span></a>)}
+      </div>
+      <h2 style="margin-top:24px">{cn?'多摆预设':'Pendulum presets'}</h2>
       <p>{cn?'选择一个起点，再自由调整。':'Pick a starting point, then make it yours.'}</p>
       <div class="tiles">
       {presets.map(([n,a,en,zh,d])=><button type="button" data-links={n} data-angle={a}>
