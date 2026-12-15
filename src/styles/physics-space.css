@@ -21,3 +21,19 @@
     .physics-space .ps-editor { grid-column:2; grid-row:1; width:clamp(310px,30cqw,390px) }
     .physics-space:not(.ps-reader) .ps-stage { width:calc(100cqw - clamp(310px,30cqw,390px) - 16px) }
 }
+.physics-space .ps-stage .ps-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+.physics-space .ps-row > * {min-width:0;max-width:100%;box-sizing:border-box}
+.physics-space .ps-row select {flex:1 1 6em;width:6em}
+.physics-space .ps-row label:not(.ps-check) {flex:1 1 6em}
+.physics-space label.ps-check {display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
+#mechanics .physics-space .ps-check input[type=checkbox] {width:17px;height:17px;min-height:0;cursor:pointer;appearance:auto}
+.physics-space .ps-measure {font-variant-numeric:tabular-nums;padding:8px 10px;border:1px solid var(--border-color);border-radius:8px}
+.physics-space .ps-presets button {font-size:13px;flex:1 1 8em}
+.physics-space .ps-links .ps-row {justify-content:space-between;margin-block:5px}
+.physics-space .ps-stage .ps-row:not(:first-of-type) button {background:var(--card-background);color:inherit}
+@container (max-width:460px) {
+    .physics-space .ps-stage .ps-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (min-width:760px) {
+    .physics-space .ps-editor {max-height:max(650px,84dvh);overflow:auto;padding-inline:3px 10px;box-sizing:border-box}
+}

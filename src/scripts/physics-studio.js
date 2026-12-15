@@ -1,3 +1,5 @@
+import {program} from './physics-program.js';
+import {cameraTools} from './physics-camera.js';
 import {space} from './physics-space.js';
 import {figureTools} from './physics-figure.js';
 import {builder} from './physics-builder.js';
@@ -14,7 +16,8 @@ const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
 const scene=get('scene'),object=get('object'),play=get('play');
 const kit=instruments(get,t,draw);
 const drafts=new Map(),colors=['#078379','#d45a23','#5066ca','#a64684','#887026','#48772c'];
-const name=i=>String.fromCharCode(65+i);
+const short=i=>String.fromCharCode(65+i);
+const name=i=>config?.balls[i]?.name||short(i);
 let config,world,selected=0,ticks,paths,running=false,last,debt,frame,drag;
 const graph=plot(get('chart'),t),record=get('record'),side=get('measure');
 const replay=review(get('replay'),t,colors);
@@ -26,12 +29,27 @@ function replace(value){
 const build=builder({get,t,name,field,state:()=>({config,selected}),replace,apply,add});
 const embedded=document.documentElement.classList.contains('physics-embed');
 const bench=root.querySelector('.bench');
-let spatial,original;
-function dimension(isSpace){
-    stop();run(false);spatial?.pause();
-    if(isSpace)root.classList.remove('reading');
-    bench.hidden=isSpace;get('space-lab').hidden=!isSpace;
-    if(isSpace)spatial??=space(get('space-lab'),t,embedded);
+const camera=cameraTools({get,state:()=>config,draw,remember:build.remember});
+let original;
+const editors=new Map();
+function editor(key){
+    if(!editors.has(key)){
+        const mount=key==='space'?space:key==='program'?program:null;
+        if(!mount)return null;
+        editors.set(key,mount(get(key+'-lab'),t,embedded));
+    }
+    return editors.get(key);
+}
+function dimension(key){
+    stop();run(false);
+    for(const item of editors.values())item.pause();
+    const custom=key==='space'||key==='program';
+    if(custom)root.classList.remove('reading');
+    bench.hidden=custom;
+    for(const id of ['space','program'])get(id+'-lab').hidden=id!==key;
+    scene.value=key;
+    if(custom)editor(key);
+    return custom;
 }
 function preview(on){
     if(on){original=config;config=structuredClone(config)}else{config=original;original=null}
@@ -102,11 +120,11 @@ function forceDiagram(b){
     if(!config.length&&!config.k&&config.slope===undefined)host.append(document.createElement('br'),t('Excludes impact impulses.','不含瞬时碰撞冲量。'));
 }
 function draw(){
-    const ink=getComputedStyle(root).color;
-    ctx.clearRect(0,0,1000,800);ctx.strokeStyle=ink;ctx.globalAlpha=.14;ctx.lineWidth=2;
+    const ink=camera.begin(ctx,getComputedStyle(root).color);
+    ctx.strokeStyle=ink;ctx.globalAlpha=.14;ctx.lineWidth=2;
     ctx.beginPath();
     if(get('grid-lines').checked)for(let i=0;i<=1000;i+=100){ctx.moveTo(i,0);ctx.lineTo(i,800);ctx.moveTo(0,i);ctx.lineTo(1000,i)}
-    ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=5;
+    ctx.stroke();ctx.globalAlpha=1;camera.axes(ctx,ink);ctx.lineWidth=5;
     if(config.k){
         const end=100*world.bodies[0].x-30;
         ctx.beginPath();ctx.moveTo(35,500);
@@ -145,13 +163,18 @@ function draw(){
             const tip=Math.min(14,len*.5);
             ctx.lineTo(len-tip,-tip*.6);ctx.moveTo(len,0);ctx.lineTo(len-tip,tip*.6);ctx.stroke();ctx.restore();
         }
-        ctx.fillStyle='white';ctx.font='bold 32px system-ui';ctx.textAlign='center';ctx.fillText(name(i),x,y+11);
-        const cells=root.querySelector('tbody').rows[i].cells;
+        ctx.fillStyle='white';ctx.font='bold 32px system-ui';ctx.textAlign='center';ctx.fillText(short(i),x,y+11);
+        if(config.balls[i].name){
+            ctx.save();ctx.font='bold 24px system-ui';ctx.fillStyle=ink;
+            const w=Math.min(244,ctx.measureText(name(i)).width)/2;
+            ctx.fillText(name(i),Math.max(w,Math.min(1000-w,x)),y<68?y+60:y-42,244);ctx.restore();
+        }
+        const cells=bench.querySelector('.view tbody').rows[i].cells;
         [b.x,b.y,b.vx,b.vy,b.m*(b.vx**2+b.vy**2)/2].forEach((v,j)=>cells[j+1].textContent=v.toFixed(2));
     });
     forceDiagram(world.bodies[selected]);
     kit.paint(ctx,world.bodies,colors);
-    figure.paint(ctx,world.bodies);
+    figure.paint(ctx,world.bodies);ctx.restore();
     get('time').textContent=`t = ${(ticks*dt).toFixed(3)} s`;
 }
 function advance(count){
@@ -177,7 +200,7 @@ function reset(){
     if(drag==null&&!figure.reading())build.remember();
     stop();run(false);ticks=debt=0;kit.reset();world=simulation(config);figure.origin(world.bodies);refresh();
     paths=world.bodies.map(b=>[[100*b.x,800-100*b.y]]);
-    const table=root.querySelector('tbody');table.replaceChildren();
+    const table=bench.querySelector('.view tbody');table.replaceChildren();
     world.bodies.forEach((_,i)=>{const row=table.insertRow();row.insertCell().textContent=name(i);for(let j=0;j<5;j++) row.insertCell()});
     play.disabled=get('next').disabled=!world.bodies.length;
     get('notice').textContent='';draw();
@@ -201,8 +224,18 @@ function field(target,key,label,min,max,host=get('fields'),prefix='param-'){
 }
 function panel(){
     const balls=config.balls,b=balls[selected];
+    camera.sync();
+    get('body-name-row').hidden=!b;
+    const input=get('body-name');input.value=b?.name??'';input.placeholder=short(selected);
+    input.onchange=()=>{
+        if(!b)return;
+        const label=input.value.replace(/[\x00-\x1f]/g,'').trim();
+        if(label)b.name=label;else delete b.name;
+        panel();draw();build.remember();
+        const row=bench.querySelector('.view tbody').rows[selected];if(row)row.cells[0].textContent=name(selected);
+    };
     get('objects').hidden=!!config.length||!!config.k||config.slope!==undefined;
-    object.replaceChildren(...balls.map((_,i)=>new Option(t('Ball ','小球 ')+name(i),i)));
+    object.replaceChildren(...balls.map((_,i)=>new Option(short(i)+(balls[i].name?' · '+name(i):''),i)));
     object.selectedIndex=selected;object.disabled=get('remove').disabled=!b;get('add').disabled=balls.length>=colors.length;
     get('fields').replaceChildren();
     field(config,'g',t('Gravity','重力加速度')+' (m/s²)',0,30);
@@ -244,8 +277,7 @@ get('attach').onclick=()=>{
     panel();reset();
 };
 function load(){
-    dimension(scene.value==='space');
-    if(scene.value==='space')return;
+    if(dimension(scene.value))return;
     if(!drafts.has(scene.value)) drafts.set(scene.value,preset(scene.value));
     config=drafts.get(scene.value);selected=0;drag=moving=null;panel();reset();
 }
@@ -267,12 +299,14 @@ get('next').onclick=()=>{run(false);advance(24)};
 get('reset').onclick=reset;
 document.addEventListener('visibilitychange',()=>{if(document.hidden) run(false)});
 function coords(e,margin=.3){
-    const r=canvas.getBoundingClientRect();
+    const [x,y]=camera.pointer(e,canvas);
     const clamp=(v,max)=>Math.max(margin,Math.min(max-margin,Math.round(v*100)/100));
-    return [clamp((e.clientX-r.left)*10/r.width,10),clamp((r.bottom-e.clientY)*8/r.height,8)];
+    return [clamp(x,10),clamp(y,8)];
 }
 canvas.onpointerdown=e=>{
     if(figure.reading()||!e.isPrimary||e.button!==0)return;
+    const [u,v]=camera.pointer(e,canvas);
+    if(u<0||u>10||v<0||v>8)return;
     moving=null;
     if(figure.start(...coords(e,0))||kit.start(...coords(e,0))){drag=e.pointerId;canvas.setPointerCapture(drag);return}
     if(config.k||config.slope!==undefined)return;
@@ -302,22 +336,21 @@ canvas.onpointermove=e=>{
     reset();
     for(const key of config.length?['angle']:['x','y']) get('param-'+key).value=(config.length?config:config.balls[selected])[key];
 };
-canvas.onlostpointercapture=()=>{drag=moving=null;kit.end();build.remember()};
+canvas.onlostpointercapture=()=>{drag=moving=null;kit.end();figure.end();build.remember()};
 scene.value=new URLSearchParams(location.search).get('scene')||'free';
 if(!scene.value)scene.value='free';load();
 
 projects(get('phys-files'),t,{
-    snapshot:()=>({version:1,scene:scene.value,config:scene.value==='space'?spatial.snapshot():structuredClone(original??config)}),
+    canSave:()=>editors.get(scene.value)?.canSave?.()??true,
+    snapshot:()=>({version:1,scene:scene.value,config:editors.get(scene.value)?.snapshot()??structuredClone(original??config)}),
     restore(doc){
-        if(doc?.version===1&&doc.scene==='space'){
-            spatial??=space(get('space-lab'),t,embedded);
-            if(!spatial.restore(doc.config))return false;
-            scene.value='space';dimension(true);return true;
+        if(doc?.version===1&&(doc.scene==='space'||doc.scene==='program')){
+            if(!editor(doc.scene).restore(doc.config))return false;
+            dimension(doc.scene);return true;
         }
         if(!validDesign(doc))return false;
-        dimension(false);
-        scene.value=doc.scene;replace(structuredClone(doc.config));return true;
+        dimension(doc.scene);replace(structuredClone(doc.config));return true;
     },
-    blank(){dimension(false);scene.value='free';replace(preset('free'))}
+    blank(){dimension('free');replace(preset('free'))}
 });
 scene.disabled=false;

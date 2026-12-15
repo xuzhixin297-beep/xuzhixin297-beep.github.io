@@ -19,7 +19,7 @@ const presets=[
     <div class="shelf">
       <h2>{cn?'力学工作区':'Mechanics workspace'}</h2>
       <div class="tiles">
-        {Object.entries({free:['Physics playground','自由物理实验室'],fall:['Free fall','自由落体'],swing:['Simple pendulum','单摆实验'],collision:['Collisions','双球碰撞'],spring:['Spring oscillator','弹簧振子'],incline:['Incline & friction','斜面与摩擦']}).map(([key,names])=><a href={`./studio/?scene=${key}`}>{names[cn?1:0]}<span>↗</span></a>)}
+        {Object.entries({free:['Physics playground','自由物理实验室'],program:['Expressions & forces','表达式与动态力'],space:['3D · Motion & fields','三维运动与场'],fall:['Free fall','自由落体'],swing:['Simple pendulum','单摆实验'],collision:['Collisions','双球碰撞'],spring:['Spring oscillator','弹簧振子'],incline:['Incline & friction','斜面与摩擦']}).map(([key,names])=><a href={`./studio/?scene=${key}`}>{names[cn?1:0]}<span>↗</span></a>)}
       </div>
       <details><summary>{cn?'多摆预设 · 4 种':'Pendulum presets · 4'}</summary>
       <div class="tiles">

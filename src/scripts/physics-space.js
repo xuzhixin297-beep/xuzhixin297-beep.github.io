@@ -1,4 +1,6 @@
 import { camera, dt, limits, maxBalls, orbit, readSpace, settings, step } from '../lib/physics-space.js';
+import { controls } from './physics-space-controls.js';
+import { forces } from '../lib/physics-space-solver.js';
 
 const palette = ['#5be4cf','#ffbb70','#b3aaff','#ff8fba','#99ddff','#d6ea82'];
 const norm = p => Math.hypot(p.x, p.y, p.z);
@@ -13,7 +15,9 @@ function paint(canvas, balls, trails, config) {
     ctx.setTransform(dpr, 0, 0, dpr, w*dpr/2, h*dpr/2);
     ctx.clearRect(-w/2, -h/2, w, h);
     const project = camera(config);
-    const reach = Math.max(0.5, ...balls.map(norm), ...trails.map(path => Math.max(...path.map(norm))));
+    const extent = b => norm(b) + b.radius;
+    const reach = config.auto ? Math.max(0.5, ...balls.map(extent), ...trails.map(path => Math.max(...path.map(norm))))
+        : Math.max(0.5,...config.balls.map(extent))/config.zoom;
     const scale = Math.min(w,h) * 0.36 / reach;
     const point = p => {
         const [x,y,z] = project(p);
@@ -47,13 +51,46 @@ function paint(canvas, balls, trails, config) {
         ctx.fillText(key, x+4, y-3);
     }
     trails.forEach((path,i) => line([...path,balls[i]], palette[i%palette.length]+'b3', 1.8));
-    const dots = balls.map((b,i) => ({i, pos:point(b), r:4+2*Math.cbrt(b.mass)}));
+    function arrow(origin,v,color,label,offset=0) {
+        const size=norm(v);
+        if (!size) return;
+        const [x,y]=point(origin), [u,w,d]=project(v);
+        const factor=(22+Math.min(44,10*Math.log1p(size)))/size;
+        const X=x+factor*u,Y=y-factor*w;
+        ctx.strokeStyle=ctx.fillStyle=color; ctx.lineWidth=2;
+        ctx.beginPath();
+        if (Math.hypot(u,w)<size*0.05) {
+            ctx.arc(x,y,6,0,2*Math.PI);
+            ctx.fillText(d>0?'•':'×',x-3,y+4);
+        } else {
+            const angle=Math.atan2(-w,u);
+            ctx.moveTo(x,y); ctx.lineTo(X,Y);
+            for (const sign of [-1,1]) {
+                ctx.moveTo(X,Y); ctx.lineTo(X-7*Math.cos(angle+sign*0.45),Y-7*Math.sin(angle+sign*0.45));
+            }
+        }
+        ctx.stroke(); ctx.fillText(label,X+5,Y-4+offset);
+    }
+    if (config.vectors) for (const [key,color,side] of [['E','#8ddcff',-1],['B','#e7a8ff',1]]) {
+        const v={x:config[key+'x'],y:config[key+'y'],z:config[key+'z']};
+        for (const i of [-1,0,1]) arrow({x:reach*i*0.55,y:side*reach*0.4,z:0},v,color,key,side*6);
+    }
+    for (const l of config.links) {
+        ctx.setLineDash(l.type==='spring'?[3,3]:l.type==='rope'?[9,4]:[]);
+        line([balls[l.a],balls[l.b]],l.type==='spring'?'#ffcc72':'#c4dbea',l.type==='rod'?4:2);
+    }
+    ctx.setLineDash([]);
+    const dots = balls.map((b,i) => ({i, pos:point(b), r:Math.max(3,b.radius*scale)}));
     dots.sort((a,b) => a.pos[2]-b.pos[2]);
     for (const {i,pos:[x,y],r} of dots) {
         ctx.fillStyle = palette[i%palette.length];
         ctx.beginPath(); ctx.arc(x,y,r,0,2*Math.PI); ctx.fill();
-        ctx.fillText(String(i+1), x+r+2, y);
+        if (balls[i].fixed) { ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke(); }
+        ctx.fillText(`${i+1} ${balls[i].name}`, x+r+2, y, 120);
     }
+    if (config.forces) forces(balls,config,dt).forEach((f,i)=>{
+        if (norm(f)>1e-9) arrow(balls[i],f,'#ff8793',`${norm(f).toPrecision(3)} N`);
+    });
 }
 
 export function space(host, t, embedded = false) {
@@ -115,7 +152,7 @@ export function space(host, t, embedded = false) {
         config.pitch = Math.max(-90, Math.min(90, Math.round(drag.pitch+(e.clientY-drag.y)*0.6)));
         ranges.yaw(); ranges.pitch(); draw();
     };
-    el(stage,'small',t('Drag to rotate · Auto scale · Grid: xy plane','拖动旋转 · 自动缩放 · 网格为 xy 平面'));
+    const ui=controls({stage,sliders,t,el,button,state:()=>config,draw,reset,restore,refresh:()=>{ balls[selected].name=config.balls[selected].name; refreshEditor(); }});
 
     let refreshEditor;
     if (!embedded) {
@@ -126,11 +163,13 @@ export function space(host, t, embedded = false) {
         picker.onchange = () => { selected = picker.selectedIndex; refreshEditor(); };
         const add = button(row,t('+ Add','＋ 添加'), () => {
             selected = config.balls.length;
-            config.balls.push({x:0,y:selected,z:1,vx:1,vy:0,vz:0,mass:1});
+            config.balls.push({fixed:false,radius:0.16,charge:0,name:'',x:0,y:selected,z:1,vx:1,vy:0,vz:0,mass:1});
             refreshEditor(); reset();
         });
         const remove = button(row,t('Remove','移除'), () => {
             config.balls.splice(selected,1);
+            config.links=config.links.filter(l=>l.a!==selected && l.b!==selected).map(l=>({...l,
+                a:l.a>selected?l.a-1:l.a, b:l.b>selected?l.b-1:l.b}));
             selected = Math.min(selected, config.balls.length-1);
             refreshEditor(); reset();
         });
@@ -140,8 +179,9 @@ export function space(host, t, embedded = false) {
             el(panel,'strong',title);
             const grid = el(panel,'div','','ps-grid');
             for (const key of keys) {
-                const label = el(grid,'label',key==='mass' ? t('Mass (kg)','质量 (kg)') : key==='gravity' ? 'g (−z, m/s²)' : key);
+                const label = el(grid,'label',key==='mass' ? t('Mass (kg)','质量 (kg)') : key==='gravity' ? 'g (−z, m/s²)' : ({radius:t('Radius','半径'),charge:t('Charge','电荷'),restitution:t('Restitution','恢复系数')})[key] || key);
                 const input = el(label,'input');
+                input.dataset.ps=key;
                 const bounds = Object.hasOwn(limits,key) ? limits : settings;
                 const [min,max] = bounds[key];
                 Object.assign(input,{type:'number', min, max, step:'any', required:true});
@@ -150,6 +190,7 @@ export function space(host, t, embedded = false) {
                 input.onchange = () => {
                     if (!input.checkValidity()) {
                         input.value = target()[key];
+                        grid.after(status);
                         status.textContent = t(`Use ${min} to ${max}. Previous value kept.`,`请输入 ${min} 到 ${max} 之间的值，已保留原值。`);
                         return;
                     }
@@ -164,26 +205,28 @@ export function space(host, t, embedded = false) {
         group(t('Mass & gravity','质量与引力'), ['mass','gravity','G']);
         const status = el(panel,'small');
         status.setAttribute('role','status');
-        el(panel,'small',t('G: mutual gravity (m³/kg/s²); 0 turns it off. Softening 0.2 m. No collisions.', 'G：相互引力常数 (m³/kg/s²)，0 为关闭。软化长度 0.2 m，不模拟碰撞。'));
-        button(panel,t('Load binary orbit','载入双星轨道'), () => restore(orbit()));
+        ui.editor(panel,()=>config.balls[selected],group,status);
         refreshEditor = () => {
             status.textContent = '';
             picker.replaceChildren();
-            config.balls.forEach((_,i) => el(picker,'option',t(`Particle ${i+1}`,`粒子 ${i+1}`)));
+            config.balls.forEach((p,i) => el(picker,'option',p.name ? `${i+1} · ${p.name}` : t(`Particle ${i+1}`,`粒子 ${i+1}`)));
             picker.selectedIndex = selected;
             remove.disabled = config.balls.length===1;
             add.disabled = config.balls.length===maxBalls;
             fields.forEach(update => update());
+            ui.update();
         };
     }
 
     function draw() {
         paint(canvas, balls, trails, config);
+        ui.report(balls,ticks);
         clock.textContent = `t = ${(ticks*dt).toFixed(3)} s`;
     }
     function advance() {
         step(balls,config);
-        if (++ticks % 12 === 0) balls.forEach(({x,y,z},i) => {
+        if (++ticks % 12 === 0) ui.sample(balls,ticks);
+        if (ticks % 12 === 0) balls.forEach(({x,y,z},i) => {
             const path = trails[i];
             path.push({x,y,z});
             if (path.length > 300) path.shift();
@@ -205,7 +248,8 @@ export function space(host, t, embedded = false) {
     function reset() {
         pause();
         ticks = debt = 0;
-        balls = config.balls.map(b => ({...b}));
+        ui.clear();
+        balls = config.balls.map(b => b.fixed ? {...b,vx:0,vy:0,vz:0} : {...b});
         trails = config.balls.map(b => [b]);
         draw();
     }
@@ -216,6 +260,7 @@ export function space(host, t, embedded = false) {
         selected = 0;
         Object.values(ranges).forEach(update => update());
         refreshEditor?.();
+        ui.update(true);
         reset();
         return true;
     }

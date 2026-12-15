@@ -1,7 +1,7 @@
 const prefix = 'physiilab:projects:v1:';
 const maxBytes = 2 * 1024 * 1024;
 
-export function projects(host, t, {snapshot, restore, blank}) {
+export function projects(host, t, {snapshot, restore, blank, canSave = () => true}) {
     const doc = host.ownerDocument, win = doc.defaultView;
     const untitled = t('Untitled', '未命名作品');
     const invalid = t('Cannot open this snapshot. Check its format and version.', '无法打开快照，请检查格式和版本。');
@@ -81,7 +81,14 @@ export function projects(host, t, {snapshot, restore, blank}) {
         const suffix = t(' (copy)', '（副本）');
         return name.slice(0, 80 - suffix.length) + suffix;
     }
+    function ready() {
+        if (canSave()) return true;
+        link.hidden = true;
+        tell(t('Correct the expressions or reset before saving, exporting or sharing.', '请先修正表达式或复位，再保存、导出或分享。'));
+        return false;
+    }
     function save(asNew) {
+        if (!ready()) return;
         const name = title.value.trim() || untitled;
         const label = asNew && current?.name === name ? copyName(name) : name;
         try {
@@ -167,6 +174,7 @@ export function projects(host, t, {snapshot, restore, blank}) {
         } catch { tell(invalid); }
     };
     function download() {
+        if (!ready()) return;
         const blob = new win.Blob([JSON.stringify(snapshot())], {type:'application/json'});
         if (blob.size > maxBytes) return tell(t('Snapshot exceeds 2 MiB.', '快照超过 2 MiB。'));
         const a = doc.createElement('a');
@@ -177,6 +185,7 @@ export function projects(host, t, {snapshot, restore, blank}) {
         tell(t('Download requested: ', '已请求下载：') + a.download);
     }
     async function copyLink() {
+        if (!ready()) return;
         const url = win.location.origin + win.location.pathname + '#physics=' + encodeURIComponent(JSON.stringify(snapshot()));
         link.hidden = true;
         if (url.length > 65536) return tell(t('Link too long. Export a file instead.', '链接过长，请改用文件导出。'));

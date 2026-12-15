@@ -2,6 +2,7 @@
 import '../../../../styles/experiment-plot.css';
 import '../../../../styles/physics-projects.css';
 import '../../../../styles/physics-space.css';
+import '../../../../styles/physics-program.css';
 import '../../../../styles/physics-figure.css';
 import SiteLayout from '../../../../layouts/SiteLayout.astro';
 import '../../../../styles/lab-home.css';
@@ -12,9 +13,10 @@ const t=(en:string,zh:string)=>cn?zh:en;
 <script is:inline>document.documentElement.classList.add('lab-home');if(window.self!==window.top&&new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('physics-embed')</script>
 <section id="mechanics" class="lab-landing" translate="no" data-cn={String(cn)}>
   <div class="workbar"><a href="../">← Physiilab</a><h1>{t('Mechanics','力学工作区')}</h1>
-    <select disabled id="scene" aria-label={t('Scene','场景')}><option value="free">{t('Playground','自由实验')}</option><option value="fall">{t('Free fall','自由落体')}</option><option value="swing">{t('Pendulum','单摆')}</option><option value="collision">{t('Collision','双球碰撞')}</option><option value="spring">{t('Spring','弹簧振子')}</option><option value="incline">{t('Incline','斜面与摩擦')}</option><option value="space">{t('3D · Space','3D · 空间质点')}</option></select>
+    <select disabled id="scene" aria-label={t('Scene','场景')}><option value="free">{t('Playground','自由实验')}</option><option value="fall">{t('Free fall','自由落体')}</option><option value="swing">{t('Pendulum','单摆')}</option><option value="collision">{t('Collision','双球碰撞')}</option><option value="spring">{t('Spring','弹簧振子')}</option><option value="incline">{t('Incline','斜面与摩擦')}</option><option value="program">{t('Expressions & forces','表达式与动态力')}</option><option value="space">{t('3D · Space','3D · 空间质点')}</option></select>
   </div>
   <div id="phys-files"></div>
+  <div id="program-lab" hidden></div>
   <div id="space-lab" hidden></div>
   <div class="bench">
     <div class="shelf">
@@ -32,6 +34,17 @@ const t=(en:string,zh:string)=>cn?zh:en;
         <small>{t('Drag the dots to edit. Follow moves a layer with a ball from its starting position.','拖动圆点编辑图形。选择跟随后，图层随小球相对初始位置的位移移动。')}</small>
         <div id="annotations"></div><button id="preview-figure">{t('Preview as reader','预览文章效果')}</button>
       </details>
+      <details id="camera-tools"><summary>{t('Canvas · scale & background','画布 · 比例与背景')}</summary>
+        <small>{t('View only. The simulation stays 10 × 8 m.','仅调整视野，物理边界仍为 10 × 8 m。')}</small>
+        <label>{t('View width (m)','视野宽度 (m)')}<input id="camera-width" type="range" min="2" max="20" step="0.1"/></label>
+        <label>{t('Centre x','中心 x')}<input id="camera-x" type="range" min="0" max="10" step="0.1"/></label>
+        <label>{t('Centre y','中心 y')}<input id="camera-y" type="range" min="0" max="8" step="0.1"/></label>
+        <output id="camera-range"></output>
+        <label>{t('Background','背景色')}<input id="camera-background" type="color"/></label>
+        <label>{t('Coordinate axes','坐标轴')}<input id="camera-axes" type="checkbox"/></label>
+        <button id="camera-reset">{t('Reset canvas','还原画布')}</button>
+      </details>
+      <label id="body-name-row">{t('Object name','物体名称')}<input type="text" id="body-name" maxlength="20"/></label>
       <div id="objects"><select id="object" aria-label={t('Selected ball','选中小球')}></select><button id="add">{t('+ Ball','＋ 小球')}</button><button id="remove">{t('Remove','移除')}</button></div>
       <details id="build" open>
         <summary>{t('Build a system','自由搭建')}</summary>
@@ -88,6 +101,11 @@ const t=(en:string,zh:string)=>cn?zh:en;
 </SiteLayout>
 <script>import '../../../../scripts/physics-studio.js';</script>
 <style>
+#body-name-row[hidden],#mechanics .bench[hidden]{display:none}
+#body-name,#object,#camera-tools input{min-width:0;max-width:60%}
+#camera-tools{margin:12px 0}#camera-tools output{font-size:.86rem;font-variant-numeric:tabular-nums}
+#mechanics :global(td:first-child){overflow-wrap:anywhere;max-width:8em}
+
 #phys-files{padding:8px 16px;background:var(--card-background)}
 :global(.physics-embed) #phys-files,:global(.physics-embed) .workbar{display:none}
 :global(.physics-embed) .view{grid-row:1}

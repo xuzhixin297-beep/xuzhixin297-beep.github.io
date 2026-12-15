@@ -1,0 +1,22 @@
+.physics-program:not([hidden]) { display:grid; gap:16px; padding:12px; min-width:0; container-type:inline-size; color:var(--text-color); font:14px/1.5 system-ui; overflow-wrap:anywhere }
+.physics-program > div:not([hidden]) { display:grid; min-width:0; gap:10px; align-content:start }
+.physics-program canvas { display:block; width:100%; height:clamp(240px,50dvh,600px); background:#0c1b2b; border-radius:12px }
+.physics-program.pp-reader { padding:4px }
+.physics-program.pp-reader canvas { height:clamp(185px,45dvh,420px) }
+.physics-program [data-program=bar] { display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-variant-numeric:tabular-nums }
+.physics-program [data-program=bar] span { margin-inline-start:auto }
+.physics-program :is(button,select,textarea) { min-width:0; max-width:100%; box-sizing:border-box; padding:8px 10px; font:inherit; font-weight:600; color:inherit; background:var(--card-background); border:1px solid var(--border-color); border-radius:8px; cursor:pointer }
+.physics-program [data-program=play] { min-width:5em; color:var(--card-background); background:var(--lab-action) }
+.physics-program button:disabled { opacity:.55; cursor:default }
+.physics-program textarea,.physics-program pre,.physics-program [data-program=readout] { white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.65 ui-monospace,monospace }
+.physics-program textarea { resize:vertical; cursor:text; width:100%; min-height:9em }
+.physics-program summary { cursor:pointer; font-weight:600 }
+.physics-program [aria-invalid=true],.physics-program [role=status] { border-color:#d45a23 }
+.physics-program [role=status] { border-inline-start:3px solid #d45a23; padding-inline-start:8px }
+.physics-program :is([role=status],[data-program=sliders]):empty { display:none }
+.physics-program label { display:flex; gap:12px; align-items:center; min-width:0; font-variant-numeric:tabular-nums }
+.physics-program input[type=range] { min-width:60px; flex:1; accent-color:var(--lab-action); padding:0; min-height:32px; cursor:pointer }
+@container (min-width:760px) {
+    .physics-program:not(.pp-reader) [data-program=editor] { grid-column:1; grid-row:1; width:clamp(310px,32cqw,420px) }
+    .physics-program:not(.pp-reader) [data-program=stage] { grid-column:2; grid-row:1; width:calc(100cqw - clamp(310px,32cqw,420px) - 16px) }
+}
