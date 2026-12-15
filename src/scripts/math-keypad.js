@@ -46,6 +46,8 @@ export function setupKeypad(lab, inputs, t) {
         const kind = field.dataset.kind;
         const variableKey = ({point:',',vector:',',vector3:',',parametric:'t',parametric3:'u',spherical:'θ',cylindrical:'θ',complex:'i',polar:'θ'})[kind] ?? 'x';
         for (const key of [pads[0].children[0],pads[1].children[16]]) key.textContent = key.dataset.key = variableKey;
+        const third=pads[2]?.children[3];
+        if(third) third.textContent=third.dataset.key=surface?'z':'<';
         const rich=field.hidden;
         preview.hidden=rich;
         $('#visual').hidden = rich || kind!=='function';

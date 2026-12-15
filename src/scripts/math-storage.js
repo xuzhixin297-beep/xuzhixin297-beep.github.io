@@ -38,6 +38,7 @@ function decode(text) {
             return row;
         })};
     });
+    if (!mode || !Number.isFinite(state.world) || state.world<.01 || state.world>1000) delete state.world;
     state.view = viewOf(mode,state.view);
     return state;
 }
@@ -56,14 +57,14 @@ export function setupStorage(lab,t,current,apply,thumbnail) {
         return topic;
     }
     function snapshot(project=false) {
-        const {mode,drafts,tool,calculus,surfaces} = current();
+        const {mode,drafts,tool,calculus,surfaces,world} = current();
         const experiment = ['matrix','experiments'].includes(tool);
         const selected=drafts.map((draft,i)=>project && (experiment || i!==mode)?blankDrafts[i]:draft);
         const layout = $('save').disabled ? null : $('chart')._fullLayout;
         const view = mode ? layout?.scene?.camera : {x:layout?.xaxis?.range,y:layout?.yaxis?.range};
         if (project && experiment) return JSON.stringify({version:1,mode:0,tool,drafts:selected,view:null,
             analysis:'off',special:false,point:'0',from:'0',to:'1',studio:activeTopic()});
-        return JSON.stringify({version:1,mode,tool,grid:$('grid').checked,axes:$('axes').checked,drafts:selected.map(({rows,a,b,r})=>({rows,a,b,r})),view:viewOf(mode,view),
+        return JSON.stringify({version:1,mode,tool,world:mode?world:undefined,grid:$('grid').checked,axes:$('axes').checked,drafts:selected.map(({rows,a,b,r})=>({rows,a,b,r})),view:viewOf(mode,view),
             calculus:project && mode ? undefined : calculus, surfaces:project && !mode ? undefined : surfaces,
             analysis:$('analysis').value,special:$('special').checked,point:$('point').value,
             from:$('from').value,to:$('to').value,studio:project?blankStudio:studio.snapshot()});

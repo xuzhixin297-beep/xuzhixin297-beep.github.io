@@ -14,7 +14,8 @@ import { rowControls } from './math-row-controls.js';
 import { freePoint } from '../lib/math-row-options.js';
 import { samples as examples, names, geometry, lessonRows } from '../lib/math-objects.js';
 import { mathEntry } from './math-entry.js';
-import { natural } from '../lib/math-input.js';
+import { resolveSpaceRows } from '../lib/math-space-input.js';
+import { graphAxes, planeWindow, samplingWindow, spaceGuides, spaceRadius } from '../lib/math-viewport.js';
 import { resolveRows, missingParameters } from '../lib/math-symbols.js';
 import { removeVectorRow } from '../lib/math-vectors.js';
 import { pointHandles } from './math-handles.js';
@@ -46,7 +47,7 @@ const rowView=el=>({
 });
 const rows=[rowView($('.curve'))];
 // Only the original rows are saved. All views consume the same derived snapshot.
-let resolved = [], restoredView;
+let resolved = [], restoredView, world, listening=false;
 const embedded = document.documentElement.classList.contains('lab-embed');
 let generation = 0;
 let mode = 0, revision = 0, timer, busy = false, queued = false, plot;
@@ -128,6 +129,11 @@ function append() {
 $('#new-row').onclick=append;
 function bindRow({input,el,swatch,toggle,remove},i) {
     input.editor=mathEntry(input,t,()=>i+1<drafts[mode].rows.length?focusRow(i+1):append());
+    // MathLive defers focus. Keep rapid select-all and typing on this row, not body.
+    const field=input.editor.field;
+    field.addEventListener('pointerup',()=>{
+        if(document.activeElement!==field) HTMLElement.prototype.focus.call(field,{preventScroll:true});
+    });
     rows[i].controls=rowControls(el,i,t,
         ()=>({list:drafts[mode].rows,field:resolved[i],limit:rowLimit,surface:mode}),
         ()=>update(false,30),target=>{
@@ -183,7 +189,7 @@ function syncRows() {
     if (addMenu.dataset.mode!==String(mode)) {
         addMenu.dataset.mode = String(mode);
         addMenu.options.length = 1;
-        for (const [kind,[,en,cn]] of Object.entries(names[mode])) addMenu.add(new Option(!mode && kind==='function' ? t('Auto expression','自动识别') : t(en,cn),kind));
+        for (const [kind,[,en,cn]] of Object.entries(names[mode])) addMenu.add(new Option(kind==='function' ? t('Auto expression','自动识别') : t(en,cn),kind));
     }
     $('#new-row').disabled = $('#add-curve').disabled = list.length===rowLimit;
     rows.forEach(({el,input,swatch,toggle,remove,error},i)=>{
@@ -207,7 +213,7 @@ function syncRows() {
     });
 }
 function changed() {
-    update(true,120);
+    update(false,120);
 }
 function bindActions({input,swatch,toggle,remove},i) {
     input.oninput = () => { rows[i].controls.close(); delete drafts[mode].rows[i].scale; drafts[mode].rows[i].text = input.value; changed(); };
@@ -215,7 +221,7 @@ function bindActions({input,swatch,toggle,remove},i) {
     toggle.onclick = () => {
         const item = drafts[mode].rows[i];
         item.visible = !item.visible;
-        syncRows(); update(true);
+        syncRows(); update();
     };
     remove.onclick = () => {
         removeVectorRow(drafts[mode].rows,i);
@@ -323,7 +329,7 @@ function renderTable() {
     }
 }
 values.ontoggle = $('#center').oninput = $('#spacing').onchange = renderTable;
-analysis.onchange = () => update(true);
+analysis.onchange = () => update();
 point.oninput = $('#from').oninput = $('#to').oninput = () => update(false,30);
 
 function select(next) {
@@ -332,7 +338,7 @@ function select(next) {
     mode = next;
     keypad.reset();
     modes.forEach((button,i) => button.setAttribute('aria-pressed',String(i===mode)));
-    $('#extent').textContent = mode ? t('x, y range','x、y 范围') : t('x range','x 范围');
+    $('#extent').textContent = t('Initial range','初始范围');
     const draft = drafts[mode];
     syncRows();
     offset.value = draft.b;
@@ -350,17 +356,15 @@ function update(reset=false, delay=0, editKey=null) {
         point.min = -radius.value;
         point.max = radius.value;
     }
-    if (reset || draft.r !== radius.value) { revision++; restoredView = undefined; }
+    if (reset || draft.r !== radius.value) { revision++; restoredView = undefined; world = +radius.value; }
     Object.assign(draft,{a:slider.value,b:offset.value,r:radius.value});
     motion.refresh();
     $('output[for=param]').textContent = 'a = '+draft.a;
     $('output[for="param-b"]').textContent = 'b = '+draft.b;
-    resolved = mode ? draft.rows.map(row=>{
-        if(row.kind!=='function') return row;
-        const text=natural(row.text).replace(/(?<![a-zA-Z_])([xyz]{2,})\b/g,v=>v.split('').join('*'));
-        return {...row,text,kind:text.includes('=') && !/^z\s*=/.test(text) ? 'implicit3' : 'function'};
-    }) : resolveRows(draft.rows,+draft.a,+draft.b,+draft.r);
+    const extent=mode ? world : restoredView ? samplingWindow(restoredView).extent : +draft.r;
+    resolved = (mode ? resolveSpaceRows : resolveRows)(draft.rows,+draft.a,+draft.b,extent);
     refreshImport(mode,tool,draft.rows,resolved);
+    $('#auto-hint').textContent=t('Type directly: ','直接输入：')+(mode?'3x + 2y + 16z = 1 · (1,2,3)':'3x + 2y = 1 · x² + y² = 4');
     $('#syntax').hidden = !!mode;
     $('#space-help').hidden = $('#surface-lab').hidden = !mode;
     $('#calculus-lab').hidden = !!mode;
@@ -372,17 +376,15 @@ function update(reset=false, delay=0, editKey=null) {
         for (const k of missing) draft.rows.push(curve(k+'=1',draft.rows.length));
         syncRows();changed();
     };
-    resolved.forEach(({kind,name},i)=>{
+    resolved.forEach(({kind},i)=>{
         const row = rows[i];
         row.controls.refresh();
         if (document.activeElement!==row.input || row.input.hidden) row.input.editor.sync(plain.checked);
-        if (mode && kind==='implicit3') row.el.querySelector('label').textContent='#'+(i+1);
-        else if(mode && kind==='function') row.el.querySelector('label').textContent=/^z\s*=/.test(resolved[i].text)?'#'+(i+1):'z =';
         row.input.dataset.kind = resolved[i].answer ? 'symbolic' : kind;
-        if (!mode) {
-            const prefix = names[0][kind]?.[0];
-            const explicit = resolved[i].answer || name || !prefix || /[=<>≤≥]/.test(draft.rows[i].text);
-            row.el.querySelector('label').textContent = explicit ? '#'+(i+1) : prefix+(kind==='function' && resolved.length===1?'':i+1)+' =';
+        if (draft.rows[i].kind==='function') {
+            const label=row.el.querySelector('label');
+            label.textContent='#'+(i+1);
+            row.input.setAttribute('aria-label',t('Expression ','表达式 ')+(i+1));
         }
     });
     $('#explore-tools').hidden=!!mode || embedded;
@@ -417,7 +419,12 @@ async function draw() {
     busy = true;
     const surface = mode === 1;
     const current = generation;
-    const {a,b,r} = drafts[mode];
+    const {a,b} = drafts[mode];
+    const compact=chart.clientWidth<520;
+    const margin=surface?{l:0,r:0,b:0,t:0}:{l:compact?38:48,r:26,b:36,t:28};
+    const view=restoredView ?? (surface ? undefined : planeWindow(world,Math.max(1,chart.clientWidth-margin.l-margin.r),Math.max(1,chart.clientHeight-margin.t-margin.b)));
+    const window2=surface?null:samplingWindow(view);
+    const r=surface?world:window2.extent;
     const list = resolved;
     const series = [];
     function add({text:source,visible,color,kind,name,error,value,answer},i) {
@@ -438,13 +445,20 @@ async function draw() {
                 measurement.textContent = (name || t('Value','数值'))+' = '+format(value)+(list[i].unit ?? '');
                 return;
             }
-            const data = kind==='implicit3' ? {trace:implicitSurface(source,+a,+b,+r,color)} : kind==='function' ? {points:sample(source,surface,+a,+r,+b)} : geometry(list,i,+a,+b,+r);
+            const data = list[i].direct ?? (kind==='implicit3' ? {trace:implicitSurface(source,+a,+b,r,color)} : kind==='function' ?
+                {points:sample(source,surface,+a,window2?.half ?? r,+b,window2?.center ?? 0)} : geometry(list,i,+a,+b,r));
+            if (surface && drafts[mode].rows[i].kind==='function') {
+                const labels={point3:t('Point','空间点'),segment3:t('Segment','线段'),line3:t('Line','空间直线'),plane3:t('Plane','平面'),implicit3:t('Implicit surface','隐式曲面')};
+                measurement.textContent=labels[kind] ?? '';
+                if(kind==='plane3') data.trace.opacity=.64;
+                if(kind==='point3') measurement.textContent=(name || labels.point3)+' = ('+['x','y','z'].map(k=>format(data.trace[k][0])).join(', ')+')';
+            }
             if (data.points?.info) {
                 measurement.textContent = data.points.info.replace('点积',t('Dot product','点积')).replace('夹角',t('Angle','夹角'));
                 return;
             }
             if (kind==='vector' && /v\d+/.test(source)) measurement.textContent = '('+format(data.points.x[1])+', '+format(data.points.y[1])+')';
-            if (name && data.trace?.mode==='markers') {
+            if (!surface && name && data.trace?.mode==='markers') {
                 Object.assign(data.trace,{mode:'markers+text',text:[name],textposition:'top center',name});
                 measurement.textContent = name+' = ('+format(data.trace.x[0])+', '+format(data.trace.y[0])+')';
             }
@@ -476,17 +490,11 @@ async function draw() {
         const complex = series.some(s=>s.kind==='complex');
         const first = list.findIndex(item=>item.visible && item.kind==='function');
         if (!surface && first>=0) extras.push(...overlays({...drafts[0],text:list[first].text},functions.find(item=>item.id===first+1)?.points));
-        if (surface && !series.length && !extras.length) {
-            handles([]);
-            chart.style.visibility = 'hidden';
-            status.textContent = list.some(item=>item.visible && (item.kind==='scalar' || item.answer) && !item.error) ? t('Add a function or point to plot.','添加函数或点即可绘图。') : list.every(item=>!item.visible) ? t('Show an object to plot it','请先显示一个对象') : t('Waiting for a valid formula','等待有效公式');
-            return;
-        }
         if (surface && !gl) throw Error('WebGL');
         plot ??= (await import('plotly.js-gl3d-dist-min')).default;
         const styles = getComputedStyle(lab);
         const color = name => styles.getPropertyValue('--'+name).trim();
-        const axis = {showgrid:$('#grid').checked,zeroline:$('#axes').checked,showticklabels:$('#axes').checked,gridcolor:color('border-color'),zerolinecolor:color('secondary-text'),showbackground:false};
+        const grid=$('#grid').checked, showAxes=$('#axes').checked, light=document.documentElement.classList.contains('light-theme');
         if (current !== generation) return;
         const traces = series.map(({points,id,color,kind,trace}) => trace ?? (kind!=='function' ? planeTrace(kind,points,id,color) : surface ? {
             ...points,type:'surface',colorscale:list.length===1?'Viridis':[[0,color],[1,color]],opacity:list.length===1?1:.65,showscale:false,connectgaps:false,
@@ -503,35 +511,40 @@ async function draw() {
         if (!surface && !series.length) traces.push({type:'scatter',x:[],y:[]});
         traces.push(...extras);
         if (!surface) traces.push(...trailSeries(drafts[0].rows));
-        const axes = surface ? {scene:{xaxis:axis,yaxis:axis,zaxis:axis,aspectmode:geometric?'data':'cube'}} : {
-            xaxis:{...axis,range:[-r,+r],title:{text:'x'}}, yaxis:{...axis,title:{text:'y'}}, dragmode:'pan'
-        };
-        if (!surface && geometric) {
-            Object.assign(axes.yaxis,{scaleanchor:'x',scaleratio:1,range:[-r,+r]});
-            if (complex) {
-                axes.xaxis.title.text = 'x · Re';
-                axes.yaxis.title.text = 'y · Im';
-            }
+        if(surface) {
+            traces.push(...spaceGuides(r,showAxes,grid,light,compact));
+            if(!traces.length) traces.push({type:'scatter3d',x:[],y:[],z:[]});
         }
-        if (!surface && !$('#axes').checked) axes.xaxis.title.text=axes.yaxis.title.text='';
-        if (restoredView) {
-            if (surface) axes.scene.camera = structuredClone(restoredView);
-            else { axes.xaxis.range = [...restoredView.x]; axes.yaxis.range = [...restoredView.y]; }
+        const axes=graphAxes({surface,r,view,axes:showAxes,grid,ink:color('text-color'),border:color('border-color'),complex,light,compact});
+        if(tool==='stats' && !surface) delete axes.yaxis.scaleanchor;
+        if(tool==='stats' && !restoredView && !surface) {
+            // Imported observations may be far from the origin. Fit once on import.
+            axes.xaxis.autorange=axes.yaxis.autorange=true;
         }
         chart.style.visibility = 'visible';
         await plot.react(chart,traces,{
             showlegend:false,hovermode:surface||geometric?'closest':'x unified',
-            ...axes, autosize:true, uirevision:String(revision), margin:surface?{l:0,r:0,b:0,t:0}:{l:56,r:25,b:embedded?48:90,t:28},
+            ...axes, autosize:true, uirevision:String(revision), margin,
             font:{color:color('text-color')},paper_bgcolor:getComputedStyle(chart.parentElement.parentElement).backgroundColor,plot_bgcolor:'transparent'
-        },{responsive:true,displaylogo:false,displayModeBar:false,scrollZoom:!embedded});
+        },{responsive:true,displaylogo:false,displayModeBar:false,doubleClick:false,scrollZoom:!embedded && !surface});
         if (current !== generation) return;
-        restoredView = undefined;
+        if (!listening) {
+            chart.on('plotly_relayout',change=>{
+                if(mode && change['scene.camera']) restoredView=structuredClone(change['scene.camera']);
+                if(mode || !Object.keys(change).some(k=>/^[xy]axis\.range/.test(k))) return;
+                rememberPlane();
+                update(false,65);
+            });
+            listening=true;
+        }
+        if(surface) restoredView=structuredClone(chart._fullLayout.scene.camera);
+        else rememberPlane();
         refreshDrawing();
         refreshProbe();
         handles(series.filter(({id})=>freePoint(drafts[mode].rows[id-1]?.text ?? '')));
         save.disabled = false;
         chart.setAttribute('aria-label',series.map(item=>item.source).join('; ')+', a = '+a+', b = '+b+' '+result.textContent);
-        status.textContent = surface ? t('Drag to rotate · Scroll to zoom','拖动旋转 · 滚轮缩放') : t('Drag to pan · Scroll to zoom','拖动平移 · 滚轮缩放');
+        status.textContent = surface ? t('Drag to rotate · Range','拖动旋转 · 三轴范围')+` ±${format(r)}` : t('Drag to pan · Scroll to zoom','拖动平移 · 滚轮缩放');
     } catch (error) {
         handles([]);
         console.error(error);
@@ -647,17 +660,37 @@ divider.onkeydown=e=>{
     e.preventDefault();
     resize($('.dock')[mobile.matches?'offsetHeight':'offsetWidth']+(['ArrowUp','ArrowRight'].includes(e.key)?20:-20));
 };
+function rememberPlane(){
+    const {xaxis,yaxis}=chart._fullLayout;
+    restoredView={x:[...xaxis.range],y:[...yaxis.range]};
+}
 function zoom(factor){
-    if(!plot || save.disabled)return;
+    if(!plot || !chart._fullLayout)return;
     const layout=chart._fullLayout;
     if(mode){
-        const eye=layout.scene.camera.eye;
-        plot.relayout(chart,{'scene.camera.eye':{x:eye.x*factor,y:eye.y*factor,z:eye.z*factor}});
-    }else{
+        const next=spaceRadius(world*factor);
+        if(next===world)return;
+        world=next;
+        update(false,30);
+    }else if(layout.xaxis){
         const scale=([l,r])=>[(l+r-(r-l)*factor)/2,(l+r+(r-l)*factor)/2];
         plot.relayout(chart,{'xaxis.range':scale(layout.xaxis.range),'yaxis.range':scale(layout.yaxis.range)});
     }
 }
+chart.addEventListener('wheel',e=>{
+    if(!mode || embedded || !e.deltaY)return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    zoom(Math.exp(Math.max(-.25,Math.min(.25,e.deltaY*(e.deltaMode ? .04 : .0018)))));
+},{passive:false,capture:true});
+let pinch;
+function touchZoom(e){
+    if(!mode || embedded || e.touches.length!==2){pinch=undefined;return;}
+    const [a,b]=e.touches, distance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+    e.preventDefault();e.stopImmediatePropagation();
+    if(pinch && distance>0)zoom(pinch/distance);
+    pinch=distance;
+}
+for(const event of ['touchstart','touchmove','touchend','touchcancel'])chart.addEventListener(event,touchZoom,{passive:false,capture:true});
 for(const [id,label,action] of [['plus',t('Zoom in','放大'),()=>zoom(.8)],['minus',t('Zoom out','缩小'),()=>zoom(1.25)],['float-settings',gear.title,()=>settings(true)],['reset',t('Reset view','重置视角'),()=>update(true)]]){
     const button=$('#'+id);button.title=label;button.setAttribute('aria-label',label);button.onclick=action;
 }
@@ -703,7 +736,7 @@ if(params.get('example')==='1' && !location.hash && [...params.keys()].every(k=>
 }
 
 // Restore last: a snapshot may be read synchronously when the page has loaded.
-setupStorage(lab,t,()=>({mode,drafts,tool,calculus:calculus.snapshot(),surfaces:surfaces.snapshot()}),state=>{
+setupStorage(lab,t,()=>({mode,drafts,tool,world,calculus:calculus.snapshot(),surfaces:surfaces.snapshot()}),state=>{
     calculus.restore(state.calculus);
     surfaces.restore(state.surfaces);
     const surfaceState=surfaces.snapshot();
@@ -716,8 +749,9 @@ setupStorage(lab,t,()=>({mode,drafts,tool,calculus:calculus.snapshot(),surfaces:
     showTool(studio ? state.tool : state.mode ? '3d' : ['geometry','stats'].includes(state.tool) ? state.tool : '2d');
     select(state.mode);
     point.value = state.point;
-    update();
     restoredView = state.view;
+    if(mode && state.world) world=state.world;
+    update();
 },async()=>{
     if(lab.classList.contains('experiment')){
         const img=new Image();

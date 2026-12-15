@@ -36,7 +36,7 @@ function tuple(text, count) {
     return parts;
 }
 
-function polyline(points, color) {
+export function polyline(points, color) {
     if (!points.every(p=>p.every(Number.isFinite))) throw Error('domain');
     const [x,y,z] = [0,1,2].map(i=>points.map(p=>p[i]));
     return {type:'scatter3d', mode:'lines', x,y,z, line:{color,width:6}};
@@ -71,6 +71,20 @@ function surface(point, color, steps=64) {
     return {type:'surface', x,y,z, colorscale:[[0,color],[1,color]], showscale:false, connectgaps:false};
 }
 
+export function planeTrace(normal, offset, r, color) {
+    // Solve for the largest coefficient to cover vertical planes as well.
+    const magnitude = normal.map(Math.abs);
+    const k = magnitude.indexOf(Math.max(...magnitude));
+    if (!normal[k] || ![...normal,offset].every(Number.isFinite)) throw Error('domain');
+    const i=(k+1)%3, j=(k+2)%3;
+    return surface((u,v)=>{
+        const p=[];
+        p[i]=r*(2*u-1); p[j]=r*(2*v-1);
+        p[k]=(offset-normal[i]*p[i]-normal[j]*p[j])/normal[k];
+        return p;
+    },color,1);
+}
+
 export function spaceTrace(kind, text, a, b, r, color) {
     if (typeof text!=='string' || text.length>160 || /[=#\r\n]/.test(text)) throw Error('syntax');
     if (![a,b,r].every(Number.isFinite) || r<=0) throw Error('domain');
@@ -90,17 +104,7 @@ export function spaceTrace(kind, text, a, b, r, color) {
     }
     if (kind==='plane3') {
         const normal = constants(text,4), offset = normal.pop();
-        // Solve for the largest coefficient to cover vertical planes as well.
-        const magnitude = normal.map(Math.abs);
-        const k = magnitude.indexOf(Math.max(...magnitude));
-        if (!normal[k]) throw Error('domain');
-        const i=(k+1)%3, j=(k+2)%3;
-        return surface((u,v)=>{
-            const p=[];
-            p[i]=span(u); p[j]=span(v);
-            p[k]=(offset-normal[i]*p[i]-normal[j]*p[j])/normal[k];
-            return p;
-        },color,1);
+        return planeTrace(normal,offset,r,color);
     }
     // Map only the advertised parameter names to formula's two scalar slots.
     function compile(s, names) {

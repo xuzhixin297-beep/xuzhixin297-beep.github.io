@@ -1,8 +1,9 @@
 import { natural } from './math-input.js';
 import { listValues, dataCommand, calculateData } from './math-data.js';
 import { commands, symbolic } from './math-cas.js';
-import { construct, constructionNames } from './math-geometry.js';
-import { relation, outside, hasY } from './math-relations.js';
+import { constructionNames } from './math-geometry.js';
+import { relation, outside } from './math-relations.js';
+import { planeNotation, planeExpression, planeConstruction } from './math-plane-input.js';
 import { formula } from './math-lab.js';
 import { planePoints } from './math-plane.js';
 
@@ -15,9 +16,11 @@ function bounded(text) {
     return text;
 }
 
-function prepare(row) {
+function prepare(row,r) {
     if (typeof row.text!=='string' || /[#\r\n]/.test(bounded(row.text))) throw Error('syntax');
-    let text = natural(row.text)
+    let text = natural(row.text);
+    if (row.kind==='function' || row.kind==='parametric') text=planeNotation(text,r);
+    text=text.replace(/^([a-z])([xy])(?=\s*=)/,'$1*$2')
         .replace(/(?<![A-Za-z_])([xy]{2,})\b/g,s=>s.split('').join('*'))
         .replace(/(?<![A-Za-z_])([xy])\s*\(/g,'$1*(');
     let {kind} = row;
@@ -35,14 +38,7 @@ function prepare(row) {
         kind='symbolic';
     } else if (kind==='function' && !(name && def[2])) {
         if (operations.has(/^([a-z]+)\s*\(/.exec(text)?.[1])) kind='construction';
-        else if (!name && /[<>≤≥]/.test(outside(text))) kind='inequality';
-        else if (!name && /\{[^{}:]+\}/.test(text)) {
-            if (!outside(text).includes('=')) text='y='+text;
-            kind='implicit';
-        }
-        else if (!name && outside(text).includes('=') && (!/^y\s*=/.test(text) || hasY(text.slice(text.indexOf('=')+1)))) kind='implicit';
-        else if (outside(text).includes(',')) kind=!name && /\bt\b|;/.test(text)?'parametric':'point';
-        else if (name) kind='scalar';
+        else ({kind,text}=planeExpression(text,name));
     }
     return {...row,kind,text:bounded(text),...(name && {name})};
 }
@@ -89,7 +85,7 @@ export function resolveRows(rows,a=0,b=0,r=5) {
     const result=rows.map((row,i)=>{
         if (!['function','point','implicit','inequality','parametric'].includes(row.kind)) return {...row};
         try {
-            const item=prepare(row);
+            const item=prepare(row,r);
             if (item.name) {
                 if (names.has(item.name)) duplicate.add(item.name);
                 names.set(item.name,i);
@@ -98,8 +94,14 @@ export function resolveRows(rows,a=0,b=0,r=5) {
         } catch (err) { return {...row,error:err.message}; }
     });
     for (const row of result) {
-        if (!['function','implicit','inequality','scalar'].includes(row.kind) || row.error) continue;
+        if (row.error) continue;
+        if (row.kind==='parametric') {
+            row.text=row.text.replace(/(?<![A-Za-z_])([a-z])t\b/g,(id,k)=>names.has(id)?id:k+'*t');
+            continue;
+        }
+        if (!['function','implicit','inequality','scalar'].includes(row.kind)) continue;
         row.text=row.text.replace(/(?<![A-Za-z_])([a-z])([xy])\b(?!\s*\()/g,(id,k,v)=>names.has(id)?id:k+'*'+v);
+        if (row.kind==='function' && !row.name && /(?<![A-Za-z_])y\b/.test(row.text.replace(/^y\s*=/,''))) row.kind='implicit';
     }
     const visiting=new Set(), done=new Set(), objects=new Map(), heights=[];
     function resolve(i,depth) {
@@ -130,10 +132,10 @@ export function resolveRows(rows,a=0,b=0,r=5) {
                 row.values=listValues(expand(row.text,get),a,b);
                 row.answer=`n = ${row.values.length}`;
             } else if (row.kind==='construction') {
-                const object=construct(row.text,name=>{
+                const object=planeConstruction(row.text,name=>{
                     get(name);
                     return objects.get(name);
-                },r,row.color,measurement=>{
+                },s=>expand(s,get),a,b,r,row.color,measurement=>{
                     row.measurement=measurement;
                     if (measurement.op==='angle') row.unit='°';
                 });
@@ -207,9 +209,10 @@ export function resolveRows(rows,a=0,b=0,r=5) {
 export function missingParameters(rows) {
     const defined=new Set(rows.map(row=>row.name)), missing=new Set();
     for (const row of rows) {
-        if (!row.visible || !['function','scalar','implicit','inequality','symbolic'].includes(row.kind)) continue;
+        if (!row.visible || !['function','scalar','implicit','inequality','symbolic','point','parametric','construction'].includes(row.kind)) continue;
         for (const m of row.text.matchAll(/[A-Za-z_][A-Za-z_0-9]*/g)) {
             const key=m[0];
+            if (key==='t' && row.kind==='parametric') continue;
             if (!/^[a-z]$/.test(key) || reserved.has(key) || defined.has(key) || /^\s*\(/.test(row.text.slice(m.index+1))) continue;
             missing.add(key);
         }
