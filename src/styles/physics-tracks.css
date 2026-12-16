@@ -1,0 +1,20 @@
+#tracks-lab:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,30%);gap:20px;max-width:1320px;margin:auto;padding:clamp(8px,2vw,24px);font:15px/1.5 system-ui;font-variant-numeric:tabular-nums}
+#tracks-lab [hidden]{display:none!important}
+#tracks-lab :is(section,aside){min-width:0}
+#tracks-lab aside{padding:16px;background:var(--card-background);border:1px solid var(--border-color);border-radius:16px;align-self:start}
+#tracks-lab canvas{width:100%;display:block;border-radius:14px;background:#0d2132}
+#tracks-lab .tr-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0}
+#tracks-lab [data-clock]{margin-left:auto}
+#tracks-lab aside label{display:block;margin:9px 0;font-size:14px}
+#tracks-lab :is(input:not([type=checkbox]),select,button){box-sizing:border-box;min-width:0;max-width:100%;padding:7px 9px;border-radius:9px;border:1px solid var(--border-color,#8298ae);background:var(--card-background,#183345);color:inherit;font:inherit;min-height:38px}
+#tracks-lab aside :is(input:not([type=checkbox]),select){width:100%;display:block}
+#tracks-lab button{cursor:pointer}
+#tracks-lab button:disabled{opacity:.5;cursor:default}
+#tracks-lab button:hover:not(:disabled){border-color:#29ac97}
+#tracks-lab button[data-do=play]{background:#086c61;color:white;min-width:94px}
+#tracks-lab .tr-pair,#tracks-lab [data-read]{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+#tracks-lab [data-read] article{border-top:4px solid var(--ink);padding:7px;background:var(--card-background);font-size:13px;overflow-wrap:anywhere}
+#tracks-lab [data-read] b{font-size:16px}
+#tracks-lab [data-critical]:not(:empty),#tracks-lab [role=status]:not(:empty){padding:10px;border-left:4px solid #de993e;background:#e7ac3520;margin:10px 0}
+#tracks-lab hr{margin:18px 0;border:0;border-top:1px solid var(--border-color)}
+@media(max-width:820px){#tracks-lab:not([hidden]){grid-template-columns:minmax(0,1fr);gap:10px}#tracks-lab [data-read]{gap:3px}#tracks-lab [data-read] article{padding:3px;font-size:12px}#tracks-lab [data-read] b{font-size:13px}}

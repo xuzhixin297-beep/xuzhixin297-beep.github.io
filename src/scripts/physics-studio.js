@@ -1,3 +1,5 @@
+import {tracks} from './physics-tracks.js';
+import '../styles/physics-tracks.css';
 import {waves} from './physics-waves.js';
 import {program} from './physics-program.js';
 import {cameraTools} from './physics-camera.js';
@@ -32,7 +34,7 @@ const embedded=document.documentElement.classList.contains('physics-embed');
 const bench=root.querySelector('.bench');
 const camera=cameraTools({get,state:()=>config,draw,remember:build.remember});
 let original;
-const mounts=new Map([['space',space],['program',program],['waves',waves]]);
+const mounts=new Map([['tracks',tracks],['space',space],['program',program],['waves',waves]]);
 const editors=new Map();
 function editor(key){
     if(!editors.has(key)){
@@ -50,7 +52,7 @@ function dimension(key){
     bench.hidden=custom;
     for(const id of mounts.keys())get(id+'-lab').hidden=id!==key;
     scene.value=key;
-    root.querySelector('.workbar h1').textContent=key==='waves'?t('Waves & optics','波动与光学'):t('Mechanics','力学工作区');
+    root.querySelector('.workbar h1').textContent=key==='tracks'?t('Tracks & constraints','轨道与约束运动'):key==='waves'?t('Waves & optics','波动与光学'):t('Mechanics','力学工作区');
     if(custom)editor(key);
     return custom;
 }

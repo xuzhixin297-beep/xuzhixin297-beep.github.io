@@ -13,10 +13,11 @@ const t=(en:string,zh:string)=>cn?zh:en;
 <script is:inline>document.documentElement.classList.add('lab-home');if(window.self!==window.top&&new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('physics-embed')</script>
 <section id="mechanics" class="lab-landing" translate="no" data-cn={String(cn)}>
   <div class="workbar"><a href="../">← {t('Physiilab','物理实验室')}</a><h1>{t('Mechanics','力学工作区')}</h1>
-    <select disabled id="scene" aria-label={t('Scene','场景')}><option value="free">{t('Playground','自由实验')}</option><option value="fall">{t('Free fall','自由落体')}</option><option value="swing">{t('Pendulum','单摆')}</option><option value="collision">{t('Collision','双球碰撞')}</option><option value="spring">{t('Spring','弹簧振子')}</option><option value="incline">{t('Incline','斜面与摩擦')}</option><option value="program">{t('Expressions & forces','表达式与动态力')}</option><option value="space">{t('3D · Space','3D · 空间质点')}</option><option value="waves">{t('Waves & optics','波动与光学')}</option></select>
+    <select disabled id="scene" aria-label={t('Scene','场景')}><option value="free">{t('Playground','自由实验')}</option><option value="tracks">{t('Tracks & constraints','轨道与约束运动')}</option><option value="fall">{t('Free fall','自由落体')}</option><option value="swing">{t('Pendulum','单摆')}</option><option value="collision">{t('Collision','双球碰撞')}</option><option value="spring">{t('Spring','弹簧振子')}</option><option value="incline">{t('Incline','斜面与摩擦')}</option><option value="program">{t('Expressions & forces','表达式与动态力')}</option><option value="space">{t('3D · Space','3D · 空间质点')}</option><option value="waves">{t('Waves & optics','波动与光学')}</option></select>
   </div>
   <div id="phys-files"></div>
   <div id="program-lab" hidden></div>
+  <div id="tracks-lab" hidden></div>
   <div id="waves-lab" hidden></div>
   <div id="space-lab" hidden></div>
   <div class="bench">
