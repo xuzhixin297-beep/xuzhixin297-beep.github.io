@@ -9,14 +9,15 @@ import '../../../../styles/lab-home.css';
 const cn=Astro.url.pathname.startsWith('/zh-cn/');
 const t=(en:string,zh:string)=>cn?zh:en;
 ---
-<SiteLayout title={t('Mechanics · Physiilab','力学工作区 · Physiilab')} description="Build and measure a mechanics experiment.">
+<SiteLayout title={t('Physics studio · Physiilab','物理工作区 · Physiilab')} description="Explore mechanics, waves and optics.">
 <script is:inline>document.documentElement.classList.add('lab-home');if(window.self!==window.top&&new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('physics-embed')</script>
 <section id="mechanics" class="lab-landing" translate="no" data-cn={String(cn)}>
   <div class="workbar"><a href="../">← Physiilab</a><h1>{t('Mechanics','力学工作区')}</h1>
-    <select disabled id="scene" aria-label={t('Scene','场景')}><option value="free">{t('Playground','自由实验')}</option><option value="fall">{t('Free fall','自由落体')}</option><option value="swing">{t('Pendulum','单摆')}</option><option value="collision">{t('Collision','双球碰撞')}</option><option value="spring">{t('Spring','弹簧振子')}</option><option value="incline">{t('Incline','斜面与摩擦')}</option><option value="program">{t('Expressions & forces','表达式与动态力')}</option><option value="space">{t('3D · Space','3D · 空间质点')}</option></select>
+    <select disabled id="scene" aria-label={t('Scene','场景')}><option value="free">{t('Playground','自由实验')}</option><option value="fall">{t('Free fall','自由落体')}</option><option value="swing">{t('Pendulum','单摆')}</option><option value="collision">{t('Collision','双球碰撞')}</option><option value="spring">{t('Spring','弹簧振子')}</option><option value="incline">{t('Incline','斜面与摩擦')}</option><option value="program">{t('Expressions & forces','表达式与动态力')}</option><option value="space">{t('3D · Space','3D · 空间质点')}</option><option value="waves">{t('Waves & optics','波动与光学')}</option></select>
   </div>
   <div id="phys-files"></div>
   <div id="program-lab" hidden></div>
+  <div id="waves-lab" hidden></div>
   <div id="space-lab" hidden></div>
   <div class="bench">
     <div class="shelf">
@@ -101,6 +102,16 @@ const t=(en:string,zh:string)=>cn?zh:en;
 </SiteLayout>
 <script>import '../../../../scripts/physics-studio.js';</script>
 <style>
+#waves-lab:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,28%);gap:18px;padding:clamp(10px,2vw,28px);max-width:1400px;margin:auto}
+#waves-lab :global(nav:not([hidden])),#waves-lab :global(div div){display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1;margin:6px 0;font-variant-numeric:tabular-nums}
+#waves-lab :global(canvas){width:100%;display:block;border-radius:16px}
+#waves-lab :global(label){display:block;margin-top:12px}
+#waves-lab :global(label span){float:right;font-variant-numeric:tabular-nums}
+#waves-lab :global(input){display:block;width:100%;min-height:26px;accent-color:var(--lab-action)}
+#waves-lab :global(button[aria-pressed=true]){background:#11655e;color:white}
+#waves-lab :global(aside){min-width:0;font-size:15px;line-height:1.5}
+@media(max-width:820px){#waves-lab:not([hidden]){grid-template-columns:minmax(0,1fr);gap:8px}}
+
 #body-name-row[hidden],#mechanics .bench[hidden]{display:none}
 #body-name,#object,#camera-tools input{min-width:0;max-width:60%}
 #camera-tools{margin:12px 0}#camera-tools output{font-size:.86rem;font-variant-numeric:tabular-nums}

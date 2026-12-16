@@ -21,6 +21,7 @@ const presets=[
       <div class="tiles">
         {Object.entries({free:['Physics playground','自由物理实验室'],program:['Expressions & forces','表达式与动态力'],space:['3D · Motion & fields','三维运动与场'],fall:['Free fall','自由落体'],swing:['Simple pendulum','单摆实验'],collision:['Collisions','双球碰撞'],spring:['Spring oscillator','弹簧振子'],incline:['Incline & friction','斜面与摩擦']}).map(([key,names])=><a href={`./studio/?scene=${key}`}>{names[cn?1:0]}<span>↗</span></a>)}
       </div>
+      <div class="tiles"><a href="./studio/?scene=waves">{cn?'波动与光学':'Waves & optics'}<span>↗</span></a></div>
       <details><summary>{cn?'多摆预设 · 4 种':'Pendulum presets · 4'}</summary>
       <div class="tiles">
       {presets.map(([n,a,en,zh,d])=><button type="button" data-links={n} data-angle={a}>

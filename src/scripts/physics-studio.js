@@ -1,3 +1,4 @@
+import {waves} from './physics-waves.js';
 import {program} from './physics-program.js';
 import {cameraTools} from './physics-camera.js';
 import {space} from './physics-space.js';
@@ -31,10 +32,11 @@ const embedded=document.documentElement.classList.contains('physics-embed');
 const bench=root.querySelector('.bench');
 const camera=cameraTools({get,state:()=>config,draw,remember:build.remember});
 let original;
+const mounts=new Map([['space',space],['program',program],['waves',waves]]);
 const editors=new Map();
 function editor(key){
     if(!editors.has(key)){
-        const mount=key==='space'?space:key==='program'?program:null;
+        const mount=mounts.get(key);
         if(!mount)return null;
         editors.set(key,mount(get(key+'-lab'),t,embedded));
     }
@@ -43,11 +45,12 @@ function editor(key){
 function dimension(key){
     stop();run(false);
     for(const item of editors.values())item.pause();
-    const custom=key==='space'||key==='program';
+    const custom=mounts.has(key);
     if(custom)root.classList.remove('reading');
     bench.hidden=custom;
-    for(const id of ['space','program'])get(id+'-lab').hidden=id!==key;
+    for(const id of mounts.keys())get(id+'-lab').hidden=id!==key;
     scene.value=key;
+    root.querySelector('.workbar h1').textContent=key==='waves'?t('Waves & optics','波动与光学'):t('Mechanics','力学工作区');
     if(custom)editor(key);
     return custom;
 }
@@ -344,7 +347,7 @@ projects(get('phys-files'),t,{
     canSave:()=>editors.get(scene.value)?.canSave?.()??true,
     snapshot:()=>({version:1,scene:scene.value,config:editors.get(scene.value)?.snapshot()??structuredClone(original??config)}),
     restore(doc){
-        if(doc?.version===1&&(doc.scene==='space'||doc.scene==='program')){
+        if(doc?.version===1&&mounts.has(doc.scene)){
             if(!editor(doc.scene).restore(doc.config))return false;
             dimension(doc.scene);return true;
         }
