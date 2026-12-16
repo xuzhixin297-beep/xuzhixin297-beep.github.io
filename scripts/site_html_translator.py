@@ -1360,16 +1360,17 @@ def process_page(english_file, cache, overrides):
     print(f"Processing: {english_file}")
     print("=" * 60)
 
-    # Physiilab ships its own localized HTML and JS locale flag. Rebuilding it
+    # Both labs ship localized HTML and a JS locale flag. Rebuilding it
     # from English would also copy data-cn="false" into the Chinese workspace.
     if english_file.relative_to(DIST_DIRECTORY).as_posix() in {
+        'mathematics/math-lab/index.html',
         'physics/experiments/index.html',
         'physics/experiments/studio/index.html',
     }:
         output = get_chinese_output_path(english_file)
         native = output.read_text(encoding='utf-8')
         if not re.search(r'<html\b[^>]*\blang="zh-cn"', native, re.I) or 'data-cn="true"' not in native:
-            raise ValueError(f'Invalid Physiilab Chinese build: {output}')
+            raise ValueError(f'Invalid Chinese lab build: {output}')
         output.write_text(convert_internal_links(native), encoding='utf-8')
         print(f'[NATIVE] {output}')
         return

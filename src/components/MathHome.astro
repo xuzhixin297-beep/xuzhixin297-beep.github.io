@@ -12,9 +12,9 @@ const tools=[
 ---
 <section id="math-home" class="lab-landing" translate="no">
   <div class="workbar">
-    <h1>∿ Math Lab</h1>
+    <h1>∿ {cn?'数学实验室':'Math Lab'}</h1>
     <a href={cn?'/zh-cn/mathematics/':'/mathematics/'}>{cn?'数学':'Mathematics'}</a>
-    <a href={cn?'/zh-cn/physics/experiments/':'/physics/experiments/'}>Physiilab ↗</a>
+    <a href={cn?'/zh-cn/physics/experiments/':'/physics/experiments/'}>{cn?'物理实验室':'Physiilab'} ↗</a>
     <a class="projects" href="?projects=1">{cn?'我的作品集':'My projects'}</a>
   </div>
   <div class="bench">
@@ -29,7 +29,7 @@ const tools=[
     </div>
     <section class="loom" aria-labelledby="loom-title" data-cn={String(cn)}>
       <h2 id="loom-title">{cn?'环形织线':'Circle loom'}</h2>
-      <p>{cn?'从顶点出发，每次沿圆周前进相同的格数。能一笔连完 所有点吗？':'Start at the top and move a fixed number of steps each time. Can you connect all dots in one stroke?'}</p>
+      <p>{cn?'从顶点出发，每次沿圆周前进相同的格数。能一笔连完所有点吗？':'Start at the top and move a fixed number of steps each time. Can you connect all dots in one stroke?'}</p>
       <svg viewBox="-160 -160 320 320" aria-hidden="true">
         <circle r="144" fill="none" stroke="currentColor" opacity=".22"/>
         <g id="threads" fill="none" stroke-width="1.7" stroke-linejoin="round"></g>

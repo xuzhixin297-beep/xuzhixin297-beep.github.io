@@ -9,12 +9,12 @@ const presets=[
  [6,100,'Six links','六摆 · 链式运动','M10 5L17 7 21 13 18 20 11 22 10 29 16 33']
 ];
 ---
-<SiteLayout title="Physiilab — Antemundane sprǣc" description="Explore periodic motion and chaos with a chain of coupled pendulums.">
+<SiteLayout title={`${cn?'物理实验室':'Physiilab'} — Antemundane sprǣc`} description={cn?'通过多连摆探索周期运动与混沌。':'Explore periodic motion and chaos with a chain of coupled pendulums.'}>
 <script is:inline>document.documentElement.classList.add('lab-home');</script>
 <section class="lab-landing" id="physiilab" translate="no" data-cn={String(cn)}>
-  <div class="workbar"><h1>⚛ Physiilab</h1>
+  <div class="workbar"><h1>⚛ {cn?'物理实验室':'Physiilab'}</h1>
     <a href={cn?'/zh-cn/physics/':'/physics/'}>{cn?'物理主页':'Physics'}</a>
-    <a href={`${cn?'/zh-cn':''}/mathematics/math-lab/`}>Math Lab ↗</a></div>
+    <a href={`${cn?'/zh-cn':''}/mathematics/math-lab/`}>{cn?'数学实验室':'Math Lab'} ↗</a></div>
   <div class="bench">
     <div class="shelf">
       <h2>{cn?'力学工作区':'Mechanics workspace'}</h2>

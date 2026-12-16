@@ -4,8 +4,10 @@ import MathProjects from '../../../components/MathProjects.astro';
 import '../../../styles/math-workspace.css';
 import MathStudio from '../../../components/MathStudio.astro';
 import SiteLayout from '../../../layouts/SiteLayout.astro';
+const cn=Astro.url.pathname.startsWith('/zh-cn/');
+const labName=cn?'数学实验室':'Math Lab';
 ---
-<SiteLayout title="Math Lab — Antemundane sprǣc" description="Explore functions with interactive curves, surfaces and two live parameters.">
+<SiteLayout title={`${labName} — Antemundane sprǣc`} description={cn?'绘制曲线和曲面，调节参数，探索函数的变化。':'Explore functions with interactive curves, surfaces and two live parameters.'}>
   <script is:inline>
     const paramsLab=new URLSearchParams(location.search);
     const editorLab=['tool','project','projects','shared','embed'].some(key=>paramsLab.has(key)) || location.hash.startsWith('#lab=') || location.hash==='#studio';
@@ -15,7 +17,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   <MathHome />
   <section id="lab" translate="no">
     <nav class="workbar">
-      <a href="./" aria-label="Math Lab">∿ <span>Math Lab</span></a>
+      <a href="./" aria-label={labName}>∿ <span>{labName}</span></a>
       <input id="project-name" maxlength="80" aria-label="Project name" />
       <button id="quick-help" aria-haspopup="dialog" aria-controls="quick-guide">?</button>
       <button id="cloud-save" data-cn="保存">Save</button>
