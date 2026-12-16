@@ -12499,5 +12499,6 @@
   "deepseek-v1|en|zh-CN|block:p|Ideals that are not radical remember extra infinitesimal structure, which is precisely why modern algebraic geometry keeps them: the parabola ZXQ4QXZ and the doubled parabola ZXQ5QXZ have the same points, but their coordinate rings differ, and the difference is the information that a scheme preserves and a set does not.": "不是根理想的理想会记住额外的无穷小结构,这正是现代代数几何保留它们的原因:抛物线 ZXQ4QXZ 与加倍抛物线 ZXQ5QXZ 拥有相同的点,但它们的坐标环不同,而这一差异正是概形所保留、集合所不保留的信息。",
   "deepseek-v1|en|zh-CN|block:p|Quotienting by an ideal is the operation that passes from ambient space to the variety, and the coordinate ring is the basic invariant.": "对理想取商是从环境空间过渡到簇的运算,而坐标环是基本的不变量。",
   "deepseek-v1|en|zh-CN|title|Physiilab — Antemundane sprǣc": "Physiilab — Antemundane sprǣc",
-  "deepseek-v1|en|zh-CN|title|Mechanics · Physiilab": "力学 · Physiilab"
+  "deepseek-v1|en|zh-CN|title|Mechanics · Physiilab": "力学 · Physiilab",
+  "deepseek-v1|en|zh-CN|title|Physics studio · Physiilab": "物理工作室 · Physiilab"
 }
