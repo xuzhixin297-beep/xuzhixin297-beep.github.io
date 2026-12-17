@@ -1,0 +1,34 @@
+name: Desmos browser check
+on:
+  push:
+    branches: [verify/desmos-sdk-1217]
+permissions: {}
+jobs:
+  graph:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install --ignore-scripts --no-audit playwright-core@1.55.0
+      - name: Render and restore parabola in Chrome
+        env:
+          KEY: ${{ secrets.PUBLIC_DESMOS_API_KEY }}
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright-core');
+          (async()=>{
+            if(!process.env.KEY)throw Error('missing configuration');
+            const b=await chromium.launch({channel:'chrome'});
+            try {
+              const p=await b.newPage();
+              await p.route('https://www.anteimudane.com/mathematics/math-lab/',r=>r.fulfill({contentType:'text/html',body:'<div id="graph" style="width:800px;height:600px"></div>'}));
+              await p.goto('https://www.anteimudane.com/mathematics/math-lab/');
+              await p.addScriptTag({url:'https://www.desmos.com/api/v1.12/calculator.js?apiKey='+encodeURIComponent(process.env.KEY.trim())});
+              console.log('SDK loaded');
+              await p.evaluate(()=>{window.calc=Desmos.GraphingCalculator(document.querySelector('#graph'),{language:'zh-CN'});calc.setExpression({id:'qa',latex:'y=x^2'});});
+              await p.waitForFunction(()=>calc.expressionAnalysis.qa?.isGraphable);
+              console.log('parabola graphable');
+              const ok=await p.evaluate(async()=>{const s=calc.getState();calc.setBlank();calc.setState(s);const png=await new Promise(resolve=>calc.asyncScreenshot({width:400,height:300},resolve));return calc.getExpressions().some(e=>e.latex==='y=x^2')&&png.startsWith('data:image/png')&&png.length>3000});
+              if(!ok)throw Error();console.log('PASS restore and render');
+            }finally{await b.close()}
+          })().catch(()=>{console.error('SDK verification failed');process.exitCode=1});
+          JS
