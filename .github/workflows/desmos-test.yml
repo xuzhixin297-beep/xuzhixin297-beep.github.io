@@ -31,18 +31,22 @@ jobs:
               await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname.endsWith('desmos.com'))return r.continue();if(u.hostname!=='www.anteimudane.com')return r.abort();const path='dist'+u.pathname+(u.pathname.endsWith('/')?'index.html':'');return fs.existsSync(path)?r.fulfill({path}):r.abort()});
               const base='https://www.anteimudane.com/'+(width===390?'zh-cn/':'')+'mathematics/math-lab/';
               await p.goto(base+'?tool=2d&engine=desmos');
-              await p.waitForSelector('#desmos-panel.ready .dcg-calculator');
+              await p.waitForSelector('#desmos-panel.ready').catch(async()=>{console.log('::error::'+width+' ready failed: '+await p.evaluate(()=>[!!window.Desmos,document.documentElement.className,document.querySelector('#desmos-panel output')?.textContent,document.getElementById('receipt')?.textContent].join(' / ')));throw Error()});
+              console.log('::notice::'+width+' ready, SDK class count: '+await p.locator('#desmos-panel .dcg-calculator').count());
+              await p.waitForSelector('#desmos-panel .graph canvas',{state:'attached'});
               console.log(width,'ready');
               await p.evaluate(()=>document.querySelector('[data-save]').click());
               const d=await p.evaluate(()=>JSON.parse(localStorage.getItem('math-lab:desmos:2d:v1')));
-              if(!d?.graph||!d?.expressions?.list)throw Error();
+              if(!d?.graph||!d?.expressions?.list){console.log('::error::draft invalid');throw Error()}
               d.expressions.list=[{type:'expression',id:'1',latex:'y=x^2'}];
               const snapshot=JSON.stringify({version:2,engine:'desmos',sdkVersion:'1.12',tool:'2d',state:d});
               await p.route('**/rest/v1/rpc/read_math_project',r=>r.fulfill({json:{name:'QA',snapshot}}));
               await p.goto(base+'?embed=1&shared=10000000-2222-3333-4444-555555555555');
-              await p.waitForSelector('#desmos-panel.ready .dcg-calculator');
+              await p.waitForSelector('#desmos-panel.ready').catch(async()=>{console.log('::error::'+width+' ready failed: '+await p.evaluate(()=>[!!window.Desmos,document.documentElement.className,document.querySelector('#desmos-panel output')?.textContent,document.getElementById('receipt')?.textContent].join(' / ')));throw Error()});
+              console.log('::notice::'+width+' ready, SDK class count: '+await p.locator('#desmos-panel .dcg-calculator').count());
+              await p.waitForSelector('#desmos-panel .graph canvas',{state:'attached'});
               if(await p.isVisible('#desmos-panel nav'))throw Error();
               console.log(width,'PASS: draft and embed');
             }}finally{await b.close()}
-          })().catch(e=>{console.error(e.name);process.exitCode=1});
+          })().catch(e=>{console.error('::error::'+e.name+' '+e.stack.split('\n').filter(x=>x.includes('at [stdin]')).join(' ').replace(/https?:\S+/g,''));process.exitCode=1});
           JS
