@@ -40,12 +40,12 @@ jobs:
               if(tool==='scientific'||tool==='four'){
                 if(await p.isVisible('#desmos-panel .cloud')||await p.isVisible('[data-png]'))throw Error();
                 await p.setInputFiles('#desmos-panel input[type=file]',{name:'calc.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({tool,state:{expressions:{list:[{id:'1',latex:'2+3',displayAsFraction:false}]},settings:{degreeMode:false,complex:false}}}))});
-                await p.waitForFunction(()=>/Imported|“—µº»Î/.test(document.querySelector('#desmos-panel output').textContent));
+                await p.waitForFunction(()=>/Imported|Â∑≤ÂØºÂÖ•/.test(document.querySelector('#desmos-panel output').textContent));
                 await p.evaluate(()=>document.querySelector('[data-save]').click());
                 const entry=await p.evaluate(t=>JSON.parse(localStorage.getItem('math-lab:desmos:'+t+':v1')),tool);
                 if(entry.tool!==tool||entry.state.expressions.list[0].latex!=='2+3')throw Error();
                 await p.reload();await p.waitForSelector('[data-restore]');await p.evaluate(()=>document.querySelector('[data-restore]').click());
-                await p.waitForFunction(()=>/Draft restored|“—ª÷∏¥/.test(document.querySelector('#desmos-panel output').textContent));
+                await p.waitForFunction(()=>/Draft restored|Â∑≤ÊÅ¢Â§ç/.test(document.querySelector('#desmos-panel output').textContent));
                 continue;
               }
               await p.waitForSelector('#desmos-panel .graph canvas',{state:'attached'});
