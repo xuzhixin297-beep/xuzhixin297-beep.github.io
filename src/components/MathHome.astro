@@ -21,14 +21,16 @@ const tools=[
     <div class="shelf">
       <h2>{cn?'选择工具':'Choose a tool'}</h2>
       <div class="tiles">
-        {tools.map(([key,en,zh,color,path])=>key==='2d' ? <div class="engines" role="group" aria-label={cn?zh:en}>
+        {tools.map(([key,en,zh,color,path])=>['2d','3d','geometry'].includes(key) ? <div class="engines" role="group" aria-label={cn?zh:en}>
           <strong><svg viewBox="0 0 48 48" aria-hidden="true"><path d={path} stroke={color} stroke-width="3" fill="none"/></svg>{cn?zh:en}</strong>
-          <a href="?tool=2d">{cn?'本站版':'Math Lab'}</a>
-          <a href="?tool=2d&engine=desmos">{cn?'Desmos 版':'Desmos'}</a>
+          <a href={'?tool='+key}>{cn?'本站版':'Math Lab'}</a>
+          <a href={'?tool='+key+'&engine=desmos'}>{cn?'Desmos 版':'Desmos'}</a>
         </div> : <a href={'?tool='+key}>
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d={path} stroke={color} stroke-linejoin="round" stroke-linecap="round" stroke-width="3" fill="none"/></svg>
           {cn?zh:en}<span aria-hidden="true">↗</span>
         </a>)}
+        <a href="?tool=scientific&engine=desmos"><strong>ƒx</strong>{cn?'科学计算器':'Scientific calculator'}<small>Desmos</small></a>
+        <a href="?tool=four&engine=desmos"><strong>±</strong>{cn?'四则计算器':'Four-function calculator'}<small>Desmos</small></a>
       </div>
     </div>
     <section class="loom" aria-labelledby="loom-title" data-cn={String(cn)}>
