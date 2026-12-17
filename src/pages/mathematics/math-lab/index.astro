@@ -1,4 +1,5 @@
 ---
+import DesmosPanel from '../../../components/DesmosPanel.astro';
 import MathHome from '../../../components/MathHome.astro';
 import MathProjects from '../../../components/MathProjects.astro';
 import '../../../styles/math-workspace.css';
@@ -12,9 +13,13 @@ const labName=cn?'数学实验室':'Math Lab';
     const paramsLab=new URLSearchParams(location.search);
     const editorLab=['tool','project','projects','shared','embed'].some(key=>paramsLab.has(key)) || location.hash.startsWith('#lab=') || location.hash==='#studio';
     document.documentElement.classList.add(editorLab?'lab-editor':'lab-home');
+    if(paramsLab.get('engine')==='desmos' && paramsLab.get('tool')==='2d' &&
+       !['project','projects','shared','embed'].some(key=>paramsLab.has(key)) && !location.hash)
+      document.documentElement.classList.add('desmos-editor');
     if(paramsLab.get('embed')==='1') document.documentElement.classList.add('lab-embed');
   </script>
   <MathHome />
+  <DesmosPanel />
   <section id="lab" translate="no">
     <nav class="workbar">
       <a href="./" aria-label={labName}>∿ <span>{labName}</span></a>
@@ -229,7 +234,7 @@ const labName=cn?'数学实验室':'Math Lab';
     <noscript>Enable JavaScript to plot functions. 请启用 JavaScript 绘图。</noscript>
   </section>
   <script>
-    if(document.documentElement.classList.contains('lab-editor')) import('../../../scripts/math-lab.js');
+    if(document.documentElement.matches('.lab-editor:not(.desmos-editor)')) import('../../../scripts/math-lab.js');
     else window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#lab=') || location.hash==='#studio') location.reload()});
   </script>
 </SiteLayout>

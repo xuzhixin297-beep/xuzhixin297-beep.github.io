@@ -9,7 +9,7 @@ async function result(request) {
     return data;
 }
 
-export async function setupProjects({ t, snapshot, restore, thumbnail }) {
+export async function setupProjects({ t, snapshot, restore, thumbnail, editor }) {
     const $ = id => document.getElementById(id);
     const dialog = $('math-projects'), list = $('projects-list'), login = $('projects-login');
     const name = $('project-name'), save = $('cloud-save'), share = $('share'), portfolio = $('portfolio');
@@ -146,7 +146,7 @@ export async function setupProjects({ t, snapshot, restore, thumbnail }) {
                 if (active) {
                     current = null;
                     clearLink();
-                    history.replaceState(history.state,'',`${location.pathname}?tool=${row.tool}`);
+                    history.replaceState(history.state,'',editor?.blankPath ?? `${location.pathname}?tool=${row.tool}`);
                 }
             } else if (act === 'revoke') {
                 await result(supabase.rpc('set_math_project_share',{project_id:row.id, enabled:false}));
@@ -166,15 +166,20 @@ export async function setupProjects({ t, snapshot, restore, thumbnail }) {
             '保存并分享？持链接者可查看和复制最新保存的版本，包括未来的保存。可在作品集中撤销。'))) return;
         clearLink();
         return run(async check => {
-            const text = snapshot();
+            const text = editor ? editor.snapshot() : snapshot();
+            if (new TextEncoder().encode(text).length > 262144) {
+                status(t('Project exceeds 256 KiB. Export locally or reduce its size.', '作品超过 256 KiB，请导出到本机或精简内容。'));
+                return;
+            }
             let image = '';
-            try { image = await thumbnail(); } catch { /* Saving the work takes priority. */ }
+            try { image = await (editor ? editor.thumbnail() : thumbnail()); } catch { /* Saving the work takes priority. */ }
             check();
             const payload = { name:title, snapshot:text, thumbnail:image && image.length <= 131072 ? image : '' };
             const request = !asNew && current ? match(table().update(payload),current) : table().insert(payload);
             const saved = await result(request.select(fields).single());
             check();
             current = saved;
+            editor?.saved(text);
             readOnly = false;
             name.value = saved.name;
             history.replaceState(history.state,'',projectPath(saved.id));
@@ -221,7 +226,10 @@ export async function setupProjects({ t, snapshot, restore, thumbnail }) {
             const row = await result(shared ? supabase.rpc('read_math_project',{token:id}).single()
                 : table().select(`${fields},snapshot`).eq('id',id).single());
             check();
-            if (!restore(row.snapshot)) throw Error('invalid');
+            const restored = await restore(row.snapshot);
+            check();
+            if (!restored) throw Error('invalid');
+            if (typeof restored === 'object') editor = restored;
             current = shared ? null : row;
             name.value = row.name;
             blocked = false;

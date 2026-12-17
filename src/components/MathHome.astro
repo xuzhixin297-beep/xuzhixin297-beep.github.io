@@ -21,7 +21,11 @@ const tools=[
     <div class="shelf">
       <h2>{cn?'选择工具':'Choose a tool'}</h2>
       <div class="tiles">
-        {tools.map(([key,en,zh,color,path])=><a href={'?tool='+key}>
+        {tools.map(([key,en,zh,color,path])=>key==='2d' ? <div class="engines" role="group" aria-label={cn?zh:en}>
+          <strong><svg viewBox="0 0 48 48" aria-hidden="true"><path d={path} stroke={color} stroke-width="3" fill="none"/></svg>{cn?zh:en}</strong>
+          <a href="?tool=2d">{cn?'本站版':'Math Lab'}</a>
+          <a href="?tool=2d&engine=desmos">{cn?'Desmos 版':'Desmos'}</a>
+        </div> : <a href={'?tool='+key}>
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d={path} stroke={color} stroke-linejoin="round" stroke-linecap="round" stroke-width="3" fill="none"/></svg>
           {cn?zh:en}<span aria-hidden="true">↗</span>
         </a>)}
@@ -154,3 +158,10 @@ const tools=[
     restore(new URLSearchParams(location.search).get('loom')??'');
   }
 </script>
+
+<style>
+  .tiles .engines{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid var(--border-color);border-radius:10px;padding:12px;background:var(--page-background)}
+  .engines strong{grid-column:1/-1;display:flex;align-items:center;gap:16px}
+  .tiles .engines a{justify-content:center;padding:10px 4px;min-height:44px;box-sizing:border-box;border-color:var(--lab-action)}
+  .tiles .engines a:first-of-type{color:white;background:var(--lab-action)}
+</style>
