@@ -1,11 +1,11 @@
 ---
 const cn = Astro.url.pathname.startsWith('/zh-cn/');
 ---
-<section id="desmos-panel" translate="no" data-cn={String(cn)} aria-label="Desmos 2D">
+<section id="desmos-panel" translate="no" data-cn={String(cn)} aria-label="Desmos">
   <nav>
     <a href="./">← {cn?'数学实验室':'Math Lab'}</a>
-    <strong>Desmos 2D</strong>
-    <a href="?tool=2d">{cn?'本站版':'Built-in'}</a>
+    <strong>Desmos</strong>
+    <a data-native href="./">{cn?'本站版':'Built-in'}</a>
     <button data-save disabled>{cn?'保存到本机':'Save locally'}</button>
     <button data-full>{cn?'全屏':'Full screen'}</button>
   </nav>
