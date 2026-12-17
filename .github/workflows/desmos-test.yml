@@ -1,34 +1,48 @@
-name: Desmos browser check
+name: Check Math Lab integration
 on:
   push:
     branches: [verify/desmos-sdk-1217]
-permissions: {}
+permissions:
+  contents: read
 jobs:
-  graph:
+  site:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - run: npm install --ignore-scripts --no-audit playwright-core@1.55.0
-      - name: Render and restore parabola in Chrome
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm install --no-save --ignore-scripts playwright-core@1.55.0
+      - run: npm run build
         env:
-          KEY: ${{ secrets.PUBLIC_DESMOS_API_KEY }}
+          PUBLIC_DESMOS_API_KEY: ${{ secrets.PUBLIC_DESMOS_API_KEY }}
+      - name: Live SDK on built bilingual site
         run: |
           node <<'JS'
-          const {chromium}=require('playwright-core');
+          const {chromium}=require('playwright-core'),fs=require('fs');
           (async()=>{
-            if(!process.env.KEY)throw Error('missing configuration');
             const b=await chromium.launch({channel:'chrome'});
-            try {
-              const p=await b.newPage();
-              await p.route('https://www.anteimudane.com/mathematics/math-lab/',r=>r.fulfill({contentType:'text/html',body:'<div id="graph" style="width:800px;height:600px"></div>'}));
-              await p.goto('https://www.anteimudane.com/mathematics/math-lab/');
-              await p.addScriptTag({url:'https://www.desmos.com/api/v1.12/calculator.js?apiKey='+encodeURIComponent(process.env.KEY.trim())});
-              console.log('SDK loaded');
-              await p.evaluate(()=>{window.calc=Desmos.GraphingCalculator(document.querySelector('#graph'),{language:'zh-CN'});calc.setExpression({id:'qa',latex:'y=x^2'});});
-              await p.waitForFunction(()=>calc.expressionAnalysis.qa?.isGraphable);
-              console.log('parabola graphable');
-              const ok=await p.evaluate(async()=>{const s=calc.getState();calc.setBlank();calc.setState(s);const png=await new Promise(resolve=>calc.asyncScreenshot({width:400,height:300},resolve));return calc.getExpressions().some(e=>e.latex==='y=x^2')&&png.startsWith('data:image/png')&&png.length>3000});
-              if(!ok)throw Error();console.log('PASS restore and render');
-            }finally{await b.close()}
-          })().catch(()=>{console.error('SDK verification failed');process.exitCode=1});
+            try {for(const width of [390,1366]){
+              const p=await b.newPage({viewport:{width,height:820}});
+              p.setDefaultTimeout(20000);
+              await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname.endsWith('desmos.com'))return r.continue();if(u.hostname!=='www.anteimudane.com')return r.abort();const path='dist'+u.pathname+(u.pathname.endsWith('/')?'index.html':'');return fs.existsSync(path)?r.fulfill({path}):r.abort()});
+              const base='https://www.anteimudane.com/'+(width===390?'zh-cn/':'')+'mathematics/math-lab/';
+              await p.goto(base+'?tool=2d&engine=desmos');
+              await p.waitForSelector('#desmos-panel.ready .dcg-calculator');
+              console.log(width,'ready');
+              await p.evaluate(()=>document.querySelector('[data-save]').click());
+              const d=await p.evaluate(()=>JSON.parse(localStorage.getItem('math-lab:desmos:2d:v1')));
+              if(!d?.graph||!d?.expressions?.list)throw Error();
+              d.expressions.list=[{type:'expression',id:'1',latex:'y=x^2'}];
+              const snapshot=JSON.stringify({version:2,engine:'desmos',sdkVersion:'1.12',tool:'2d',state:d});
+              await p.route('**/rest/v1/rpc/read_math_project',r=>r.fulfill({json:{name:'QA',snapshot}}));
+              await p.goto(base+'?embed=1&shared=10000000-2222-3333-4444-555555555555');
+              await p.waitForSelector('#desmos-panel.ready .dcg-calculator');
+              if(await p.isVisible('#desmos-panel nav'))throw Error();
+              console.log(width,'PASS: draft and embed');
+            }}finally{await b.close()}
+          })().catch(e=>{console.error(e.name);process.exitCode=1});
           JS

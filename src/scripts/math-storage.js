@@ -96,7 +96,12 @@ export function setupStorage(lab,t,current,apply,thumbnail) {
     };
     $('recall').onclick = () => restore(()=>localStorage.getItem(key));
     const params=new URLSearchParams(location.search);
-    setupProjects({t,snapshot:()=>snapshot(true),restore:text=>restore(()=>text),thumbnail});
+    setupProjects({t,snapshot:()=>snapshot(true),restore:async text=>{
+        const data=JSON.parse(text);
+        if (data?.version!==2) return restore(()=>text);
+        const {mount}=await import('./desmos-2d.js');
+        return mount(document.getElementById('desmos-panel'),import.meta.env.PUBLIC_DESMOS_API_KEY,data);
+    },thumbnail});
     if (params.has('project') || params.has('shared')) return;
     function openLink() {
         if (location.hash.startsWith('#lab=')) restore(()=>decodeURIComponent(location.hash.slice(5)));

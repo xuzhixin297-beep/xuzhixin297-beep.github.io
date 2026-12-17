@@ -1,0 +1,56 @@
+---
+const cn = Astro.url.pathname.startsWith('/zh-cn/');
+---
+<section id="desmos-panel" translate="no" data-cn={String(cn)} aria-label="Desmos 2D">
+  <nav>
+    <a href="./">← {cn?'数学实验室':'Math Lab'}</a>
+    <strong>Desmos 2D</strong>
+    <a href="?tool=2d">{cn?'本站版':'Built-in'}</a>
+    <button data-save disabled>{cn?'保存到本机':'Save locally'}</button>
+    <button data-full>{cn?'全屏':'Full screen'}</button>
+  </nav>
+  <div class="cloud" hidden></div>
+  <div class="notice">
+    <output role="status">{cn?'正在加载 Desmos…':'Loading Desmos…'}</output>
+    <button data-retry hidden>{cn?'重试':'Retry'}</button>
+    <button data-restore hidden>{cn?'恢复本机草稿':'Restore local draft'}</button>
+    <button data-png hidden>{cn?'导出 PNG':'Export PNG'}</button>
+    <button data-import hidden>{cn?'导入 JSON':'Import JSON'}</button>
+    <input type="file" accept=".json,application/json" hidden />
+    <button data-export hidden>{cn?'导出草稿':'Export draft'}</button>
+  </div>
+  <div class="graph"></div>
+</section>
+<script>
+  if(document.documentElement.classList.contains('desmos-editor')) {
+    const { mount } = await import('../scripts/desmos-2d.js');
+    const panel=document.getElementById('desmos-panel')!;
+    mount(panel, import.meta.env.PUBLIC_DESMOS_API_KEY, null, async editor=>{
+      const {setupProjects}=await import('../scripts/math-projects.js');
+      await setupProjects({editor,t:(en,zh)=>panel.dataset.cn==='true'?zh:en});
+    });
+  }
+</script>
+<style>
+  :global(html.desmos-editor #lab){display:none!important}
+  #desmos-panel{display:none}
+  :global(.desmos-editor) #desmos-panel{display:flex;flex-direction:column;height:100%;margin:0;padding:0;background:var(--page-background);font:14px/1.4 system-ui;color:var(--text-color)}
+  #desmos-panel.expanded{position:fixed;inset:0;z-index:10000;height:100dvh}
+  nav,.notice{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 12px}
+  nav{background:#142339;color:white}
+  strong,output{margin-right:auto}
+  button,a{color:inherit;font:inherit;text-decoration:none;padding:8px;border-radius:6px}
+  button{background:transparent;border:1px solid currentColor;cursor:pointer}
+  button:disabled{opacity:.55;cursor:default}
+  button:enabled:hover,a:hover{text-decoration:underline}
+  [data-save]:enabled{background:#14746c;border-color:transparent}
+  .notice{font-size:13px;max-height:24dvh;overflow:auto}
+  .cloud:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 10px;--ink:var(--text-color)}
+  .cloud :global(input){flex:1;min-width:90px;max-width:100%;padding:7px;box-sizing:border-box}
+  .cloud :global(button){color:inherit;font:inherit;cursor:pointer;border-radius:6px;background:transparent;border:1px solid var(--border-color);padding:7px}
+  .cloud :global(#receipt){font-size:13px}
+  .cloud :global(#share-url){flex-basis:100%}
+  :global(.lab-embed) #desmos-panel nav,:global(.lab-embed) .cloud,:global(.lab-embed) #desmos-panel.ready .notice{display:none}
+  .graph{flex:1;min-height:0;background:white}
+  @media(max-width:540px){nav{padding:5px;gap:4px;font-size:13px}strong{width:100%;order:-1;padding-left:8px}nav>*{flex:auto;text-align:center}}
+</style>
