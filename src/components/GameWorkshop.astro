@@ -1,0 +1,20 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import '../styles/game-workshop.css';
+const {subject}=Astro.props;
+const cn=Astro.url.pathname.startsWith('/zh-cn/');
+const t=(en:string,zh:string)=>cn?zh:en;
+const math=subject==='math';
+const title=math?t('Math games','数学小游戏'):t('Physics games','物理小游戏');
+---
+<SiteLayout title={title} description={t('Design and test your own games.','在创意工坊中设计和试玩自己的游戏。')}>
+  <main id="arcade" data-subject={subject} data-cn={String(cn)}>
+    <header><span>01 / 02　·　{math?'MATHEMATICS':'PHYSICS'}</span>
+      <h1>{title}</h1>
+      <nav aria-label={title}><button id="official">{t('Official games','官方游戏')}</button><button id="workshop">{t('Workshop','创意工坊')}</button></nav>
+    </header>
+    <p id="game-note" role="status"></p>
+    <section id="game-body" tabindex="-1"></section>
+  </main>
+</SiteLayout>
+<script>import '../scripts/game-workshop.js';</script>
