@@ -61,7 +61,7 @@ function personRow(person, actions) {
 
     const identity = document.createElement("a");
     identity.className = "account-person-identity";
-    identity.href = readerUrl(person.userId);
+    identity.href = `${readerUrl(person.userId)}&from=friends`;
     identity.append(avatarElement(person));
 
     const text = document.createElement("div");
@@ -70,6 +70,10 @@ function personRow(person, actions) {
     name.className = "account-person-name";
     name.textContent = personName(person.display_name);
     text.append(name);
+    const identifier = document.createElement('small');
+    identifier.textContent = `ID: ${person.userId}`;
+    identifier.style.overflowWrap = 'anywhere';
+    text.append(identifier);
     const bio = document.createElement("p");
     bio.className = "account-person-bio";
     bio.textContent = person.bio

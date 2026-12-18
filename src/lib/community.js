@@ -32,6 +32,15 @@ export const MISSING_TABLES_MESSAGE =
 
 /* ------------------------------------------------------------------ people */
 
+// Cards can include account metadata missing from the public directory.
+function personDetails(person, card) {
+    return {
+        display_name: card?.display_name || person.display_name,
+        avatar_url: card?.avatar_url || person.avatar_url,
+        bio: card?.bio || "",
+    };
+}
+
 export async function searchPeople(query, limit = 8) {
     const client = requireClient();
     const user = await currentUser();
@@ -52,7 +61,7 @@ export async function searchPeople(query, limit = 8) {
         ...person,
         userId: person.id,
         status: cards.get(person.id)?.relationship === "friend" ? "accepted" : null,
-        bio: cards.get(person.id)?.bio || "",
+        ...personDetails(person, cards.get(person.id)),
     }));
 }
 
@@ -140,8 +149,7 @@ export async function loadFriendships() {
         for (const profile of profiles || []) people.set(profile.id, profile);
         const cards = await getProfileCards(otherIds).catch(() => new Map());
         for (const [id, card] of cards) {
-            const person = people.get(id) || { id };
-            people.set(id, { ...person, bio: card?.bio || "" });
+            people.set(id, personDetails(people.get(id) || {}, card));
         }
     }
 

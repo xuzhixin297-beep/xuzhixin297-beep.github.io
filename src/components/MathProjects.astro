@@ -30,7 +30,17 @@ const t = (en: string, cn: string) => zh ? cn : en;
     </article>
   </template>
 </dialog>
+<script>
+  const trigger = document.querySelector<HTMLAnchorElement>('[data-browse-projects]');
+  if (trigger && !document.documentElement.classList.contains('lab-editor')) {
+    const cn = location.pathname.startsWith('/zh-cn/');
+    document.body.append(document.getElementById('math-projects')!);
+    const { setupProjects } = await import('../scripts/math-projects.js');
+    await setupProjects({ browse: trigger, t: (en, zh) => cn ? zh : en });
+  }
+</script>
 <style>
+  dialog { --ink:#17766e; }
   dialog { box-sizing:border-box; width:min(780px,94vw); max-height:85dvh; padding:clamp(12px,3vw,24px); color:var(--text-color); background:var(--page-background); border:1px solid var(--border-color); border-radius:18px; overscroll-behavior:contain; }
   dialog::backdrop { background:rgb(0 9 17 / .65); }
   .actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }

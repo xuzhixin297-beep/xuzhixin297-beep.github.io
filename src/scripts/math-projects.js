@@ -9,13 +9,14 @@ async function result(request) {
     return data;
 }
 
-export async function setupProjects({ t, snapshot, restore, thumbnail, editor }) {
+export async function setupProjects({ t, snapshot, restore, thumbnail, editor, browse }) {
     const $ = id => document.getElementById(id);
     const dialog = $('math-projects'), list = $('projects-list'), login = $('projects-login');
-    const name = $('project-name'), save = $('cloud-save'), share = $('share'), portfolio = $('portfolio');
+    const name = $('project-name'), save = $('cloud-save'), share = $('share'), portfolio = browse || $('portfolio');
     const url = $('share-url'), params = new URLSearchParams(location.search);
-    const shared = params.has('shared'), opening = shared || params.has('project');
-    const projectPath = id => `${location.pathname}?project=${id}`;
+    const shared = !browse && params.has('shared'), opening = shared || (!browse && params.has('project'));
+    const path = browse ? new URL(browse.href).pathname : location.pathname;
+    const projectPath = id => `${path}?project=${id}`;
     const tools = {
         '2d': t('2D Graph','二维绘图'), '3d': t('3D Graph','三维绘图'), geometry: t('Geometry','几何'),
         stats: t('Statistics','统计'), matrix: t('Matrix','矩阵'), experiments: t('Experiments','主题实验'),
@@ -26,21 +27,24 @@ export async function setupProjects({ t, snapshot, restore, thumbnail, editor })
     const conflict = t('This project changed or was removed. Reopen it or save as a new project.', '作品已变更或被删除。请重新打开或另存为新作品。');
     const failure = t('Cloud operation failed. Check your connection and refresh the portfolio.', '云操作失败，请检查网络并刷新作品集。');
     let current = null, busy = false, blocked = opening, readOnly = shared, account, generation = 0;
-    const saveLabel = save.textContent;
-    name.maxLength = 80;
+    const saveLabel = save?.textContent;
+    if (browse) $('project-as').hidden = true;
+    else name.maxLength = 80;
     portfolio.setAttribute('aria-haspopup','dialog');
     function status(text) {
-        $(dialog.open ? 'projects-status' : 'receipt').textContent = text;
+        $(browse || dialog.open ? 'projects-status' : 'receipt').textContent = text;
     }
     function controls() {
+        for (const button of dialog.querySelectorAll('button[type=button]')) button.disabled = busy;
+        if (browse) return;
         name.disabled = save.disabled = busy || blocked;
         share.disabled = busy || blocked || (readOnly);
         portfolio.disabled = busy;
-        for (const button of dialog.querySelectorAll('button[type=button]')) button.disabled = busy;
         $('project-as').disabled = busy || blocked;
         save.textContent = readOnly ? t('Save a copy','另存副本') : saveLabel;
     }
     function clearLink() {
+        if (browse) return;
         url.hidden = true;
         url.value = '';
     }
@@ -105,7 +109,7 @@ export async function setupProjects({ t, snapshot, restore, thumbnail, editor })
         const open = card.querySelector('a');
         open.href = projectPath(row.id);
         open.onclick = event => {
-            if (busy || !window.confirm(t('Open this project? Unsaved changes will be lost.', '打开此作品？未保存的更改将丢失。'))) event.preventDefault();
+            if (busy || !browse && !window.confirm(t('Open this project? Unsaved changes will be lost.', '打开此作品？未保存的更改将丢失。'))) event.preventDefault();
         };
         for (const button of card.querySelectorAll('[data-act]')) {
             const act = button.dataset.act;
@@ -122,7 +126,7 @@ export async function setupProjects({ t, snapshot, restore, thumbnail, editor })
         if (!more) list.replaceChildren();
         rows.slice(0,pageSize).forEach(showRow);
         $('projects-more').hidden = rows.length <= pageSize;
-        status(list.childElementCount ? '' : t('No cloud projects yet. Save your first one above.', '暂无云作品，可在上方另存当前作品。'));
+        status(list.childElementCount ? '' : browse ? t('No cloud projects yet.', '暂无云作品。') : t('No cloud projects yet. Save your first one above.', '暂无云作品，可在上方另存当前作品。'));
     }
     function change(act,row) {
         const active = current?.id === row.id;
@@ -209,12 +213,16 @@ export async function setupProjects({ t, snapshot, restore, thumbnail, editor })
             }
         });
     }
-    save.onclick = () => persist(readOnly);
-    share.onclick = () => persist(false,true);
-    $('project-as').onclick = () => persist(true);
+    if (!browse) {
+        save.onclick = () => persist(readOnly);
+        share.onclick = () => persist(false,true);
+        $('project-as').onclick = () => persist(true);
+    }
     $('projects-refresh').onclick = () => run(refresh);
     $('projects-more').onclick = () => run(check => refresh(check,true));
-    portfolio.onclick = () => {
+    portfolio.onclick = event => {
+        if (event?.ctrlKey || event?.metaKey || event?.shiftKey || event?.altKey) return;
+        event?.preventDefault();
         dialog.showModal();
         return run(refresh);
     };

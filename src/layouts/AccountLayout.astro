@@ -1,4 +1,5 @@
 ---
+import MathProjects from '../components/MathProjects.astro';
 import SiteLayout from "./SiteLayout.astro";
 import "../styles/account.css";
 
@@ -24,6 +25,7 @@ const links = [
                     links.map((link) => (
                         <a
                             href={link.href}
+                            data-browse-projects={link.key === 'math-projects' ? 'true' : undefined}
                             class="account-nav-link"
                             aria-current={active === link.key ? "page" : undefined}
                         >
@@ -62,6 +64,7 @@ const links = [
             <slot />
         </section>
     </main>
+    <MathProjects />
 </SiteLayout>
 
 <script>

@@ -4,7 +4,11 @@ const zh = location.pathname.startsWith('/zh-cn/');
 const panel = document.querySelector('#feedback-notices');
 const dates = new Intl.DateTimeFormat(zh ? 'zh-CN' : 'en', {dateStyle:'medium', timeStyle:'short'});
 
-function notice(row) {
+function notice(row, user) {
+    const key = `antemundane:feedback-dismissed:${user}:${row.id}`;
+    try {
+        if (localStorage.getItem(key) === '1') return null;
+    } catch { /* Storage blocked: still show notifications. */ }
     const item = document.createElement('p');
     const when = dates.format(new Date(row.created_at));
     const solved = dates.format(new Date(row.resolved_at));
@@ -14,24 +18,46 @@ function notice(row) {
     const url = new URL(row.page_path, location.origin);
     if (url.origin === location.origin) link.href = url.href;
     item.append(link);
-    if (!row.notice_read_at) {
-        const button = document.createElement('button');
-        button.className = 'account-button';
-        button.textContent = zh ? '标为已读' : 'Mark as read';
-        button.onclick = async () => {
-            button.disabled = true;
+    const read = document.createElement('button');
+    const dismiss = document.createElement('button');
+    read.type = dismiss.type = 'button';
+    read.className = dismiss.className = 'account-button';
+    read.textContent = zh ? '标为已读' : 'Mark as read';
+    dismiss.textContent = '×';
+    dismiss.title = zh ? '在此浏览器隐藏这条通知' : 'Dismiss this notification in this browser';
+    dismiss.setAttribute('aria-label', dismiss.title);
+    if (!row.notice_read_at) item.append(' ', read);
+    item.append(' ', dismiss);
+
+    async function act(hide) {
+        const unread = item.contains(read);
+        if (unread) {
+            read.disabled = dismiss.disabled = true;
             try {
                 const {data,error} = await supabase.rpc('feedback_ack',{p_id:row.id});
                 if (error || !data) throw new Error();
-                button.remove();
-                window.dispatchEvent(new Event('feedback-changed'));
+                read.remove();
             } catch {
-                button.disabled = false;
-                button.textContent = zh ? '重试标为已读' : 'Retry marking as read';
+                read.textContent = zh ? '重试标为已读' : 'Retry marking as read';
+                if (hide) dismiss.textContent = zh ? '重试隐藏 ×' : 'Retry dismiss ×';
+                return;
+            } finally {
+                read.disabled = dismiss.disabled = false;
             }
-        };
-        item.append(' ',button);
+        }
+        if (hide) {
+            try {
+                localStorage.setItem(key, '1');
+                item.remove();
+                panel.hidden = !panel.querySelector('[data-notices] p');
+            } catch {
+                dismiss.textContent = zh ? '无法保存，请允许本地存储后重试' : 'Allow browser storage and retry';
+            }
+        }
+        if (unread) window.dispatchEvent(new Event('feedback-changed'));
     }
+    read.onclick = () => act(false);
+    dismiss.onclick = () => act(true);
     return item;
 }
 
@@ -57,9 +83,10 @@ export function watchFeedback(setUnread) {
             const result = await supabase.rpc('feedback_notices');
             if (current !== version) return;
             if (result.error) throw result.error;
-            panel.querySelector('[data-notices]').replaceChildren(...result.data.map(notice));
+            const items = result.data.map(row => notice(row, user)).filter(Boolean);
+            panel.querySelector('[data-notices]').replaceChildren(...items);
             panel.querySelector('[role=status]').textContent = '';
-            panel.hidden = !result.data.length;
+            panel.hidden = !items.length;
             lastCount = data.unread;
         } catch {
             if (panel && current === version) {

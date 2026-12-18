@@ -11,7 +11,7 @@ const labName=cn?'数学实验室':'Math Lab';
 <SiteLayout title={`${labName} — Antemundane sprǣc`} description={cn?'绘制曲线和曲面，调节参数，探索函数的变化。':'Explore functions with interactive curves, surfaces and two live parameters.'}>
   <script is:inline>
     const paramsLab=new URLSearchParams(location.search);
-    const editorLab=['tool','project','projects','shared','embed'].some(key=>paramsLab.has(key)) || location.hash.startsWith('#lab=') || location.hash==='#studio';
+    const editorLab=['tool','project','shared','embed'].some(key=>paramsLab.has(key)) || location.hash.startsWith('#lab=') || location.hash==='#studio';
     document.documentElement.classList.add(editorLab?'lab-editor':'lab-home');
     if(paramsLab.get('engine')==='desmos' && ['2d','3d','geometry','scientific','four'].includes(paramsLab.get('tool')) &&
        !['project','projects','shared','embed'].some(key=>paramsLab.has(key)) && !location.hash)

@@ -58,11 +58,18 @@ import "../../styles/account.css";
     const missingText = document.getElementById("reader-missing-text");
     const statusEl = document.getElementById("reader-status");
 
-    document.getElementById("reader-back").textContent = `← ${t("Back to the site")}`;
+    const params = new URLSearchParams(window.location.search);
+    const back = document.getElementById('reader-back');
+    if (params.get('from') === 'friends') {
+        back.setAttribute('href', href('/account/friends/'));
+        back.textContent = zh ? '← 返回好友列表' : '← Back to friends';
+    } else {
+        back.textContent = `← ${t('Back to the site')}`;
+    }
     document.getElementById("reader-about-title").textContent = t("About");
     document.getElementById("reader-missing-title").textContent = t("This profile is unavailable");
 
-    const id = new URLSearchParams(window.location.search).get("id") || "";
+    const id = params.get("id") || "";
 
     function say(message, tone = "") {
         statusEl.textContent = message || "";
