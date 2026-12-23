@@ -1363,6 +1363,7 @@ def process_page(english_file, cache, overrides):
     # Both labs ship localized HTML and a JS locale flag. Rebuilding it
     # from English would also copy data-cn="false" into the Chinese workspace.
     if english_file.relative_to(DIST_DIRECTORY).as_posix() in {
+        'account/projects/index.html',
         'mathematics/games/index.html',
         'physics/games/index.html',
         'mathematics/math-lab/index.html',

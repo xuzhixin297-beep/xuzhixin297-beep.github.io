@@ -7,24 +7,26 @@ const { title = "Your account", active = "friends" } = Astro.props;
 
 const zh = Astro.url.pathname.startsWith('/zh-cn/');
 const links = [
+    { key: 'projects', href: `${zh ? '/zh-cn' : ''}/account/projects/`, label: zh ? '作品中心' : 'Project hub' },
     { key: 'math-projects', href: `${zh ? '/zh-cn' : ''}/mathematics/math-lab/?projects=1`, label: zh ? '数学作品集' : 'Math portfolio' },
-    { key: "friends", href: "/account/friends/", label: "Friends" },
-    { key: "messages", href: "/account/messages/", label: "Messages" },
-    { key: "profile", href: "/account/profile/", label: "Profile" },
-    { key: "settings", href: "/account/settings/", label: "Settings" },
+    { key: "friends", href: "/account/friends/", label: zh ? "好友" : "Friends" },
+    { key: "messages", href: "/account/messages/", label: zh ? "消息" : "Messages" },
+    { key: "profile", href: "/account/profile/", label: zh ? "个人资料" : "Profile" },
+    { key: "settings", href: "/account/settings/", label: zh ? "设置" : "Settings" },
 ];
 ---
 
 <SiteLayout title={`${title} — Antemundane sprǣc`}>
     <main class="account-page">
         <aside class="account-sidebar" aria-label="Account sections">
-            <p class="account-sidebar-eyebrow">YOUR ACCOUNT</p>
+            <p class="account-sidebar-eyebrow">{zh ? '我的账号' : 'YOUR ACCOUNT'}</p>
 
             <nav class="account-nav">
                 {
                     links.map((link) => (
                         <a
                             href={link.href}
+                            data-project-hub={link.key === 'projects' ? 'true' : undefined}
                             data-browse-projects={link.key === 'math-projects' ? 'true' : undefined}
                             class="account-nav-link"
                             aria-current={active === link.key ? "page" : undefined}
@@ -55,8 +57,7 @@ const links = [
             </nav>
 
             <p class="account-sidebar-hint">
-                Friends see each other's profiles. Nothing else about your account
-                is visible to them.
+                {zh ? '好友可以互相查看个人资料，但不能查看你的其他账号信息。' : "Friends see each other's profiles. Nothing else about your account is visible to them."}
             </p>
         </aside>
 
@@ -95,6 +96,10 @@ const links = [
 
     revealOwnerTools();
 
+    if (location.pathname.startsWith('/zh-cn/')) {
+        const hub = document.querySelector<HTMLAnchorElement>('[data-project-hub]');
+        if (hub) { hub.textContent = '作品中心'; hub.href = '/zh-cn/account/projects/'; }
+    }
     const feedbackLink = document.querySelector<HTMLAnchorElement>('[data-feedback-owner]');
     if (feedbackLink && supabase) {
         if (location.pathname.startsWith('/zh-cn/')) {

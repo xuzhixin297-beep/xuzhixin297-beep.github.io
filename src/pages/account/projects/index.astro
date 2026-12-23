@@ -1,0 +1,47 @@
+---
+import AccountLayout from '../../../layouts/AccountLayout.astro';
+const cn = Astro.url.pathname.startsWith('/zh-cn/');
+const prefix = cn ? '/zh-cn' : '';
+const title = cn ? '作品中心' : 'Project hub';
+const search = cn ? '搜索作品名称' : 'Search by project name';
+---
+<AccountLayout title={title} active="projects">
+  <section id="hub" data-cn={String(cn)}>
+    <h1>{title}</h1>
+    <p>{cn ? '云端作品按最近修改时间排列。本机作品请在原浏览器的实验室中打开。' : 'Cloud projects appear newest first. Open local work in the original browser and lab.'}</p>
+    <div class="row">
+      <a data-lab="math" href={`${prefix}/mathematics/math-lab/`}>{cn?'数学实验室':'Math Lab'} ↗</a>
+      <a data-lab="physics" href={`${prefix}/physics/experiments/studio/`}>{cn?'物理实验室':'Physiilab'} ↗</a>
+    </div>
+    <div class="row filters">
+      <button data-kind="all" aria-pressed="true">{cn?'全部':'All'}</button>
+      <button data-kind="math" aria-pressed="false">{cn?'数学':'Math'}</button>
+      <button data-kind="physics" aria-pressed="false">{cn?'物理':'Physics'}</button>
+      <input type="search" aria-label={search} placeholder={search} />
+      <button data-refresh>{cn?'刷新':'Refresh'}</button>
+    </div>
+    <p role="status">{cn?'正在读取作品…':'Loading projects…'}</p>
+    <a hidden data-login href={`/login/?next=${prefix}/account/projects/`}>{cn?'登录查看云端作品':'Sign in to see cloud projects'}</a>
+    <div class="cards"></div>
+    <template><a class="card"><small></small><strong></strong><span>{cn?'打开编辑 →':'Open in editor →'}</span></a></template>
+  </section>
+</AccountLayout>
+<script>
+  import { supabase } from '../../../lib/supabase.js';
+  import { mountHub } from '../../../scripts/project-hub.js';
+  mountHub(document.querySelector('#hub'), supabase, import.meta.env.PUBLIC_PHYSICS_CLOUD === 'true');
+</script>
+<style>
+  .row {display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+  .filters {margin-top:1.5rem}
+  input,button,.row a,.card {border:1px solid var(--border-color);border-radius:12px;padding:.65rem .9rem;background:transparent;color:inherit;font:inherit;text-decoration:none;box-sizing:border-box}
+  input {flex:1 1 14rem;min-width:0;max-width:100%}
+  button {cursor:pointer}
+  button[aria-pressed=true] {background:#14675f;color:white}
+  a:hover,button:hover {border-color:currentColor}
+  .cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem}
+  .card {display:grid;gap:.9rem;overflow-wrap:anywhere;padding:1.1rem;border-top:3px solid #279589}
+  .card[data-subject=physics] {border-top-color:#708bd2}
+  .card span {align-self:end;text-decoration:underline;text-underline-offset:.25em}
+  [hidden] {display:none!important}
+</style>
