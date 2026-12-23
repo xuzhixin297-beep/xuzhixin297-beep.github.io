@@ -1,0 +1,11 @@
+docs/supabase-setup.sql
+docs/supabase-roles.sql
+docs/supabase-profiles-extend.sql
+docs/supabase-forum.sql
+docs/supabase-forum-views.sql
+docs/supabase-community.sql
+docs/supabase-profile-visibility.sql
+docs/supabase-messages.sql
+docs/supabase-feedback.sql
+docs/supabase-math-projects.sql
+docs/supabase-physics-projects.sql

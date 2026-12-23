@@ -88,6 +88,7 @@ jobs:
         env:
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
+          PUBLIC_PHYSICS_CLOUD: ${{ vars.PUBLIC_PHYSICS_CLOUD || 'false' }}
           PUBLIC_DESMOS_API_KEY: ${{ secrets.PUBLIC_DESMOS_API_KEY }}
         run: npm run build
 

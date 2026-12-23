@@ -9,18 +9,10 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { pathToFileURL } from "node:url";
 
-export const FILES = [
-    "docs/supabase-setup.sql",
-    "docs/supabase-roles.sql",
-    "docs/supabase-profiles-extend.sql",
-    "docs/supabase-forum.sql",
-    "docs/supabase-forum-views.sql",
-    "docs/supabase-community.sql",
-    "docs/supabase-profile-visibility.sql",
-    "docs/supabase-messages.sql",
-    "docs/supabase-feedback.sql",
-    "docs/supabase-math-projects.sql",
-];
+export const FILES = readFileSync(new URL('./supabase-migrations.txt', import.meta.url), 'utf8').trim().split(/\r?\n/);
+if (new Set(FILES).size !== FILES.length || FILES.some(file => !/^docs\/supabase-[a-z0-9-]+\.sql$/.test(file))) {
+    throw new Error('Invalid or duplicate Supabase migration');
+}
 
 const PRELUDE = `
     create role anon nologin;
