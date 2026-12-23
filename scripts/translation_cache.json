@@ -15511,5 +15511,19 @@
   "deepseek-v1|en|zh-CN|block:p|An adiabatic process has ZXQ0QXZ. For an ideal gas, this gives ZXQ1QXZ, where ZXQ2QXZ. For monatomic gases ZXQ3QXZ; for diatomic gases at room temperature ZXQ4QXZ.": "绝热过程满足 ZXQ0QXZ。对于理想气体,这给出 ZXQ1QXZ,其中 ZXQ2QXZ。对于单原子气体,ZXQ3QXZ;对于室温下的双原子气体,ZXQ4QXZ。",
   "deepseek-v1|en|zh-CN|block:p|The second is that ZXQ0QXZ is a fixed property of a reaction.": "第二点是,ZXQ0QXZ 是反应的一个固定属性。",
   "deepseek-v1|en|zh-CN|p|The second is that": "第二点是",
-  "deepseek-v1|en|zh-CN|block:p|The second is that ZXQ0QXZ is a fixed property of a reaction. It depends on temperature, pressure, and concentrations, through ZXQ1QXZ, which is the most useful equation in the whole subject. That is how you predict whether a reaction proceeds at non-standard conditions, and it is the basis of the Nernst equation for electrochemical cells.": "第二点是,ZXQ0QXZ 是反应的一个固定属性。它通过 ZXQ1QXZ 依赖于温度、压力和浓度,而这是整个学科中最有用的方程。正是借助它,你才能预测反应在非标准条件下是否进行,它也是电化学电池能斯特方程的基础。"
+  "deepseek-v1|en|zh-CN|block:p|The second is that ZXQ0QXZ is a fixed property of a reaction. It depends on temperature, pressure, and concentrations, through ZXQ1QXZ, which is the most useful equation in the whole subject. That is how you predict whether a reaction proceeds at non-standard conditions, and it is the basis of the Nernst equation for electrochemical cells.": "第二点是,ZXQ0QXZ 是反应的一个固定属性。它通过 ZXQ1QXZ 依赖于温度、压力和浓度,而这是整个学科中最有用的方程。正是借助它,你才能预测反应在非标准条件下是否进行,它也是电化学电池能斯特方程的基础。",
+  "deepseek-v1|en|zh-CN|a|Project hub": "项目中心",
+  "deepseek-v1|en|zh-CN|title|Project hub — Antemundane sprǣc": "项目中心 — Antemundane sprǣc",
+  "deepseek-v1|en|zh-CN|p|Friends see each other": "朋友彼此相见",
+  "deepseek-v1|en|zh-CN|p|s profiles. Nothing else about your account is visible to them.": "s 的资料。他们看不到你账户的其他任何信息。",
+  "deepseek-v1|en|zh-CN|h1|Project hub": "项目中心",
+  "deepseek-v1|en|zh-CN|a|Physiilab ↗": "Physiilab ↗",
+  "deepseek-v1|en|zh-CN|p|Cloud projects appear newest first. Open local work in the original browser and lab.": "云端项目按最新优先显示。在原始浏览器和实验室中打开本地工作。",
+  "deepseek-v1|en|zh-CN|a|Math Lab ↗": "数学实验室 ↗",
+  "deepseek-v1|en|zh-CN|button|Math": "数学",
+  "deepseek-v1|en|zh-CN|aria-label|Search by project name": "按项目名称搜索",
+  "deepseek-v1|en|zh-CN|p|Loading projects…": "正在加载项目…",
+  "deepseek-v1|en|zh-CN|a|Sign in to see cloud projects": "登录以查看云端项目",
+  "deepseek-v1|en|zh-CN|placeholder|Search by project name": "按项目名称搜索",
+  "deepseek-v1|en|zh-CN|span|Open in editor →": "在编辑器中打开 →"
 }
