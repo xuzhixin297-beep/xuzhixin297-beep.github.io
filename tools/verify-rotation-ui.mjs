@@ -1,0 +1,34 @@
+import {createRequire} from 'node:module';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE||'playwright-core');
+const browser=await chromium.launch({channel:'chrome'});
+try{for(const cn of [true,false]){
+ const p=await browser.newPage({viewport:{width:cn?390:1366,height:850}}),errors=[];
+ await p.addLocatorHandler(p.locator('.auth-modal-close'),x=>x.click());
+ p.setDefaultTimeout(6000);p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.dismiss());
+ await p.addInitScript(()=>localStorage.setItem('antemundane:locale',location.pathname.startsWith('/zh-cn/')?'zh-cn':'en'));
+ await p.route('**/*',r=>{const u=new URL(r.request().url()),path='dist'+u.pathname+(u.pathname.endsWith('/')?'index.html':'');return u.host==='local.test'&&fs.existsSync(path)?r.fulfill({path}):r.abort()});
+ await p.goto(`https://local.test/${cn?'zh-cn/':''}physics/experiments/`);
+ await p.click('a[href$="?scene=rotation"]');await p.waitForSelector('.rot-pair canvas');
+ const readings=k=>p.locator(`[data-reading=${k}]`).allTextContents();
+ assert.deepEqual(await readings('I'),['1','2']);
+ await p.click('.rot-bar button:nth-child(2)');assert.deepEqual(await readings('omega'),['0.1','0.05']);
+ await p.selectOption('[data-shape=a]','plate');await p.locator('[data-parameter=direction]').press('Home');
+ assert.deepEqual(await readings('torque'),['0','0']);
+ await p.click('.rot-bar button');await p.waitForFunction(()=>document.querySelector('.rot-bar output').textContent!=='t = 0.00 s');await p.click('.rot-bar button');
+ await p.selectOption('#scene','free');assert.equal(await p.inputValue('#scene'),'rotation');
+ await p.locator('#phys-files button').first().click();await p.reload();
+ await p.locator('#phys-files').getByText(cn?'作品集':'Portfolio',{exact:true}).click();await p.locator('#phys-files ul:last-of-type li button').first().click();
+ assert.equal(await p.inputValue('[data-shape=a]'),'plate');assert.equal(await p.inputValue('[data-parameter=direction]'),'-180');
+ const mode=p.locator('.rot-bar select');assert.equal(await mode.inputValue(),'fixed');
+ await mode.selectOption('free');await p.selectOption('[data-shape=a]','ring');
+ await p.locator('[data-parameter=direction]').evaluate(el=>{el.value=90;el.dispatchEvent(new Event('input'))});
+ await p.locator('.rot-seek').press('End');assert.deepEqual(await readings('distance'),['10','10']);assert.deepEqual(await readings('omega'),['0','1']);
+ await p.locator('[data-parameter=impulse]').press('ArrowRight');assert.deepEqual(await readings('speed'),['1.05','1.05']);
+ await p.locator('#phys-files button').first().click();await p.reload();
+ await p.locator('#phys-files').getByText(cn?'作品集':'Portfolio',{exact:true}).click();await p.locator('#phys-files ul:last-of-type li button').first().click();
+ assert.equal(await mode.inputValue(),'free');assert.deepEqual(await readings('speed'),['1.05','1.05']);
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
+ console.log('PASS rotation',cn?'zh':'en','launch, controls, run, guard, save/reload and width');await p.close();
+}}finally{await browser.close()}

@@ -1,0 +1,17 @@
+#rotation-lab:not([hidden]){display:flex;flex-wrap:wrap;gap:16px;padding:clamp(8px,2vw,24px);align-items:start;font:15px/1.5 system-ui;color:var(--text-color);font-variant-numeric:tabular-nums}
+.rot-stage{flex:3 1 580px;min-width:0}
+.rot-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.rot-bar button:first-child{background:var(--lab-action);color:white}
+.rot-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rot-pair>div,.rot-controls{background:var(--card-background);padding:clamp(6px,1.5vw,20px);border:1px solid var(--border-color);border-radius:14px}
+.rot-pair>div{border-top:4px solid #0d9488;text-align:center}
+.rot-pair>div+div{border-top-color:#818cf8}
+.rot-pair canvas{display:block;width:min(100%,320px);height:auto;margin:6px auto}
+.rot-pair select{max-width:100%}
+.rot-value{display:flex;justify-content:space-between;gap:4px;border-top:1px solid var(--border-color);padding:5px 0;font-size:14px;overflow-wrap:anywhere}
+.rot-controls{flex:1 1 270px;min-width:0}
+.rot-controls label:not([hidden]){display:grid;grid-template-columns:1fr auto;align-items:center;margin:12px 0}
+.rot-controls input{grid-column:1/-1;grid-row:2;width:100%;box-sizing:border-box;accent-color:var(--lab-action)}
+.rot-controls output{grid-column:2;grid-row:1;font-weight:700}
+.rot-stage p:first-of-type{font-weight:650}
+@media(max-width:620px){.rot-value{display:grid;justify-content:center;font-size:12px;gap:0}.rot-value span{min-height:3em;display:grid;align-items:center}.rot-pair select{display:block;width:100%}.rot-bar button{padding:8px}}

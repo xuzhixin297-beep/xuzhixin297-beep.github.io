@@ -29,12 +29,14 @@ function apply(){panel();reset()}
 function replace(value){
     drafts.set(scene.value,value);config=value;selected=0;drag=moving=null;apply();
 }
-const build=builder({get,t,name,field,state:()=>({config,selected}),replace,apply,add});
+const build=builder({get,t,name,field,state:()=>({config,selected}),replace,apply,add,select:i=>{selected=i;apply()},confirmReplace:()=>files.confirmLeave()});
 const embedded=document.documentElement.classList.contains('physics-embed');
 const bench=root.querySelector('.bench');
 const camera=cameraTools({get,state:()=>config,draw,remember:build.remember});
 let original;
-const mounts=new Map([['tracks',tracks],['space',space],['program',program],['waves',waves]]);
+import {rotation} from './physics-rotation.js';
+import {rigid} from './physics-rigid.js';
+const mounts=new Map([['rigid',rigid],['rotation',rotation],['tracks',tracks],['space',space],['program',program],['waves',waves]]);
 const editors=new Map();
 function editor(key){
     if(!editors.has(key)){
@@ -44,7 +46,9 @@ function editor(key){
     }
     return editors.get(key);
 }
+let activeScene;
 function dimension(key){
+    activeScene=key;
     stop();run(false);
     for(const item of editors.values())item.pause();
     const custom=mounts.has(key);
@@ -52,7 +56,7 @@ function dimension(key){
     bench.hidden=custom;
     for(const id of mounts.keys())get(id+'-lab').hidden=id!==key;
     scene.value=key;
-    root.querySelector('.workbar h1').textContent=key==='tracks'?t('Tracks & constraints','轨道与约束运动'):key==='waves'?t('Waves & optics','波动与光学'):t('Mechanics','力学工作区');
+    root.querySelector('.workbar h1').textContent=key==='rigid'?t('2D rigid sandbox','二维刚体沙盒'):key==='rotation'?t('Rigid bodies & rotation','刚体与转动'):key==='tracks'?t('Tracks & constraints','轨道与约束运动'):key==='waves'?t('Waves & optics','波动与光学'):t('Mechanics','力学工作区');
     if(custom)editor(key);
     return custom;
 }
@@ -224,6 +228,7 @@ function field(target,key,label,min,max,host=get('fields'),prefix='param-'){
         }
         const old=target[key]??0;target[key]=input.valueAsNumber;
         if(!valid()){target[key]=old;input.value=old;return}
+        if(['vx','vy','fx','fy'].includes(key))build.syncVector();
         reset();
     };
 }
@@ -297,8 +302,16 @@ get('add').onclick=()=>{
 get('remove').onclick=()=>{removeBall(config,selected);selected=Math.max(0,selected-1);panel();reset()};
 object.onchange=()=>{selected=object.selectedIndex;panel();draw()};
 
-scene.onchange=load;
-get('restore').onclick=()=>{drafts.delete(scene.value);load()};
+scene.onchange=()=>{
+    const next=scene.value;
+    // The select already changed; inspect the outgoing editor before switching.
+    scene.value=activeScene;
+    if(next!==activeScene)files.switchScene(()=>{scene.value=next;load()});
+};
+get('restore').onclick=()=>{
+    if(!files.confirmLeave())return;
+    drafts.delete(scene.value);load();
+};
 play.onclick=()=>run(!running);
 get('next').onclick=()=>{run(false);advance(24)};
 get('reset').onclick=reset;
@@ -345,7 +358,7 @@ canvas.onlostpointercapture=()=>{drag=moving=null;kit.end();figure.end();build.r
 scene.value=new URLSearchParams(location.search).get('scene')||'free';
 if(!scene.value)scene.value='free';load();
 
-projects(get('phys-files'),t,{
+const files=projects(get('phys-files'),t,{
     canSave:()=>editors.get(scene.value)?.canSave?.()??true,
     snapshot:()=>({version:1,scene:scene.value,config:editors.get(scene.value)?.snapshot()??structuredClone(original??config)}),
     restore(doc){

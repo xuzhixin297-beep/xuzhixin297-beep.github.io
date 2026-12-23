@@ -1,0 +1,74 @@
+import {createRequire} from 'node:module';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {example,extract,removeBody,insert} from '../src/lib/rigid-design.js';
+import {validRigid,rigidWorld} from '../src/lib/rigid-engine.js';
+for(const key of ['impact','rolling','push','lever','linked','pulley','spring','rope']){
+ const c=example(key),w=rigidWorld(c);
+ for(let i=0;i<1200;i++)w.step();
+ assert(w.read().every(row=>Object.values(row).every(Number.isFinite)));
+}
+const pair=example('linked'),copy=extract(pair,[1,0]);insert(pair,copy,2,0);
+assert(validRigid(pair));assert.equal(pair.joints[3].a,3);removeBody(pair,0);assert(validRigid(pair));assert.equal(pair.joints.length,2);
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE||'playwright-core');
+const browser=await chromium.launch({channel:'chrome'});
+try{for(const cn of [true,false]){
+ const p=await browser.newPage({viewport:{width:cn?390:1366,height:850}}),errors=[];
+ await p.addLocatorHandler(p.locator('.auth-modal-close'),x=>x.click());
+ p.setDefaultTimeout(7000);p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});p.on('dialog',d=>d.type()==='beforeunload'?d.dismiss():d.accept());
+ await p.addInitScript(()=>localStorage.setItem('antemundane:locale',location.pathname.startsWith('/zh-cn/')?'zh-cn':'en'));
+ await p.route('**/*',r=>{const u=new URL(r.request().url()),path='dist'+u.pathname+(u.pathname.endsWith('/')?'index.html':'');return u.host==='local.test'&&fs.existsSync(path)?r.fulfill({path}):r.abort()});
+ await p.goto(`https://local.test/${cn?'zh-cn/':''}physics/experiments/`);
+ await p.click('a[href$="?scene=rigid"]');await p.waitForSelector('.rb-world');
+ const bar=p.locator('.rb-stage>.rb-line').first(),canvas=p.locator('.rb-world'),pick=p.locator('.rb-stage>label select'),mode=p.locator('.rb-line select');
+ const drag=async(x,y,X,Y)=>{await canvas.scrollIntoViewIfNeeded();const r=await canvas.boundingBox();const move=(x,y)=>p.mouse.move(r.x+x*r.width/12,r.y+(8-y)*r.height/8,{steps:4});await move(x,y);await p.mouse.down();await move(X,Y);await p.mouse.up()};
+ const val=k=>p.locator(`[data-rb=${k}]`).evaluate(el=>el.valueAsNumber);
+ assert.equal(await pick.locator('option').count(),4);
+ await drag(2,4.45,3,5);assert(Math.abs(await val('x')-3)<.08);
+ await mode.selectOption('point');await drag(3,5,3,5.35);assert(Math.abs(await val('py')-.35)<.08);
+ await mode.selectOption('force');await drag(3,5.35,4,5.35);assert(Math.abs(await val('fx')-5)<.4);
+ await bar.locator('button').first().click();await p.waitForFunction(()=>parseFloat(document.querySelector('.rb-stage output').textContent)>.3);await bar.locator('button').first().click();
+ await p.locator('.rigid-plot select').last().selectOption('2');await p.waitForSelector('[data-fit-text]:not(:empty)');assert.match(await p.textContent('[data-fit-text]'),/R²/);
+ const dl=p.waitForEvent('download');await p.click('[data-csv]');assert.equal((await dl).suggestedFilename(),'physiilab-rigid.csv');
+ const review=p.locator('.rb-review'),seek=review.locator('input');
+ const count=await seek.getAttribute('max');assert(+count>=6);
+ await review.locator('select').first().selectOption('1');
+ assert.match(await p.textContent('[data-legend]'),/#1.*#2/);
+ await seek.press('Home');assert.match(await bar.locator('output').textContent(),/0\.00 s/);
+ await bar.locator('button').nth(1).click();assert.equal(await seek.inputValue(),'1');
+ await drag(6,4,6,4);assert.equal(await pick.inputValue(),'1');assert.equal(await review.locator('select').first().inputValue(),'0');assert.equal(await seek.getAttribute('max'),count);assert.equal(await seek.inputValue(),'1');
+ await p.locator('.rigid-plot input').press('Home');assert.equal(await seek.inputValue(),'0');
+ await review.locator('select').nth(1).selectOption('2');await bar.locator('button').first().click();
+ await p.waitForFunction(()=>document.querySelector('.rb-review input').value===document.querySelector('.rb-review input').max);
+ assert.equal(await seek.getAttribute('max'),count);await review.locator('button').last().click();
+ assert(!/回看|Replay/.test(await bar.locator('output').textContent()));
+ const all=p.waitForEvent('download');await p.click('[data-all-csv]');const csv=await all;
+ assert.equal(fs.readFileSync(await csv.path(),'utf8').trim().split(/\r?\n/).length,1+4*(+count+1));
+ await p.selectOption('.rb-side>label select','linked');assert.equal(await pick.locator('option').count(),2);
+ const kits=p.locator('.rb-side details').last();await kits.locator('summary').click();await kits.locator('input:not([type])').fill('Pair');await kits.locator('button').first().click();
+ await kits.locator('input[type=number]').first().fill('-3');await kits.getByText('+ Pair',{exact:true}).click();assert.equal(await pick.locator('option').count(),4);
+ const links=p.locator('.rb-side details').nth(3);await links.locator('summary').click();await links.locator('select').first().selectOption('rod');await links.locator('button').first().click();assert.equal(await links.locator('button').count(),6);
+ await p.locator('#phys-files button').first().click();await p.reload();await p.locator('#phys-files').getByText(cn?'作品集':'Portfolio',{exact:true}).click();await p.locator('#phys-files ul:last-of-type li button').first().click();
+ assert.equal(await links.locator('button').count(),6);assert.equal(await pick.locator('option').count(),4);
+ for(const kind of ['spring','rope']){
+  await p.selectOption('.rb-side>label select',kind);
+  assert.equal(await links.locator('button').count(),2);
+  if(!await links.evaluate(el=>el.open))await links.locator('summary').click();
+  await links.locator('button').last().click();
+  await links.locator('select').first().selectOption(kind);
+  const fields=links.locator('input:visible');assert.equal(await fields.count(),kind==='spring'?3:1);
+  await fields.first().fill('4.5');await links.locator('button').first().click();
+  assert.equal(await links.locator('button').count(),2);
+  const files=p.locator('#phys-files');
+  if(!await files.locator('section').isVisible())await files.getByText(cn?'作品集':'Portfolio',{exact:true}).click();
+  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
+  await files.getByText(cn?'复制快照链接':'Copy snapshot link',{exact:true}).click();
+  const url=await files.locator('input[readonly]').inputValue();
+  const j=JSON.parse(decodeURIComponent(url.split('#physics=')[1])).config.joints[0];
+  assert.equal(j.kind,kind);assert.equal(j.length,4.5);
+  await files.locator('button').first().click();await p.goto(url);await p.reload();
+  await p.waitForSelector('.rb-world');assert.equal(await links.locator('button').count(),2);
+ }
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
+ console.log('PASS rigid',cn?'zh':'en','drag, forces, samples, fit, download, kits, joints, restore, layout');await p.close();
+}}finally{await browser.close()}

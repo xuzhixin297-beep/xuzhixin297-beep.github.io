@@ -1,14 +1,23 @@
-const prefix = 'physiilab:projects:v1:';
-const maxBytes = 2 * 1024 * 1024;
+import { guardLab } from './lab-leave.js';
+import { supabase } from '../lib/supabase.js';
 
-export function projects(host, t, {snapshot, restore, blank, canSave = () => true}) {
-    const doc = host.ownerDocument, win = doc.defaultView;
+const prefix = 'physiilab:projects:v1:';
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const cloudFields = 'id,name,scene,updated_at,share_token';
+const maxBytes = 2 * 1024 * 1024;
+const cloudMaxBytes = 256 * 1024;
+const cloudScenes = new Set(['free','rigid','rotation','tracks','fall','swing','collision','spring','incline','program','space','waves']);
+
+export function projects(host, t, {snapshot, restore, blank, canSave = () => true, supabaseClient = import.meta.env?.PUBLIC_PHYSICS_CLOUD === 'true' ? supabase : null}) {
+    const doc = host.ownerDocument, win = doc.defaultView, client = supabaseClient;
     const untitled = t('Untitled', '未命名作品');
     const invalid = t('Cannot open this snapshot. Check its format and version.', '无法打开快照，请检查格式和版本。');
     const unavailable = t('Local storage unavailable or full. Export a file instead.', '本地存储不可用或已满，请导出文件备份。');
     const conflict = t('This project changed or was deleted. Reopen it or use Save as.', '作品已更改或删除。请重新打开或另存为。');
-    const replace = () => win.confirm(t('Replace the current scene? Save first to keep your changes.', '替换当前场景？如需保留修改，请先保存。'));
-    let current = null;
+    let current = null, cloudCurrent = null, cloudBusy = false, cloudGeneration = 0, cloudAccount;
+    const cloudFailure = t('Cloud operation failed. Check your connection and sign in.', '云端操作失败，请检查网络并登录。');
+    const cloudSignIn = t('Sign in to use cloud projects. Local saving and export remain available.', '登录后才能使用云作品集，本地保存和导出仍可用。');
+    const cloudConflict = t('This cloud project changed or was deleted. Reopen it or save as a new project.', '云端作品已更改或删除，请重新打开或另存为新作品。');
     host.replaceChildren();
     host.classList.add('physics-projects');
     function add(parent, tag, text = '') {
@@ -25,10 +34,18 @@ export function projects(host, t, {snapshot, restore, blank, canSave = () => tru
     }
     const bar = add(host, 'div');
     const title = add(bar, 'input');
+    // Wave playback advances time even when no initial condition changes.
+    function fingerprint(data = snapshot()) {
+        return JSON.stringify(data?.scene === 'waves' ? {...data, config:{...data.config, time:0}} : data);
+    }
+    let baseline = fingerprint(), savedName = title.value, revision = 0;
+    const guard = guardLab(() => !canSave() || title.value !== savedName || fingerprint() !== baseline, win);
+    const replace = () => guard.confirmLeave();
     title.maxLength = 80;
     title.placeholder = untitled;
     title.setAttribute('aria-label', t('Project name', '作品名称'));
     button(bar, t('Save locally', '保存到本机'), () => save(false));
+    const cloudSave = client ? button(bar, t('Save to cloud', '保存到云端'), () => cloudPersist(false)) : null;
     const toggle = button(bar, t('Portfolio', '作品集'), () => {
         panel.hidden = !panel.hidden;
         toggle.setAttribute('aria-expanded', String(!panel.hidden));
@@ -48,6 +65,7 @@ export function projects(host, t, {snapshot, restore, blank, canSave = () => tru
         bind(null, '', t('New scene · not saved', '新场景 · 尚未保存'));
     });
     button(actions, t('Save as', '另存为'), () => save(true));
+    const cloudSaveAs = client ? button(actions, t('Save cloud as', '云端另存为'), () => cloudPersist(true)) : null;
     const file = add(panel, 'input');
     file.type = 'file';
     file.accept = '.json,application/json';
@@ -56,6 +74,11 @@ export function projects(host, t, {snapshot, restore, blank, canSave = () => tru
     button(actions, t('Export JSON', '导出 JSON'), download);
     const offline = win.location.protocol === 'file:';
     const share = offline ? null : button(actions, t('Copy snapshot link', '复制快照链接'), copyLink);
+
+    const cloudList = client ? add(panel, 'ul') : null;
+    if (cloudList) cloudList.setAttribute('aria-label', t('Cloud projects', '云端作品集'));
+    const cloudRefresh = client ? button(actions, t('Refresh cloud', '刷新云端'), () => refreshCloud()) : null;
+    const cloudShare = client && !offline ? button(actions, t('Save and share cloud link', '保存并分享云链接'), () => cloudPersist(false, true)) : null;
     const link = add(panel, 'input');
     link.hidden = link.readOnly = true;
     link.setAttribute('aria-label', t('Snapshot link', '快照链接'));
@@ -67,8 +90,11 @@ export function projects(host, t, {snapshot, restore, blank, canSave = () => tru
     list.setAttribute('aria-label', t('Local projects', '本地作品集'));
 
     function bind(record, name, message, keepHash = false) {
-        current = record;
+        current = record; cloudCurrent = null;
         title.value = name;
+        savedName = title.value;
+        baseline = fingerprint();
+        revision++;
         link.hidden = true;
         link.value = '';
         if (!keepHash && win.location.hash.startsWith('#physics=')) {
@@ -202,11 +228,127 @@ export function projects(host, t, {snapshot, restore, blank, canSave = () => tru
             tell(t('Copy the selected link manually.', '请手动复制选中的链接。'));
         } finally { share.disabled = false; }
     }
+    async function cloudResult(request, first=false) {
+        const {data,error} = await request;
+        if (error) throw error;
+        return first && Array.isArray(data) ? data[0] : data;
+    }
+    function cloudMatch(request, row) {
+        return request.eq('id', row.id).eq('updated_at', row.updated_at);
+    }
+    async function cloudRun(action, anonymous=false) {
+        if (!client || cloudBusy) return;
+        cloudBusy = true;
+        const epoch = cloudGeneration;
+        try {
+            if (!anonymous) {
+                const {data:{session}} = await client.auth.getSession();
+                if (epoch !== cloudGeneration) return;
+                if (!session?.user) return tell(cloudSignIn);
+                cloudAccount = session.user.id;
+            }
+            await action(() => { if (epoch !== cloudGeneration) throw Error('session'); });
+        } catch (error) {
+            if (epoch === cloudGeneration) tell(error?.code === 'PGRST116' ? cloudConflict : error?.message === 'invalid' ? invalid : cloudFailure);
+        } finally { cloudBusy = false; }
+    }
+    async function refreshCloudUnlocked(check) {
+        const rows = await cloudResult(client.from('physics_projects').select(cloudFields).order('updated_at',{ascending:false}).limit(50));
+        check(); cloudList.replaceChildren();
+        if (!rows.length) add(cloudList,'li',t('No cloud projects yet.','暂无云端作品。'));
+        for (const row of rows) {
+            const item=add(cloudList,'li'), info=add(item,'span',row.name);
+            add(info,'small',`${row.scene} · ${new Date(row.updated_at).toLocaleString(t('en','zh-CN'))}`);
+            button(item,t('Open','打开'),()=>cloudOpen(row)); button(item,t('Duplicate','复制'),()=>cloudCopy(row));
+            button(item,t('Rename','重命名'),()=>cloudRename(row)); button(item,t('Delete','删除'),()=>cloudDelete(row));
+            button(item,row.share_token?t('Revoke link','撤销链接'):t('Share','分享'),()=>cloudShareToggle(row));
+        }
+    }
+    async function refreshCloud() { if (!cloudList) return; await cloudRun(check => refreshCloudUnlocked(check)); }
+    async function cloudOpen(row, shared=false) {
+        const started = revision;
+        await cloudRun(async check => {
+            if (started !== revision) return;
+            const data = await cloudResult(shared ? client.rpc('read_physics_project',{token:row}) : client.from('physics_projects').select('name,snapshot,updated_at,id,scene').eq('id',row.id).single(), shared);
+            check();
+            let parsed;
+            try { parsed = JSON.parse(data?.snapshot); } catch { throw Error('invalid'); }
+            if (started !== revision || !replace()) return;
+            if (!data || !restore(parsed)) throw Error('invalid');
+            bind(null, data.name, shared?t('Read-only cloud project. Save as to keep changes.','云端作品只读，请另存为保留修改。'):t('Opened cloud project: ','已打开云端作品：')+data.name);
+            cloudCurrent = shared ? null : data;
+        }, shared);
+    }
+    function cloudPersist(asNew=false, publish=false) {
+        if (!ready() || !client) return;
+        const started = revision, submittedName = title.value;
+        const currentSnapshot = snapshot(), name=title.value.trim()||untitled, text=JSON.stringify(currentSnapshot), scene=currentSnapshot?.scene;
+        if (!cloudScenes.has(scene) || new TextEncoder().encode(text).byteLength > cloudMaxBytes) { tell(t('Cloud snapshot is invalid or exceeds 256 KiB.', '云端快照无效或超过 256 KiB。')); return; }
+        cloudRun(async check => {
+            if (started !== revision) return;
+            const payload={name:name.slice(0,80),snapshot:text,scene};
+            const req=!asNew&&cloudCurrent ? cloudMatch(client.from('physics_projects').update(payload),cloudCurrent) : client.from('physics_projects').insert(payload);
+            const saved=await cloudResult(req.select(cloudFields).single()); check();
+            if (started !== revision) return;
+            cloudCurrent=saved;
+            baseline=fingerprint(currentSnapshot);
+            if (title.value === submittedName) title.value=saved.name;
+            savedName=saved.name;
+            tell(t('Saved to cloud: ','已保存到云端：')+saved.name);
+            if (publish) {
+                const token=await cloudResult(client.rpc('set_physics_project_share',{project_id:saved.id,enabled:true}));
+                check(); saved.share_token=token;
+                await showCloudLink(token,check);
+            }
+            await refreshCloudUnlocked(check);
+        });
+    }
+    async function cloudCopy(row) {
+        await cloudRun(async check=>{const data=await cloudResult(client.from('physics_projects').select('snapshot,scene').eq('id',row.id).single());check();await cloudResult(client.from('physics_projects').insert({name:copyName(row.name),snapshot:data.snapshot,scene:data.scene}));await refreshCloudUnlocked(check)});
+    }
+    async function cloudRename(row) { const name=win.prompt(t('Project name','作品名称'),row.name)?.trim(); if (!name) return; await cloudRun(async check=>{await cloudResult(cloudMatch(client.from('physics_projects').update({name:name.slice(0,80)}),row).select('id').single());check();await refreshCloudUnlocked(check)}) }
+    async function cloudDelete(row) { if (!win.confirm(t(`Delete “${row.name}” from the cloud?`,`从云端删除“${row.name}”？`))) return; await cloudRun(async check=>{await cloudResult(cloudMatch(client.from('physics_projects').delete(),row).select('id').single());check();if(cloudCurrent?.id===row.id)cloudCurrent=null;await refreshCloudUnlocked(check)}) }
+    async function showCloudLink(token,check) {
+        if(!uuid.test(token)) throw Error('invalid');
+        const value=win.location.origin+win.location.pathname+'?shared='+token;
+        link.value=value; link.hidden=false;
+        let copied=false;
+        try { await win.navigator.clipboard.writeText(value); copied=true; } catch {}
+        check();
+        if(link.value!==value)return;
+        if(!copied){link.focus();link.select()}
+        tell(copied?t('Cloud link copied.','云端分享链接已复制。'):t('Copy the selected cloud link.','请复制选中的云端链接。'));
+    }
+    async function cloudShareToggle(row) {
+        await cloudRun(async check=>{
+            const token=await cloudResult(client.rpc('set_physics_project_share',{project_id:row.id,enabled:!row.share_token}));
+            check();
+            if(row.share_token){link.hidden=true;link.value='';tell(t('Cloud link revoked.','云端链接已撤销。'))}
+            else await showCloudLink(token,check);
+            await refreshCloudUnlocked(check);
+        });
+    }
+    client?.auth.onAuthStateChange((_,session)=>{const id=session?.user?.id??null;if(cloudAccount!==undefined&&id!==cloudAccount){cloudGeneration++;cloudCurrent=null;cloudList?.replaceChildren();}cloudAccount=id});
+
     const hash = win.location.hash;
+    const query = new URLSearchParams(win.location.search);
+    if (!client && (query.has('shared') || query.has('project'))) tell(t('Cloud projects are not enabled. Ask for a snapshot link or JSON file.', '云端作品尚未启用，请向作者索取快照链接或 JSON 文件。'));
+    else if (uuid.test(query.get('project'))) cloudOpen({id:query.get('project')});
+    else if (uuid.test(query.get('shared'))) cloudOpen(query.get('shared'), true);
     if (hash.startsWith('#physics=')) {
         try {
             if (hash.length > 65536) throw Error();
             open(JSON.parse(decodeURIComponent(hash.slice(9))), t('Shared snapshot', '分享快照'), null, true);
         } catch { tell(invalid); }
     }
+    return {
+        confirmLeave: replace,
+        switchScene(load) {
+            if (!replace()) return false;
+            load();
+            bind(null, '', '');
+            return true;
+        },
+        dispose: guard.dispose
+    };
 }

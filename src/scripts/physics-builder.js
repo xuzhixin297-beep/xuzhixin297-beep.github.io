@@ -1,6 +1,8 @@
 import {example,revisions} from '../lib/physics-design.js';
 
-export function builder({get,t,name,field,state,replace,apply,add}){
+import {insertKit,components} from '../lib/physics-apparatus.js';
+
+export function builder({get,t,name,field,state,replace,apply,add,select,confirmReplace}){
     const histories=new Map(),labels={spring:t('Spring','弹簧'),rod:t('Rod','刚杆'),rope:t('Rope','绳索')};
     const history=()=>{
         const key=get('scene').value;
@@ -14,7 +16,49 @@ export function builder({get,t,name,field,state,replace,apply,add}){
     for(const [id,delta] of [['undo',-1],['redo',1]])get(id).onclick=()=>{
         const value=history().move(delta);if(value)replace(value);
     };
-    for(const key of ['double','chain'])get(key).onclick=()=>replace(example(key==='chain'));
+    for(const key of ['double','chain'])get(key).onclick=()=>{
+        if(confirmReplace())replace(example(key==='chain'));
+    };
+    const status=get('kit-status');
+    for(const button of get('apparatus').querySelectorAll('[data-kit]'))button.onclick=()=>{
+        const result=insertKit(state().config,button.dataset.kit);
+        if(result==='capacity')status.textContent=t('Not enough slots. Remove a ball first.','剩余位置不足，请先移除小球。');
+        else if(result==='space')status.textContent=t('Make space by moving objects.','请移动物体，留出空间。');
+        else {
+            select(result);
+            status.textContent=t(`Added. Editing ${name(result)}. Undo removes the set.`,`已添加，当前选中 ${name(result)}。撤销可移除整组。`);
+        }
+    };
+    const kind=get('vector-kind'),size=get('vector-size'),angle=get('vector-angle'),dial=get('vector-dial');
+    const unit=()=>kind.value==='v'?'m/s':'N';
+    const limit=()=>kind.value==='v'?15:50;
+    function readout(x,y){get('vector-readout').textContent=`x: ${x.toFixed(3)} · y: ${y.toFixed(3)} ${unit()}`}
+    function syncVector(){
+        const {config,selected}=state(),b=config.balls[selected];
+        if(!b||get('scene').value!=='free')return;
+        kind.options[0].disabled=!!b.fixed;
+        if(b.fixed)kind.value='f';
+        const x=b[kind.value+'x']??0,y=b[kind.value+'y']??0;
+        get('vector-unit').textContent=t('Size','大小')+` (${unit()})`;
+        size.value=Number(Math.hypot(x,y).toFixed(8));
+        angle.value=Number((Math.atan2(y,x)*180/Math.PI).toFixed(8));
+        dial.value=angle.value;readout(x,y);
+    }
+    kind.onchange=syncVector;
+    dial.oninput=()=>{
+        angle.value=dial.value;
+        if(size.checkValidity())readout(...components(size.valueAsNumber,dial.valueAsNumber));
+    };
+    size.onchange=angle.onchange=dial.onchange=()=>{
+        const [x,y]=components(size.valueAsNumber,angle.valueAsNumber);
+        if(!size.checkValidity()||!angle.checkValidity()||Math.max(Math.abs(x),Math.abs(y))>limit()){
+            syncVector();status.textContent=t(`Use a nonnegative size, ±360° and components within ±${limit()} ${unit()}.`,`大小不能为负，角度限 ±360°，各分量限 ±${limit()} ${unit()}。`);return;
+        }
+        const {config,selected}=state(),b=config.balls[selected];
+        b[kind.value+'x']=x;b[kind.value+'y']=y;
+        const degrees=angle.value;apply();
+        if(!x&&!y){angle.value=degrees;dial.value=Number(degrees)>180?degrees-360:Number(degrees)<-180?Number(degrees)+360:degrees}
+    };
     get('fix').onclick=()=>{
         const {config,selected}=state(),b=config.balls[selected];
         b.fixed=!b.fixed;b.vx=b.vy=0;apply();
@@ -44,6 +88,9 @@ export function builder({get,t,name,field,state,replace,apply,add}){
         const free=get('scene').value==='free';get('build').hidden=!free;
         if(!free)return;
         const b=balls[selected];
+        get('capacity').textContent=`${balls.length} / 6`;
+        status.textContent=t('Add without replacing the scene.','直接添加，不替换当前场景。');
+        get('polar').hidden=!b;syncVector();
         get('fix').disabled=!b;get('fix').textContent=b?.fixed?t('Release','解除固定'):t('Pin ball','固定小球');
         get('clone').disabled=!b||balls.length>=6;
         if(b)for(const key of ['vx','vy'])get('param-'+key).disabled=!!b.fixed;
@@ -65,7 +112,17 @@ export function builder({get,t,name,field,state,replace,apply,add}){
         links.forEach((l,i)=>{
             const row=document.createElement('section'),del=document.createElement('button');
             del.textContent=t('Remove','拆除');del.onclick=()=>{links.splice(i,1);apply()};
-            row.append(`${name(l.a)}–${name(l.b)} · ${labels[l.type]} `,del);list.append(row);
+            const type=document.createElement('select'),fit=document.createElement('button');
+            const pair=`${name(l.a)}–${name(l.b)}`;
+            type.setAttribute('aria-label',pair+t(' connector',' 连接类型'));
+            for(const [key,label] of Object.entries(labels))type.add(new Option(label,key));
+            type.value=l.type;type.onchange=()=>{l.type=type.value;apply()};
+            fit.textContent=t('Match initial distance','匹配初始间距');
+            fit.onclick=()=>{
+                const a=balls[l.a],b=balls[l.b];
+                l.rest=Math.max(.6,Math.hypot(a.x-b.x,a.y-b.y));apply();
+            };
+            row.append(pair+' ',type,' ',del,fit);list.append(row);
             const prefix=`link-${i}-`;
             field(l,'rest',l.type==='spring'?t('Rest (m)','原长 (m)'):t('Length (m)','长度 (m)'),.6,13,row,prefix);
             if(l.type==='spring')field(l,'stiffness','k (N/m)',.1,100,row,prefix);
@@ -92,5 +149,5 @@ export function builder({get,t,name,field,state,replace,apply,add}){
         }
         get('gauges').textContent=readings.join('\n');ctx.restore();
     }
-    return {remember,panel,paint};
+    return {remember,panel,paint,syncVector};
 }

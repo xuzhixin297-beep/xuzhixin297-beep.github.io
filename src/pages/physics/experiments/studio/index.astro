@@ -13,9 +13,11 @@ const t=(en:string,zh:string)=>cn?zh:en;
 <script is:inline>document.documentElement.classList.add('lab-home');if(window.self!==window.top&&new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('physics-embed')</script>
 <section id="mechanics" class="lab-landing" translate="no" data-cn={String(cn)}>
   <div class="workbar"><a href="../">← {t('Physiilab','物理实验室')}</a><h1>{t('Mechanics','力学工作区')}</h1>
-    <select disabled id="scene" aria-label={t('Scene','场景')}><option value="free">{t('Playground','自由实验')}</option><option value="tracks">{t('Tracks & constraints','轨道与约束运动')}</option><option value="fall">{t('Free fall','自由落体')}</option><option value="swing">{t('Pendulum','单摆')}</option><option value="collision">{t('Collision','双球碰撞')}</option><option value="spring">{t('Spring','弹簧振子')}</option><option value="incline">{t('Incline','斜面与摩擦')}</option><option value="program">{t('Expressions & forces','表达式与动态力')}</option><option value="space">{t('3D · Space','3D · 空间质点')}</option><option value="waves">{t('Waves & optics','波动与光学')}</option></select>
+    <select disabled id="scene" aria-label={t('Scene','场景')}><option value="free">{t('Playground','自由实验')}</option><option value="rigid">{t('2D rigid sandbox','二维刚体沙盒')}</option><option value="rotation">{t('Rigid bodies & rotation','刚体与转动')}</option><option value="tracks">{t('Tracks & constraints','轨道与约束运动')}</option><option value="fall">{t('Free fall','自由落体')}</option><option value="swing">{t('Pendulum','单摆')}</option><option value="collision">{t('Collision','双球碰撞')}</option><option value="spring">{t('Spring','弹簧振子')}</option><option value="incline">{t('Incline','斜面与摩擦')}</option><option value="program">{t('Expressions & forces','表达式与动态力')}</option><option value="space">{t('3D · Space','3D · 空间质点')}</option><option value="waves">{t('Waves & optics','波动与光学')}</option></select>
   </div>
   <div id="phys-files"></div>
+  <div id="rigid-lab" hidden></div>
+  <div id="rotation-lab" hidden></div>
   <div id="program-lab" hidden></div>
   <div id="tracks-lab" hidden></div>
   <div id="waves-lab" hidden></div>
@@ -50,6 +52,25 @@ const t=(en:string,zh:string)=>cn?zh:en;
       <div id="objects"><select id="object" aria-label={t('Selected ball','选中小球')}></select><button id="add">{t('+ Ball','＋ 小球')}</button><button id="remove">{t('Remove','移除')}</button></div>
       <details id="build" open>
         <summary>{t('Build a system','自由搭建')}</summary>
+        <div id="apparatus">
+          <strong>{t('Equipment','器材库')}</strong> <output id="capacity"></output>
+          <div class="kit-grid">
+            <button data-kit="pin">＋ {t('Fixed ball','固定球')}</button><button data-kit="pendulum">＋ {t('Rope pendulum','绳摆')}</button>
+            <button data-kit="oscillator">＋ {t('Spring bob','弹簧振子')}</button><button data-kit="bridge">＋ {t('Twin springs','双弹簧悬挂')}</button>
+            <button data-kit="triangle">＋ {t('Rod triangle','刚杆三角架')}</button><button data-kit="launch">＋ {t('Two launches','双球抛射')}</button>
+          </div>
+          <small id="kit-status" role="status"></small>
+          <details id="polar" hidden>
+            <summary>{t('Magnitude & direction','大小与方向')}</summary>
+            <label>{t('Quantity','物理量')}<select id="vector-kind"><option value="v">{t('Velocity','初速度')}</option><option value="f">{t('Force','外力')}</option></select></label>
+            <label><span id="vector-unit"></span><input type="number" min="0" step="any" required id="vector-size"/></label>
+            <label>{t('Angle','角度')} (°)<input type="number" min="-360" max="360" step="any" required id="vector-angle"/></label>
+            <input aria-label={t('Rotate direction','旋转方向')} id="vector-dial" type="range" min="-180" max="180" step="1"/>
+            <small>{t('0° right · 90° up','0° 向右 · 90° 向上')}</small>
+            <output id="vector-readout"></output>
+          </details>
+        </div>
+        <small>{t('Replace scene with an example','用示例替换场景')}</small>
         <div class="layers"><button id="double">{t('Double pendulum','双摆')}</button><button id="chain">{t('Spring chain','弹簧链')}</button></div>
         <div class="layers"><button id="fix"></button><button id="clone">{t('Duplicate ball','复制小球')}</button><button id="attach" hidden></button><button id="ramp"></button></div>
         <div class="layers" id="pair"><label>{t('Connect to','连接到')} <select id="target"></select></label>
@@ -124,6 +145,14 @@ const t=(en:string,zh:string)=>cn?zh:en;
 :global(.physics-embed) #mechanics .bench{grid-template-columns:minmax(0,1fr)}
 
 #build,#replay{margin:12px 0;padding:10px;border:1px solid var(--border-color);border-radius:12px;min-width:0}
+#apparatus{padding:10px 0;margin-bottom:8px;border-bottom:1px solid var(--border-color);font-size:.9rem}
+#capacity{float:right;font-variant-numeric:tabular-nums}
+.kit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+#build .kit-grid button{min-height:40px;padding:6px 3px;white-space:normal;overflow-wrap:anywhere}
+#polar{margin-top:8px}#polar label{display:grid;grid-template-columns:1fr minmax(0,48%);align-items:center;margin:6px 0}
+#polar input,#polar select{width:100%;min-width:0;box-sizing:border-box;accent-color:var(--lab-action)}
+#vector-readout,#kit-status{display:block;color:var(--lab-action);overflow-wrap:anywhere}
+#connections :global(section){overflow-wrap:anywhere}
 #build summary,#replay summary{cursor:pointer;font-weight:650}
 #build .layers{gap:6px}#build :global(button){padding:8px 10px;font-size:14px}
 #connections :global(label){display:grid;grid-template-columns:1fr 35%;align-items:center;gap:5px;margin:5px 0;font-size:14px}

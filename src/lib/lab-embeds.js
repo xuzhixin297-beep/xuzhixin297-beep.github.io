@@ -19,6 +19,12 @@ function shareTarget(value, origin) {
             return {path:physics,hash,physics:true};
         }catch{return null}
     }
+    const physicsCloud = physicsPaths.find(path => relative.startsWith(path + '?shared=' ));
+    if (physicsCloud) {
+        const query = relative.slice(physicsCloud.length);
+        if (/^\?shared=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(query)) return {path:physicsCloud,hash:query,physics:true};
+        return null;
+    }
     const live = paths.find(path => relative.startsWith(path + '?shared='));
     if (live && /^\?shared=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(relative.slice(live.length))) {
         return {path:live,hash:relative.slice(live.length)};
