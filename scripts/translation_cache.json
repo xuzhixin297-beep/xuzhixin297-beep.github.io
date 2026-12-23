@@ -15510,5 +15510,6 @@
   "deepseek-v1|en|zh-CN|block:p|The temperature changes: compressing adiabatically warms the gas according to ZXQ0QXZ. The work done on the gas is ZXQ1QXZ, and all of it goes into internal energy. The entropy of the gas is unchanged, which is why the process is called isentropic when it is reversible.": "温度会发生变化:绝热压缩会按照 ZXQ0QXZ 使气体升温。对气体所做的功为 ZXQ1QXZ,且全部转化为内能。气体的熵保持不变,这就是为什么当该过程可逆时,它被称为等熵过程。",
   "deepseek-v1|en|zh-CN|block:p|An adiabatic process has ZXQ0QXZ. For an ideal gas, this gives ZXQ1QXZ, where ZXQ2QXZ. For monatomic gases ZXQ3QXZ; for diatomic gases at room temperature ZXQ4QXZ.": "绝热过程满足 ZXQ0QXZ。对于理想气体,这给出 ZXQ1QXZ,其中 ZXQ2QXZ。对于单原子气体,ZXQ3QXZ;对于室温下的双原子气体,ZXQ4QXZ。",
   "deepseek-v1|en|zh-CN|block:p|The second is that ZXQ0QXZ is a fixed property of a reaction.": "第二点是,ZXQ0QXZ 是反应的一个固定属性。",
-  "deepseek-v1|en|zh-CN|p|The second is that": "第二点是"
+  "deepseek-v1|en|zh-CN|p|The second is that": "第二点是",
+  "deepseek-v1|en|zh-CN|block:p|The second is that ZXQ0QXZ is a fixed property of a reaction. It depends on temperature, pressure, and concentrations, through ZXQ1QXZ, which is the most useful equation in the whole subject. That is how you predict whether a reaction proceeds at non-standard conditions, and it is the basis of the Nernst equation for electrochemical cells.": "第二点是,ZXQ0QXZ 是反应的一个固定属性。它通过 ZXQ1QXZ 依赖于温度、压力和浓度,而这是整个学科中最有用的方程。正是借助它,你才能预测反应在非标准条件下是否进行,它也是电化学电池能斯特方程的基础。"
 }
