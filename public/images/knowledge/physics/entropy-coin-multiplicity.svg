@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+<rect x="0" y="0" width="960" height="540" fill="#fbfaf7"/>
+<rect x="10" y="10" width="940" height="520" fill="none" stroke="#e7e1d6" stroke-width="1.5" rx="18"/>
+<text x="46" y="58" font-size="27" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Counting states: ten fair coins</text>
+<text x="46" y="90" font-size="14" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Out of 1024 equally likely sequences, 252 have exactly five heads, and exactly one has all ten.</text>
+<line x1="96" y1="404" x2="896" y2="404" stroke="#1f2937" stroke-width="1.6" stroke-linecap="round"/>
+<text x="480" y="136" font-size="15" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">multiplicity  C(10, k) = 10! / (k! (10 − k)!)</text>
+<rect x="115" y="403" width="34" height="1" fill="#e8f0fd" stroke="#2563eb" stroke-width="1.8" rx="4"/>
+<text x="132" y="426" font-size="13" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">0</text>
+<text x="132" y="395" font-size="13" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">1</text>
+<rect x="181" y="394.2" width="34" height="9.8" fill="#e8f0fd" stroke="#2563eb" stroke-width="1.8" rx="4"/>
+<text x="198" y="426" font-size="13" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">1</text>
+<rect x="247" y="360.1" width="34" height="43.9" fill="#e8f0fd" stroke="#2563eb" stroke-width="1.8" rx="4"/>
+<text x="264" y="426" font-size="13" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">2</text>
+<rect x="313" y="286.9" width="34" height="117.1" fill="#e8f0fd" stroke="#2563eb" stroke-width="1.8" rx="4"/>
+<text x="330" y="426" font-size="13" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">3</text>
+<rect x="379" y="199" width="34" height="205" fill="#e8f0fd" stroke="#2563eb" stroke-width="1.8" rx="4"/>
+<text x="396" y="426" font-size="13" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">4</text>
+<rect x="445" y="158" width="34" height="246" fill="#fdeede" stroke="#d97706" stroke-width="1.8" rx="4"/>
+<text x="462" y="426" font-size="13" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">5</text>
+<text x="462" y="150" font-size="13" fill="#d97706" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">252</text>
+<rect x="511" y="199" width="34" height="205" fill="#e8f0fd" stroke="#2563eb" stroke-width="1.8" rx="4"/>
+<text x="528" y="426" font-size="13" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">6</text>
+<rect x="577" y="286.9" width="34" height="117.1" fill="#e8f0fd" stroke="#2563eb" stroke-width="1.8" rx="4"/>
+<text x="594" y="426" font-size="13" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">7</text>
+<rect x="643" y="360.1" width="34" height="43.9" fill="#e8f0fd" stroke="#2563eb" stroke-width="1.8" rx="4"/>
+<text x="660" y="426" font-size="13" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">8</text>
+<rect x="709" y="394.2" width="34" height="9.8" fill="#e8f0fd" stroke="#2563eb" stroke-width="1.8" rx="4"/>
+<text x="726" y="426" font-size="13" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">9</text>
+<rect x="775" y="403" width="34" height="1" fill="#e8f0fd" stroke="#2563eb" stroke-width="1.8" rx="4"/>
+<text x="792" y="426" font-size="13" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">10</text>
+<text x="792" y="395" font-size="13" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">1</text>
+<text x="480" y="462" font-size="13" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">k  number of heads in ten fair flips</text>
+<text x="120" y="176" font-size="13" fill="#d97706" text-anchor="end" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">252</text>
+<text x="120" y="194" font-size="11" fill="#64748b" text-anchor="end" font-family="Georgia, 'Times New Roman', serif">of 1024</text>
+<text x="120" y="212" font-size="11" fill="#64748b" text-anchor="end" font-family="Georgia, 'Times New Roman', serif">at k = 5</text>
+<text x="480" y="504" font-size="14" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">total sequences = 2¹⁰ = 1024;  S = k_B ln Ω</text>
+</svg>

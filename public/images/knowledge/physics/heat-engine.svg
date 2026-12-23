@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+<rect x="0" y="0" width="960" height="540" fill="#fbfaf7"/>
+<rect x="10" y="10" width="940" height="520" fill="none" stroke="#e7e1d6" stroke-width="1.5" rx="18"/>
+<text x="46" y="58" font-size="27" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">A heat engine and its two reservoirs</text>
+<text x="46" y="90" font-size="14" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">It takes Q_H from the hot reservoir, does work W, and dumps Q_C into the cold reservoir.</text>
+<rect x="330" y="118" width="300" height="70" fill="#fdeede" stroke="#d97706" stroke-width="1.8" rx="10"/>
+<text x="480" y="148" font-size="16" fill="#d97706" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">hot reservoir   T_H</text>
+<text x="480" y="172" font-size="12" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">supplies Q_H</text>
+<rect x="352" y="240" width="256" height="86" fill="#e8f0fd" stroke="#2563eb" stroke-width="2.0" rx="14"/>
+<text x="480" y="272" font-size="16" fill="#2563eb" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">heat engine</text>
+<text x="480" y="300" font-size="12" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">cyclic device</text>
+<rect x="330" y="392" width="300" height="70" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8" rx="10"/>
+<text x="480" y="422" font-size="16" fill="#1d4ed8" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">cold reservoir   T_C</text>
+<text x="480" y="446" font-size="12" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">receives Q_C</text>
+<line x1="480" y1="190" x2="480" y2="225" stroke="#d97706" stroke-width="4" stroke-linecap="round"/><polygon points="480,236 475,225 485,225" fill="#d97706"/>
+<text x="462" y="214" font-size="16" fill="#d97706" text-anchor="end" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Q_H</text>
+<line x1="480" y1="330" x2="480" y2="377" stroke="#1f7a4d" stroke-width="4" stroke-linecap="round"/><polygon points="480,388 475,377 485,377" fill="#1f7a4d"/>
+<text x="498" y="362" font-size="16" fill="#1f7a4d" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Q_C</text>
+<line x1="612" y1="283" x2="749" y2="283" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/><polygon points="760,283 749,288 749,278" fill="#2563eb"/>
+<text x="686" y="264" font-size="16" fill="#2563eb" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">W  work out</text>
+<text x="480" y="500" font-size="14" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">energy: W = Q_H − Q_C     efficiency: η = W / Q_H = 1 − T_C / T_H</text>
+</svg>
