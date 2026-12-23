@@ -1,4 +1,4 @@
--- Physics cloud projects. Run in Supabase SQL editor before building with PUBLIC_PHYSICS_CLOUD=true.
+-- Physics cloud projects. Applied by the Supabase workflow. Verify read_physics_project before enabling PUBLIC_PHYSICS_CLOUD.
 begin;
 create table if not exists public.physics_projects (
  id uuid primary key default gen_random_uuid(),
