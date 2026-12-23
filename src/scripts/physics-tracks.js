@@ -1,6 +1,9 @@
 import {makeTrack} from '../lib/physics-tracks.js';
 import {renderTrack} from './track-view.js';
 
+import {trackMeter} from './track-meter.js';
+import {trackSweep} from './track-sweep.js';
+
 const presets={
  loop:['Vertical loop','竖直圆环','5*sin(u)','5*(1-cos(u))',0,2*Math.PI,true,.5],
  oval:['Ellipse','椭圆','7*sin(u)','4*(1-cos(u))',0,2*Math.PI,true,.5],
@@ -34,10 +37,11 @@ export function tracks(host,t){
  <div class="tr-row">${button('loop',t('Loop · compare','圆环对照'))}${button('bottom',t('Launch from bottom','最低点出发'))}<b data-clock></b></div>
  <canvas width="960" height="610" aria-label="${t('Track, forces and paths','轨道、受力与轨迹')}"></canvas>
  <div class="tr-row">${button('play','▶')}${button('step','+ 1/60 s')}${button('reset',t('Restart','回到起点'))}<select name="rate" aria-label="${t('Speed','播放倍率')}"><option value="0.1">0.1×</option><option selected value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option></select></div>
- <div role="status"></div><div data-read></div>
+ <div role="status"></div><div data-meter class="tr-tool"></div><div data-read></div>
  <div class="tr-row">${check('vectors',t('Vectors','矢量'),true)}${check('curve',t('Curvature center','曲率中心'))}${check('trail',t('Trails','残影'),true)}${check('auto',t('Pause on release','脱轨暂停'))}</div>
  <small>${t('Blue: velocity · gold: weight · pink: reaction · × release. Arrows show direction with capped lengths.','蓝：速度 · 金：重力 · 粉：轨道力 · × 脱轨点。箭头长度有上限。')}</small>
  <div class="tr-row"><select name="metric" aria-label="${t('Graph','绘图')}"><option value="1">N (N)</option><option value="2">v (m/s)</option><option value="3">E (J)</option><option value="4">y (m)</option></select><small>${t('vs time · last 20 s','随时间变化 · 最近 20 秒')}</small>${button('csv','↓ CSV')}</div><canvas width="960" height="180" data-plot aria-label="${t('Time series','时间曲线')}"></canvas>
+ <div data-sweep class="tr-tool"></div>
  </section><aside>
  <strong>${t('01 · Motion','01 · 运动条件')}</strong>
  <label>${t('Constraint','约束')}<select name="mode"><option value="contact">${t('One-sided','单侧接触')}</option><option value="rail">${t('Two-sided','双侧导轨')}</option><option value="drive">${t('Prescribed','指定运动')}</option></select></label>
@@ -46,17 +50,29 @@ export function tracks(host,t){
  <div class="tr-pair">${input('mass','m (kg)')}${input('g','g (m/s²)')}${input('mu','μ')}</div>
  <p data-critical></p><small>${t('Ideal point masses, independent runs. After release: gravity only, no recapture. Edits restart time.','各质点独立对照。脱轨后仅受重力，不再碰撞。修改条件会重置时间。')}</small>
  <hr><strong>${t('02 · Track','02 · 轨道形状')}</strong>
+ <details class="tr-tool" data-terrain><summary>${t('Custom terrain','自定义地形')}</summary>
+ <label>${t('Height profile','高程预设')}<select name="profile">
+ <option value="6,5,2,0,1,3,2,0">${t('Rolling hills','起伏山丘')}</option>
+ <option value="5,3,1,0,1,3,5">${t('Valley','山谷')}</option>
+ <option value="5,5,4,2,1,1,2">${t('Ski jump','跳台')}</option></select></label>
+ <label>${t('Heights (m) · 2–64 values','高度 (m) · 2–64 个数')}<textarea name="heights" rows="2">6,5,2,0,1,3,2,0</textarea></label>
+ <div class="tr-pair">${input('leftX',t('Left x (m)','左端 x (m)'))}${input('spacing',t('Spacing (m)','水平间距 (m)'))}</div>
+ <small>${t('Smooth open track. Keeps motion settings; starts on the left. Drag points to refine.','生成平滑开放轨道，保留运动条件，从左端出发。可拖动控制点微调。')}</small>
+ <div class="tr-row">${button('terrain',t('Apply terrain','应用地形'))}<span role="alert"></span></div></details>
  <label>${t('Replace with','替换为')}<select name="preset"><option value="">${t('Choose a shape','选择形状')}</option>${Object.entries(presets).map(([id,a])=>`<option value="${id}">${t(a[0],a[1])}</option>`).join('')}</select></label>
  <div data-eq>${input('x','x(u)','text')}${input('y','y(u)','text')}<div class="tr-pair">${input('lo','u min')}${input('hi','u max')}</div><small>${t('For y=f(x) set x=u. Use * for products; angles in radians.','函数轨道令 x=u，例如 y=2*sin(u)。乘法写 *，角度用弧度。')}</small></div>
  ${check('closed',t('Join ends','闭合轨道'))}
  <div class="tr-row">${button('convert',t('Edit as points','转为控制点'))}${button('clear',t('Draw new','清空重画'))}${button('undo',t('Undo edit','撤销编辑'))}</div>
  <div data-points><small>${t('Tap to extend, drag handles or draw a stroke. Each stroke continues the last.','点按延长、拖动圆点调整，或按住绘制。下一笔从上一段末端接续。')}</small><label>${t('Point','控制点')}<select name="point"></select></label><div class="tr-pair">${input('px','x')}${input('py','y')}</div><div class="tr-row">${button('add',t('Append','追加点'))}${button('remove',t('Delete point','删除点'))}</div></div>
  ${button('revert',t('Restore last valid setup','恢复上次有效设置'))}</aside>`;
- const canvas=$('canvas'),status=$('[role=status]'),btn=k=>$(`[data-do=${k}]`);
+ const canvas=$('canvas'),status=$('.tr-stage > [role=status]'),btn=k=>$(`[data-do=${k}]`);
  let model,draft,editing=false,valid=false,playing=false,last,credit=0,transform,drag,selected=0,steps=0,history=[];
+ const meter=trackMeter($('[data-meter]'),t,render),sweep=trackSweep($('[data-sweep]'),t);
+ field('leftX').value=-7;field('spacing').value=2;
  function pause(){playing=false;btn('play').textContent=t('▶ Play','▶ 运行')}
  function render(){
   transform=renderTrack(host,t,model,draft,editing,selected,drag?.view,!valid);
+  meter.render(canvas.getContext('2d'),transform,valid?model.runs:[],steps/240);
   $('[data-clock]').textContent=(steps/240).toFixed(2)+' s';
  }
  function sample(){
@@ -85,9 +101,10 @@ export function tracks(host,t){
   render();
  }
  function apply(){
-  pause();points();const drive=draft.mode==='drive';field('law').parentElement.hidden=!drive;field('speeds').parentElement.hidden=drive;field('mu').disabled=drive;
+  pause();meter.reset();points();const drive=draft.mode==='drive';field('law').parentElement.hidden=!drive;field('speeds').parentElement.hidden=drive;field('mu').disabled=drive;
   try{if(editing&&draft.points.length<2)throw Error();install(prepare(draft))}
   catch{valid=false;$('[data-critical]').textContent='';status.textContent=editing&&draft.points.length<(draft.closed?3:2)?t('Add more points.','请继续添加控制点。'):t('Check expressions, endpoints and numbers. Playback and saving disabled.','请检查公式、端点和数值。运行与保存已停用。');render()}
+  sweep.reset(valid?model.c:null);
   for(const key of ['play','step','reset','csv','convert'])btn(key).disabled=!valid;
  }
  function load(c){draft=structuredClone(c);editing=!!draft.points.length;selected=0;fields();apply()}
@@ -105,7 +122,10 @@ export function tracks(host,t){
  let frame;
  function tick(now){if(!playing)return;credit+=Math.min(.08,(now-last)/1000)*240*Number(field('rate').value);last=now;const n=Math.floor(credit);credit-=n;if(n)advance(n);if(playing)frame=requestAnimationFrame(tick)}
  host.onchange=e=>{
-  const el=e.target,k=el.name;if(k==='point'){selected=+el.value;points();render();return}
+  const el=e.target,k=el.name;
+  if(el.closest('[data-sweep],[data-meter]'))return;
+  if(k==='profile'){field('heights').value=el.value;return}
+  if(k==='point'){selected=+el.value;points();render();return}
   if(k==='preset'&&el.value){remember();load(preset(el.value));return}
   if(!keys.includes(k)&&k!=='px'&&k!=='py'){render();return}
   remember();
@@ -116,6 +136,18 @@ export function tracks(host,t){
  };
  host.onclick=e=>{
   const k=e.target.dataset.do;if(!k)return;
+  if(k==='terrain'){
+   const heights=field('heights').value.trim().split(/(?:\s*[,，]\s*|\s+)/).map(x=>x?Number(x):NaN);
+   const x=field('leftX').valueAsNumber,dx=field('spacing').valueAsNumber;
+   const error=$('[data-terrain] [role=alert]');
+   if(!valid){error.textContent=t('Restore a valid setup first.','请先恢复有效设置。');return}
+   const next={...model.c,closed:false,start:0,points:heights.map((y,i)=>[x+i*dx,y])};
+   try{
+    if(!(dx>0)||heights.length<2||heights.length>64)throw Error();
+    prepare(next);
+   }catch{error.textContent=t('Check heights, coordinates and positive spacing.','请检查高度、坐标和间距，间距须为正。');return}
+   error.textContent='';remember();load(next);canvas.scrollIntoView({block:'nearest'});return;
+  }
   if(k==='play'){
    if(playing)return pause();if(steps>=28800)return;
    cancelAnimationFrame(frame);playing=true;last=performance.now();status.textContent='';btn(k).textContent=t('Ⅱ Pause','Ⅱ 暂停');frame=requestAnimationFrame(tick);return;
@@ -142,7 +174,11 @@ export function tracks(host,t){
  };
  function pos(e){const b=canvas.getBoundingClientRect(),v=drag?.view??transform;return [(e.clientX-b.left)*960/b.width,(e.clientY-b.top)*610/b.height].map((a,i)=>+((a-v[i])/(i?-v[2]:v[2])).toFixed(3))}
  canvas.onpointerdown=e=>{
-  if(!editing||drag)return;pause();remember();const a=pos(e),pts=draft.points;
+  if(drag||e.button!==0)return;
+  const a=pos(e);
+  if(valid&&meter.pick(a))return;
+  if(!editing)return;
+  pause();remember();const pts=draft.points;
   const i=pts.findIndex(p=>Math.hypot(p[0]-a[0],p[1]-a[1])*transform[2]<26);
   if(i<0&&pts.length>=64)return;
   drag={view:transform,draw:i<0,id:e.pointerId};selected=i<0?pts.push(a)-1:i;canvas.setPointerCapture(e.pointerId);points();render();
@@ -152,7 +188,7 @@ export function tracks(host,t){
   if(drag.draw){const b=pts.at(-1);if(pts.length>=64||Math.hypot(b[0]-a[0],b[1]-a[1])*transform[2]<38)return;selected=pts.push(a)-1}
   else pts[selected]=a;render();
  };
- canvas.onlostpointercapture=()=>{drag=null;apply()};
+ canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId){drag=null;apply()}};
  load(preset('loop'));
  return {pause,canSave:()=>valid&&!drag,snapshot:()=>structuredClone(model.c),restore(raw){try{const next=prepare(raw);history=[];load(next.c);return true}catch{return false}}};
 }

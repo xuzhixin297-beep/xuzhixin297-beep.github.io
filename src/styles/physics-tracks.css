@@ -18,3 +18,14 @@
 #tracks-lab [data-critical]:not(:empty),#tracks-lab [role=status]:not(:empty){padding:10px;border-left:4px solid #de993e;background:#e7ac3520;margin:10px 0}
 #tracks-lab hr{margin:18px 0;border:0;border-top:1px solid var(--border-color)}
 @media(max-width:820px){#tracks-lab:not([hidden]){grid-template-columns:minmax(0,1fr);gap:10px}#tracks-lab [data-read]{gap:3px}#tracks-lab [data-read] article{padding:3px;font-size:12px}#tracks-lab [data-read] b{font-size:13px}}
+#tracks-lab .tr-tool{margin:12px 0;border-block:1px solid var(--border-color);padding:4px 0;overflow-wrap:anywhere}
+#tracks-lab .tr-tool summary{cursor:pointer;font-weight:600;padding:10px 0}
+#tracks-lab .tr-tool :is(input,textarea){display:block;width:100%;box-sizing:border-box}
+#tracks-lab .tr-tool textarea{resize:vertical;background:var(--card-background);color:inherit;border:1px solid var(--border-color);padding:8px;font:inherit;border-radius:4px}
+#tracks-lab .tr-tool :is(button,input,select){border-radius:4px}
+#tracks-lab .tr-tool button[aria-pressed=true]{background:#14665c;color:white}
+#tracks-lab .tr-tool [role=alert]{border-inline-start:3px solid #de993e;padding-inline-start:6px}
+#tracks-lab .tr-tool [role=alert]:empty{display:none}
+#tracks-lab .tr-tool [data-records]{max-height:12rem;overflow:auto}
+#tracks-lab .tr-tool table{border-collapse:collapse;font-size:14px}
+#tracks-lab .tr-tool :is(td,th){padding:6px 3px;border-bottom:1px solid var(--border-color);overflow-wrap:normal}
