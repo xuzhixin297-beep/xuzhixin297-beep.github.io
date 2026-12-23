@@ -27,27 +27,6 @@ const t=(en:string,zh:string)=>cn?zh:en;
       <h2>{t('Initial conditions','初始条件')}</h2>
       <p>{t('Editing resets time. Each scene keeps your edits until you leave.','修改参数会重置时间。离开页面前，各场景保留修改。')}</p>
       <div class="layers"><button id="undo">↶ {t('Undo','撤销')}</button><button id="redo">↷ {t('Redo','重做')}</button></div>
-      <details id="illustrate"><summary>{t('Article figure · labels & arrows','文章插图 · 标注与箭头')}</summary>
-        <p>{t('Place a label or arrow, then drag its ends. Copy the snapshot link into a paragraph of its own.','添加文字或箭头后可拖动端点。把快照链接单独放在文章的一段中。')}</p>
-        <label>{t('Reader prompt','读者提示')}<textarea id="prompt-text" rows="2" maxlength="160"></textarea></label>
-        <label>{t('Reader slider','读者滑块')} <select id="reader-key"></select></label>
-        <div id="more-keys"></div><button id="add-key">+ {t('Reader slider','读者滑块')}</button>
-        <label><input type="checkbox" id="grid-lines" checked/> {t('Grid','网格')}</label>
-        <div class="layers"><button id="new-label">+ {t('Text','文字')}</button><button id="new-arrow">+ {t('Arrow','箭头')}</button></div>
-        <div class="layers" id="shapes">{[['segment','Segment','线段'],['circle','Circle','圆'],['box','Rectangle','矩形'],['triangle','Triangle','直角三角形'],['arc','Arc','半圆弧']].map(([kind,en,zh])=><button data-kind={kind}>+ {t(en,zh)}</button>)}</div>
-        <small>{t('Drag the dots to edit. Follow moves a layer with a ball from its starting position.','拖动圆点编辑图形。选择跟随后，图层随小球相对初始位置的位移移动。')}</small>
-        <div id="annotations"></div><button id="preview-figure">{t('Preview as reader','预览文章效果')}</button>
-      </details>
-      <details id="camera-tools"><summary>{t('Canvas · scale & background','画布 · 比例与背景')}</summary>
-        <small>{t('View only. The simulation stays 10 × 8 m.','仅调整视野，物理边界仍为 10 × 8 m。')}</small>
-        <label>{t('View width (m)','视野宽度 (m)')}<input id="camera-width" type="range" min="2" max="20" step="0.1"/></label>
-        <label>{t('Centre x','中心 x')}<input id="camera-x" type="range" min="0" max="10" step="0.1"/></label>
-        <label>{t('Centre y','中心 y')}<input id="camera-y" type="range" min="0" max="8" step="0.1"/></label>
-        <output id="camera-range"></output>
-        <label>{t('Background','背景色')}<input id="camera-background" type="color"/></label>
-        <label>{t('Coordinate axes','坐标轴')}<input id="camera-axes" type="checkbox"/></label>
-        <button id="camera-reset">{t('Reset canvas','还原画布')}</button>
-      </details>
       <label id="body-name-row">{t('Object name','物体名称')}<input type="text" id="body-name" maxlength="20"/></label>
       <div id="objects"><select id="object" aria-label={t('Selected ball','选中小球')}></select><button id="add">{t('+ Ball','＋ 小球')}</button><button id="remove">{t('Remove','移除')}</button></div>
       <details id="build" open>
@@ -80,13 +59,28 @@ const t=(en:string,zh:string)=>cn?zh:en;
       </details>
       <div id="fields"></div>
       <div id="notice" role="status"></div>
-      <div class="layers">
-        <label><input type="checkbox" id="trails" checked/> {t('Trails','运动轨迹')}</label>
-        <label><input type="checkbox" id="vectors"/> {t('Velocity · 0.15 s','速度箭头 · 0.15 s')}</label>
-        <label><input type="checkbox" id="forces" checked/> {t('Forces','受力分析')}</label>
-      </div>
       <div id="gauges"></div>
-      <div id="force-values"></div>
+      <details id="illustrate"><summary>{t('Article figure · labels & arrows','文章插图 · 标注与箭头')}</summary>
+        <p>{t('Place a label or arrow, then drag its ends. Copy the snapshot link into a paragraph of its own.','添加文字或箭头后可拖动端点。把快照链接单独放在文章的一段中。')}</p>
+        <label>{t('Reader prompt','读者提示')}<textarea id="prompt-text" rows="2" maxlength="160"></textarea></label>
+        <label>{t('Reader slider','读者滑块')} <select id="reader-key"></select></label>
+        <div id="more-keys"></div><button id="add-key">+ {t('Reader slider','读者滑块')}</button>
+        <label><input type="checkbox" id="grid-lines" checked/> {t('Grid','网格')}</label>
+        <div class="layers"><button id="new-label">+ {t('Text','文字')}</button><button id="new-arrow">+ {t('Arrow','箭头')}</button></div>
+        <div class="layers" id="shapes">{[['segment','Segment','线段'],['circle','Circle','圆'],['box','Rectangle','矩形'],['triangle','Triangle','直角三角形'],['arc','Arc','半圆弧']].map(([kind,en,zh])=><button data-kind={kind}>+ {t(en,zh)}</button>)}</div>
+        <small>{t('Drag the dots to edit. Follow moves a layer with a ball from its starting position.','拖动圆点编辑图形。选择跟随后，图层随小球相对初始位置的位移移动。')}</small>
+        <div id="annotations"></div><button id="preview-figure">{t('Preview as reader','预览文章效果')}</button>
+      </details>
+      <details id="camera-tools"><summary>{t('Canvas · scale & background','画布 · 比例与背景')}</summary>
+        <small>{t('View only. The simulation stays 10 × 8 m.','仅调整视野，物理边界仍为 10 × 8 m。')}</small>
+        <label>{t('View width (m)','视野宽度 (m)')}<input id="camera-width" type="range" min="2" max="20" step="0.1"/></label>
+        <label>{t('Centre x','中心 x')}<input id="camera-x" type="range" min="0" max="10" step="0.1"/></label>
+        <label>{t('Centre y','中心 y')}<input id="camera-y" type="range" min="0" max="8" step="0.1"/></label>
+        <output id="camera-range"></output>
+        <label>{t('Background','背景色')}<input id="camera-background" type="color"/></label>
+        <label>{t('Coordinate axes','坐标轴')}<input id="camera-axes" type="checkbox"/></label>
+        <button id="camera-reset">{t('Reset canvas','还原画布')}</button>
+      </details>
       <button id="restore">{t('Restore preset','恢复预设')}</button>
     </div>
     <div class="view">
@@ -103,13 +97,23 @@ const t=(en:string,zh:string)=>cn?zh:en;
         <div id="crossing"></div>
         <div class="layers"><button id="watch"></button><button id="zero">{t('Zero','清零')}</button><strong id="elapsed"></strong></div>
       </details>
+      <div class="layers" id="overlays">
+        <label><input type="checkbox" id="trails" checked/> {t('Trails','运动轨迹')}</label>
+        <label><input type="checkbox" id="vectors"/> {t('Velocity · 0.15 s','速度箭头 · 0.15 s')}</label>
+        <label><input type="checkbox" id="forces" checked/> {t('Forces','受力分析')}</label>
+      </div>
       <canvas width="1000" height="800" aria-label={t('Motion and trails','运动与轨迹')}></canvas>
       <div id="reader-slider" hidden></div>
       <div class="controls"><button id="play">{t('Run','运行')}</button><button id="next">+0.05 s</button><button id="reset">{t('Reset','重置')}</button><select id="rate" aria-label={t('Speed','播放速度')}><option value="0.25">¼×</option><option value="0.5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select></div>
       <div class="controls"><button id="record">{t('Start recording','开始记录')}</button><button id="graphs" aria-expanded="false" aria-controls="measure">{t('Plot','绘图')}</button><button id="export" disabled>↓ CSV</button></div>
       <small id="capture"></small>
+      <section id="force-values" hidden>
+        <header><strong>{t('Forces','受力分析')} · <span id="force-body"></span></strong><span>{t('Solid: individual · Dashed: net','实线：分力 · 虚线：合力')}</span></header>
+        <table><thead><tr><th>{t('Force','力')} (N)</th><th>|F|</th><th>Fₓ</th><th>Fᵧ</th></tr></thead><tbody id="force-rows"></tbody></table>
+        <footer><span id="acceleration"></span><span id="impact-note">{t('Excludes impact impulses.','不含瞬时碰撞冲量。')}</span></footer>
+      </section>
       <p id="hint"></p>
-      <table><thead><tr><th>{t('Ball','小球')}</th><th>x (m)</th><th>y (m)</th><th>vₓ (m/s)</th><th>vᵧ (m/s)</th><th>Eₖ (J)</th></tr></thead><tbody></tbody></table>
+      <table><thead><tr><th>{t('Ball','小球')}</th><th>x (m)</th><th>y (m)</th><th>vₓ (m/s)</th><th>vᵧ (m/s)</th><th>Eₖ (J)</th></tr></thead><tbody id="motion-rows"></tbody></table>
     </div>
     <aside id="measure" hidden>
       <div class="meter"><h2>{t('Measurements','实验数据')}</h2><button id="wide" aria-pressed="false">{t('Expand','展开')}</button></div>
@@ -126,7 +130,7 @@ const t=(en:string,zh:string)=>cn?zh:en;
 <style>
 #waves-lab:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,28%);gap:18px;padding:clamp(10px,2vw,28px);max-width:1400px;margin:auto}
 #waves-lab :global(nav:not([hidden])),#waves-lab :global(div div){display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1;margin:6px 0;font-variant-numeric:tabular-nums}
-#waves-lab :global(canvas){width:100%;display:block;border-radius:16px}
+#waves-lab :global(canvas){width:100%;display:block;border-radius:4px}
 #waves-lab :global(label){display:block;margin-top:12px}
 #waves-lab :global(label span){float:right;font-variant-numeric:tabular-nums}
 #waves-lab :global(input){display:block;width:100%;min-height:26px;accent-color:var(--lab-action)}
@@ -144,7 +148,7 @@ const t=(en:string,zh:string)=>cn?zh:en;
 :global(.physics-embed) .view{grid-row:1}
 :global(.physics-embed) #mechanics .bench{grid-template-columns:minmax(0,1fr)}
 
-#build,#replay{margin:12px 0;padding:10px;border:1px solid var(--border-color);border-radius:12px;min-width:0}
+#build,#replay{margin:12px 0;padding:10px;border:1px solid var(--border-color);border-radius:4px;min-width:0}
 #apparatus{padding:10px 0;margin-bottom:8px;border-bottom:1px solid var(--border-color);font-size:.9rem}
 #capacity{float:right;font-variant-numeric:tabular-nums}
 .kit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
@@ -162,24 +166,53 @@ const t=(en:string,zh:string)=>cn?zh:en;
 #gauges{font-size:14px;white-space:pre-line;font-variant-numeric:tabular-nums;color:var(--lab-action)}
 
 #mechanics [hidden]{display:none}
-#kit{width:min(100%,70dvh,850px);font:14px/1.5 system-ui;margin:0 0 10px;font-variant-numeric:tabular-nums}
+#kit{width:min(100%,70dvh,850px);font:14px/1.5 system-ui;margin:0;font-variant-numeric:tabular-nums}
 #kit summary{cursor:pointer;color:var(--lab-action);font-weight:650}
 #kit .layers{align-items:center}#level{width:6em}.endgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.endgrid input{width:100%;box-sizing:border-box}
 
 #measure{min-width:0;padding:16px;background:var(--card-background)}#measure a{display:block;margin-top:18px;color:var(--text-color)}
 .layers{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;accent-color:var(--lab-action)}
-#force-values{font:13px/1.7 system-ui;font-variant-numeric:tabular-nums;margin-bottom:12px}
-#force-values :global(div){border-left:4px solid;padding-left:8px;margin:3px 0}
+#mechanics.reading #overlays,#mechanics.reading #force-values{display:none}
+#overlays,#force-values,.view .controls,#hint{width:min(100%,70dvh,850px);box-sizing:border-box}
+#overlays{margin:0 0 6px;gap:0 14px;font-size:14px}
+#overlays label{display:flex;align-items:center;gap:5px;min-height:34px;cursor:pointer}
+#overlays input{margin:0;width:16px;height:16px}
+#force-values{margin-top:12px;border-block:1px solid var(--border-color);background:var(--card-background);font-size:13px}
+#force-values header,#force-values footer{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding:8px 10px;color:var(--secondary-text);overflow-wrap:anywhere}
+#force-values strong{color:var(--text-color)}
+#force-values table{width:100%;text-align:right;font-size:clamp(12px,2vw,14px)}
+#force-values :global(:is(th,td)){padding:4px 8px}
+#force-values :global(th:first-child){text-align:left;font:600 13px system-ui;overflow-wrap:anywhere}
+#force-values :global(tbody th){border:0;border-inline-start:3px solid var(--force);font-weight:500}
+#force-values :global(tbody tr:last-child){border-top:1px solid var(--border-color);font-weight:700;background:color-mix(in srgb,var(--lab-action) 9%,transparent)}
+#force-values :global(tbody tr:last-child th){border-inline-start-style:dashed;font-weight:700}
+#time,#acceleration,#mechanics .bench :global(input[type=number]){font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}
+#mechanics .bench :global(button),#illustrate,#prompt-text{border-radius:4px}
+#mechanics.reading .view .controls:has(#record){display:none}
+#force-values table{margin-top:0}
+#force-values{overflow-x:auto}
+#mechanics .view .controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+#mechanics .controls :is(button,select){padding:8px 3px;min-height:38px;font-size:14px;overflow-wrap:anywhere}
+#mechanics .controls:has(#record){grid-template-columns:1.6fr 1fr 1fr}
+#mechanics .shelf{min-width:0}
+#mechanics .shelf h2{font-size:19px}
+.shelf>p,#hint{font-size:14px}
+#body-name-row,#camera-tools label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
+#objects select{flex:1}
+#camera-tools summary{cursor:pointer;font-weight:600}
+#fields{padding-block:6px;border-block:1px solid var(--border-color);font-size:14px}
+#fields :global(input){text-align:right}
+@media(max-width:480px){#force-values :global(:is(th,td)){padding:4px 3px}#overlays{gap:0 8px;font-size:12px}#mechanics .controls :is(button,select){font-size:13px}}
 #capture{margin-top:8px;font-variant-numeric:tabular-nums}#record[aria-pressed=true]{background:#af3429;color:white}
 @media(min-width:1050px){#mechanics .bench:has(#measure:not([hidden])){grid-template-columns:clamp(280px,23vw,360px) minmax(0,1fr) minmax(338px,30%)}#mechanics .bench:has(#measure:not([hidden]) #wide[aria-pressed=true]){grid-template-columns:280px minmax(360px,1fr) 39%}}
 @media(max-width:1049px){#measure{grid-column:1/-1;grid-row:2}#wide{display:none}}
 
-#mechanics .shelf{padding:24px 18px}
+#mechanics .shelf{padding:16px}
 .view{min-width:0;display:flex;flex-direction:column;align-items:center;padding:16px;background:var(--page-background)}
 .meter,canvas,table{width:min(100%,70dvh,850px)}.meter,#objects{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:10px}
-canvas{height:auto;touch-action:none;border:1px solid var(--border-color);border-radius:8px;background:var(--card-background);cursor:crosshair}
+canvas{height:auto;touch-action:none;border:1px solid var(--border-color);border-radius:4px;background:var(--card-background);cursor:crosshair}
 .controls,#objects,#fields,table{margin-top:14px}#objects[hidden]{display:none}
-#mechanics :global(:is(select,input)){background:var(--card-background);border:1px solid var(--border-color);color:var(--text-color);font:inherit;border-radius:8px;min-width:0;padding:8px}
+#mechanics :global(:is(select,input)){background:var(--card-background);border:1px solid var(--border-color);color:var(--text-color);font:inherit;border-radius:4px;min-width:0;padding:8px}
 #fields :global(label){display:grid;grid-template-columns:1fr 38%;gap:6px;align-items:center;margin:8px 0}
 #notice{color:var(--text-color);margin-bottom:10px}#mechanics button:not(:disabled):hover{border-color:#198e88}
 table{font:14px/1.6 ui-monospace,monospace;text-align:center;border-collapse:collapse;font-variant-numeric:tabular-nums}th{border-bottom:1px solid var(--border-color)}

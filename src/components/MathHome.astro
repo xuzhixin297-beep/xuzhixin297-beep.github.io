@@ -2,35 +2,40 @@
 import '../styles/lab-home.css';
 const cn=Astro.url.pathname.startsWith('/zh-cn/');
 const tools=[
- ['2d','2D Graphing','二维计算器','#008e70','M5 9 Q24 73 43 9 M4 28H44 M24 4V44'],
- ['3d','3D Graphing','三维计算器','#2260cd','M5 15L24 5 43 15V34L24 44 5 34Z M5 15L24 25 43 15M24 25V44'],
- ['geometry','Geometry','几何构造','#8345c6','M6 40L19 6 42 40Z M19 6L19 40 M19 34H25V40 M11 28Q20 23 31 28'],
- ['stats','Statistics','统计与回归','#ce6226','M6 41H43 M11 34V27M21 34V18M31 34V23M41 34V7 M5 21L17 10 29 15 38 5'],
- ['matrix','Linear Algebra','线性代数','#008aa5','M13 5H6V43H13 M35 5H42V43H35 M15 16H21 M27 16H33 M15 32H21 M27 32H33 M18 13V19 M30 29V35'],
- ['experiments','Experiments','主题实验','#c63575','M16 5H32 M19 5V19L6 39Q5 43 10 43H38Q43 43 42 39L29 19V5 M13 29Q19 24 25 29T36 29']
+ ['2d','2D Graphing','二维计算器','M5 9 Q24 73 43 9 M4 28H44 M24 4V44'],
+ ['3d','3D Graphing','三维计算器','M5 15L24 5 43 15V34L24 44 5 34Z M5 15L24 25 43 15M24 25V44'],
+ ['geometry','Geometry','几何构造','M6 40L19 6 42 40Z M19 6L19 40 M19 34H25V40 M11 28Q20 23 31 28'],
+ ['stats','Statistics','统计与回归','M6 41H43 M11 34V27M21 34V18M31 34V23M41 34V7 M5 21L17 10 29 15 38 5'],
+ ['matrix','Linear Algebra','线性代数','M13 5H6V43H13 M35 5H42V43H35 M15 16H21 M27 16H33 M15 32H21 M27 32H33 M18 13V19 M30 29V35'],
+ ['experiments','Experiments','主题实验','M16 5H32 M19 5V19L6 39Q5 43 10 43H38Q43 43 42 39L29 19V5 M13 29Q19 24 25 29T36 29']
 ];
 ---
 <section id="math-home" class="lab-landing" translate="no">
   <div class="workbar">
-    <h1>∿ {cn?'数学实验室':'Math Lab'}</h1>
+    <h1><svg class="lab-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M16 2 24 27 3 12 29 12 8 27Z"/></svg>{cn?'数学实验室':'Math Lab'}</h1>
     <a href={cn?'/zh-cn/mathematics/':'/mathematics/'}>{cn?'数学':'Mathematics'}</a>
-    <a href={cn?'/zh-cn/physics/experiments/':'/physics/experiments/'}>{cn?'物理实验室':'Physiilab'} ↗</a>
+    <a href={cn?'/zh-cn/physics/experiments/':'/physics/experiments/'}>{cn?'物理实验室':'Physiilab'}</a>
     <a class="projects" data-browse-projects aria-haspopup="dialog" href="?projects=1">{cn?'我的作品集':'My projects'}</a>
   </div>
   <div class="bench">
     <div class="shelf">
-      <h2>{cn?'选择工具':'Choose a tool'}</h2>
+      <h2>{cn?'绘图与构造':'Graphing & construction'}</h2>
       <div class="tiles">
-        {tools.map(([key,en,zh,color,path])=>['2d','3d','geometry'].includes(key) ? <div class="engines" role="group" aria-label={cn?zh:en}>
-          <strong><svg viewBox="0 0 48 48" aria-hidden="true"><path d={path} stroke={color} stroke-width="3" fill="none"/></svg>{cn?zh:en}</strong>
-          <a href={'?tool='+key}>{cn?'本站版':'Math Lab'}</a>
-          <a href={'?tool='+key+'&engine=desmos'}>{cn?'Desmos 版':'Desmos'}</a>
-        </div> : <a href={'?tool='+key}>
-          <svg viewBox="0 0 48 48" aria-hidden="true"><path d={path} stroke={color} stroke-linejoin="round" stroke-linecap="round" stroke-width="3" fill="none"/></svg>
-          {cn?zh:en}<span aria-hidden="true">↗</span>
+        {tools.slice(0,3).map(([key,en,zh,path])=><div class="engines" role="group" aria-label={cn?zh:en}>
+          <a href={'?tool='+key}><svg viewBox="0 0 48 48" aria-hidden="true"><path d={path}/></svg>{cn?zh:en}</a>
+          <a class="engine" aria-label={`${cn?zh:en} · Desmos`} href={'?tool='+key+'&engine=desmos'}>Desmos</a>
+        </div>)}
+      </div>
+      <h2>{cn?'分析与探索':'Analysis & exploration'}</h2>
+      <div class="tiles">
+        {tools.slice(3).map(([key,en,zh,path])=><a href={'?tool='+key}>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d={path}/></svg>{cn?zh:en}
         </a>)}
-        <a href="?tool=scientific&engine=desmos"><strong>ƒx</strong>{cn?'科学计算器':'Scientific calculator'}<small>Desmos</small></a>
-        <a href="?tool=four&engine=desmos"><strong>±</strong>{cn?'四则计算器':'Four-function calculator'}<small>Desmos</small></a>
+      </div>
+      <h2>{cn?'计算器':'Calculators'}</h2>
+      <div class="tiles">
+        <a href="?tool=scientific&engine=desmos"><i aria-hidden="true">ƒx</i>{cn?'科学计算器':'Scientific calculator'}<small>Desmos</small></a>
+        <a href="?tool=four&engine=desmos"><i aria-hidden="true">±</i>{cn?'四则计算器':'Four-function calculator'}<small>Desmos</small></a>
       </div>
     </div>
     <section class="loom" aria-labelledby="loom-title" data-cn={String(cn)}>
@@ -160,10 +165,3 @@ const tools=[
     restore(new URLSearchParams(location.search).get('loom')??'');
   }
 </script>
-
-<style>
-  .tiles .engines{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid var(--border-color);border-radius:10px;padding:12px;background:var(--page-background)}
-  .engines strong{grid-column:1/-1;display:flex;align-items:center;gap:16px}
-  .tiles .engines a{justify-content:center;padding:10px 4px;min-height:44px;box-sizing:border-box;border-color:var(--lab-action)}
-  .tiles .engines a:first-of-type{color:white;background:var(--lab-action)}
-</style>

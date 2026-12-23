@@ -240,7 +240,7 @@ const labName=cn?'数学实验室':'Math Lab';
 </SiteLayout>
 <style>
   #lab { --ink:#7be2cd; width:min(1560px,96%); margin:16px auto 72px; color:var(--text-color); }
-  :global(.light-theme) #lab { --ink:#006c60; }
+  :global(.light-theme) #lab { --ink:#14665c; }
   a,output { color:var(--ink); text-decoration:none; font-weight:600; }
   a:hover { text-decoration:underline; }
   .row,.modes,.equation { display:flex; align-items:center; gap:8px; }
@@ -259,11 +259,11 @@ const labName=cn?'数学实验室':'Math Lab';
   #settings-toggle { font:23px/1 sans-serif; }
   #settings-toggle[aria-expanded=true] { color:var(--ink); background:color-mix(in srgb,var(--ink) 14%,transparent); }
   #graph-settings { padding-top:10px; }
-  .row-options { padding:6px; background:var(--card-background); border-radius:8px; }
+  .row-options { padding:6px; background:var(--card-background); border-radius:4px; }
   .row-options div:not([hidden]) { display:flex; align-items:end; gap:5px; margin:4px 0; }
   .curve .row-options button,.row-options select,.row-options input { box-sizing:border-box; min-width:0; padding:4px; font:14px system-ui; min-height:36px; }
   .row-options label,.row-options button { flex:1; min-width:0; font-size:13px; }
-  .row-options input,.row-options select { width:100%; color:inherit; background:var(--page-background); border:1px solid var(--border-color); border-radius:6px; }
+  .row-options input,.row-options select { width:100%; color:inherit; background:var(--page-background); border:1px solid var(--border-color); border-radius:4px; }
   .row-options button:disabled { opacity:.45; cursor:default; }
   .edit-bar,#folders { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
   .edit-bar button,#folders :global(button) { min-height:36px; padding:0 10px; font:inherit; font-size:14px; max-width:100%; overflow-wrap:anywhere; }
@@ -271,7 +271,7 @@ const labName=cn?'数学实验室':'Math Lab';
   .curve .coefficient { margin:0; }
   #suggest { width:100%; margin:6px 0; color:var(--ink); }
   #space-help button { margin:6px 0; }
-  .equation :global(math-field) { min-width:0; width:100%; border:0; background:none; color:inherit; font-size:20px; --caret-color:var(--ink); --selection-background-color:#529bdb55; }
+  .equation :global(math-field) { min-width:0; width:100%; border:0; background:none; color:inherit; font-size:20px; --caret-color:var(--ink); --selection-background-color:color-mix(in srgb,var(--ink) 24%,transparent); }
   .equation :global(math-field::part(menu-toggle)),.equation :global(math-field::part(virtual-keyboard-toggle)) { display:none; }
   .equation :global(math-field:focus-within) { outline:none; }
   #add-curve { width:50%; padding:0 3px; background:transparent; border:0; cursor:pointer; }
@@ -294,7 +294,7 @@ const labName=cn?'数学实验室':'Math Lab';
   #keys small { font-size:12px; }
   .swatch::-webkit-color-swatch { border:0; border-radius:50%; }
   label,strong { font-size:15px; font-weight:600; }
-  button,select,.equation { border:1px solid var(--border-color); background:var(--page-background); color:inherit; border-radius:10px; font:inherit; padding:9px 13px; min-height:42px; }
+  button,select,.equation { border:1px solid var(--border-color); background:var(--page-background); color:inherit; border-radius:4px; font:inherit; padding:9px 13px; min-height:42px; }
   button,select { cursor:pointer; font-size:14px; }
   button:hover,.equation:focus-within { border-color:var(--ink); }
   button[aria-pressed=true] { background:var(--ink); color:var(--page-background); font-weight:700; }
@@ -330,7 +330,7 @@ const labName=cn?'数学实验室':'Math Lab';
   #keys button:active { transform:translateY(1px); border-color:var(--ink); }
   #keys button:disabled { opacity:.4; cursor:default; }
   #keys small,#values small { display:block; line-height:1.5; margin-top:8px; color:var(--secondary-text); }
-  #values input,#values select { width:45%; box-sizing:border-box; margin:3px 0; padding:8px; font-size:16px; color:inherit; background:var(--page-background); border:1px solid var(--border-color); border-radius:8px; }
+  #values input,#values select { width:45%; box-sizing:border-box; margin:3px 0; padding:8px; font-size:16px; color:inherit; background:var(--page-background); border:1px solid var(--border-color); border-radius:4px; }
   #values table { width:100%; font:14px/1.6 monospace; text-align:center; overflow-wrap:anywhere; }
   #values :global(tr:nth-child(3)),#values :global(th) { color:var(--ink); }
   #values :global(td) { border-top:1px solid var(--border-color); }
@@ -342,7 +342,7 @@ const labName=cn?'数学实验室':'Math Lab';
   #probe:not([hidden]),#bounds:not([hidden]) { display:flex; align-items:center; gap:12px; margin-top:10px; }
   #probe input { margin:0; min-width:0; }
   #bounds label { flex:1; min-width:0; }
-  #bounds input { display:block; width:100%; box-sizing:border-box; padding:8px; margin-top:4px; background:var(--page-background); color:inherit; border:1px solid var(--border-color); border-radius:8px; font-size:16px; }
+  #bounds input { display:block; width:100%; box-sizing:border-box; padding:8px; margin-top:4px; background:var(--page-background); color:inherit; border:1px solid var(--border-color); border-radius:4px; font-size:16px; }
   #result:not(:empty) { margin-top:10px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--ink); overflow-wrap:anywhere; }
   #note { color:var(--secondary-text); }
   .bottom { padding:10px 16px; flex-wrap:wrap; }

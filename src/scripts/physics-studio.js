@@ -12,7 +12,8 @@ import {validDesign,removeBall} from '../lib/physics-design.js';
 import {instruments} from './physics-instruments.js';
 import {columns,sample,csv,limit} from '../lib/physics-record.js';
 import {plot} from './experiment-plot.js';
-import {forcesOn,simulation,dt,preset,ball,fits,radius} from '../lib/physics-scene.js';
+import {forceDisplay} from './physics-force-display.js';
+import {simulation,dt,preset,ball,fits,radius} from '../lib/physics-scene.js';
 const root=document.querySelector('#mechanics'), get=id=>root.querySelector('#'+id);
 const t=(en,zh)=>root.dataset.cn==='true'?zh:en;
 const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
@@ -107,27 +108,7 @@ get('export').onclick=()=>{
     link.href=URL.createObjectURL(new Blob([csv(data)],{type:'text/csv;charset=utf-8'}));
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 };
-const forceLabels={F:t('Applied','外力'),L:t('Links','连接力'),P:t('Pin','固定反力'),G:t('Weight','重力'),N:t('Normal','支持力'),T:t('Rod','摆杆力'),Fs:t('Spring','弹力'),f:t('Friction','摩擦力'),R:t('Stop','挡块力'),Σ:t('Net','合力')};
-const forceColors={F:'#be3888',L:'#a855f7',P:'#64748b',G:'#d3542e',N:'#167ab5',T:'#167ab5',Fs:'#8656ca',f:'#ad7317',R:'#64748b',Σ:'#008773'};
-function forceDiagram(b){
-    const host=get('force-values');host.replaceChildren();
-    if(!b||!get('forces').checked)return;
-    const forces=forcesOn(b,config.g);
-    const scale=135/Math.max(1,...Object.values(forces).map(v=>Math.hypot(...v)));
-    host.append(`${name(selected)} · (Fx, Fy) N`);
-    for(const [key,[fx,fy]] of Object.entries(forces)){
-        const line=document.createElement('div');line.style.borderColor=forceColors[key];
-        line.textContent=`${forceLabels[key]} (${fx.toFixed(2)}, ${fy.toFixed(2)})`;host.append(line);
-        const len=scale*Math.hypot(fx,fy);if(len<1)continue;
-        ctx.save();ctx.translate(100*b.x,800-100*b.y);ctx.rotate(Math.atan2(-fy,fx));
-        ctx.strokeStyle=forceColors[key];ctx.lineWidth=key==='Σ'?5:9;
-        if(key==='Σ')ctx.setLineDash([10,7]);
-        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len,0);ctx.stroke();ctx.setLineDash([]);
-        const h=Math.min(18,len*.45);ctx.beginPath();ctx.moveTo(len-h,h*.55);ctx.lineTo(len,0);ctx.lineTo(len-h,-h*.55);ctx.stroke();ctx.restore();
-    }
-    host.append(`a = (${forces.Σ.map(v=>(v/b.m).toFixed(2)).join(', ')}) m/s²`);
-    if(!config.length&&!config.k&&config.slope===undefined)host.append(document.createElement('br'),t('Excludes impact impulses.','不含瞬时碰撞冲量。'));
-}
+const forceDiagram=forceDisplay(get,t);
 function draw(){
     const ink=camera.begin(ctx,getComputedStyle(root).color);
     ctx.strokeStyle=ink;ctx.globalAlpha=.14;ctx.lineWidth=2;
@@ -157,8 +138,10 @@ function draw(){
         for(let i=1;i<19;i++)ctx.lineTo(i*len/19,(i%2?1:-1)*Math.min(14,len/10));
         ctx.lineTo(len,0);ctx.stroke();ctx.restore();
     }
+    const occupied=[];
     world.bodies.forEach((b,i)=>{
         const x=b.x*100,y=800-b.y*100;
+        occupied.push([x,y,42,42]);
         ctx.strokeStyle=colors[i];ctx.beginPath();
         if(get('trails').checked)for(const [u,v] of paths[i]) ctx.lineTo(u,v);
         ctx.globalAlpha=.45;ctx.stroke();ctx.globalAlpha=1;
@@ -176,12 +159,14 @@ function draw(){
         if(config.balls[i].name){
             ctx.save();ctx.font='bold 24px system-ui';ctx.fillStyle=ink;
             const w=Math.min(244,ctx.measureText(name(i)).width)/2;
-            ctx.fillText(name(i),Math.max(w,Math.min(1000-w,x)),y<68?y+60:y-42,244);ctx.restore();
+            const nx=Math.max(w,Math.min(1000-w,x)),ny=y<68?y+60:y-42;
+            occupied.push([nx,ny-8,w,16]);
+            ctx.fillText(name(i),nx,ny,244);ctx.restore();
         }
-        const cells=bench.querySelector('.view tbody').rows[i].cells;
+        const cells=get('motion-rows').rows[i].cells;
         [b.x,b.y,b.vx,b.vy,b.m*(b.vx**2+b.vy**2)/2].forEach((v,j)=>cells[j+1].textContent=v.toFixed(2));
     });
-    forceDiagram(world.bodies[selected]);
+    forceDiagram(ctx,world.bodies[selected],config,name(selected),occupied);
     kit.paint(ctx,world.bodies,colors);
     figure.paint(ctx,world.bodies);ctx.restore();
     get('time').textContent=`t = ${(ticks*dt).toFixed(3)} s`;
@@ -209,7 +194,7 @@ function reset(){
     if(drag==null&&!figure.reading())build.remember();
     stop();run(false);ticks=debt=0;kit.reset();world=simulation(config);figure.origin(world.bodies);refresh();
     paths=world.bodies.map(b=>[[100*b.x,800-100*b.y]]);
-    const table=bench.querySelector('.view tbody');table.replaceChildren();
+    const table=get('motion-rows');table.replaceChildren();
     world.bodies.forEach((_,i)=>{const row=table.insertRow();row.insertCell().textContent=name(i);for(let j=0;j<5;j++) row.insertCell()});
     play.disabled=get('next').disabled=!world.bodies.length;
     get('notice').textContent='';draw();
@@ -242,7 +227,7 @@ function panel(){
         const label=input.value.replace(/[\x00-\x1f]/g,'').trim();
         if(label)b.name=label;else delete b.name;
         panel();draw();build.remember();
-        const row=bench.querySelector('.view tbody').rows[selected];if(row)row.cells[0].textContent=name(selected);
+        const row=get('motion-rows').rows[selected];if(row)row.cells[0].textContent=name(selected);
     };
     get('objects').hidden=!!config.length||!!config.k||config.slope!==undefined;
     object.replaceChildren(...balls.map((_,i)=>new Option(short(i)+(balls[i].name?' · '+name(i):''),i)));

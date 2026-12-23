@@ -2,6 +2,26 @@
 import '../../../styles/lab-home.css';
 import SiteLayout from '../../../layouts/SiteLayout.astro';
 const cn=Astro.url.pathname.startsWith('/zh-cn/');
+const groups=[
+  {title:cn?'建模与仿真':'Build & simulate', scenes:[
+    ['free',cn?'自由物理实验室':'Physics playground'],
+    ['rigid',cn?'二维刚体沙盒':'2D rigid sandbox'],
+    ['program',cn?'表达式与动态力':'Expressions & forces'],
+  ]},
+  {title:cn?'力学实验':'Mechanics', scenes:[
+    ['fall',cn?'自由落体':'Free fall'],
+    ['swing',cn?'单摆实验':'Simple pendulum'],
+    ['collision',cn?'双球碰撞':'Collisions'],
+    ['spring',cn?'弹簧振子':'Spring oscillator'],
+    ['incline',cn?'斜面与摩擦':'Incline & friction'],
+    ['rotation',cn?'刚体与转动':'Rigid bodies & rotation'],
+    ['tracks',cn?'轨道与约束运动':'Tracks & constraints'],
+  ]},
+  {title:cn?'场、波动与光学':'Fields, waves & optics', scenes:[
+    ['space',cn?'三维运动与场':'3D · Motion & fields'],
+    ['waves',cn?'波动与光学':'Waves & optics'],
+  ]},
+];
 const presets=[
  [1,75,'Simple pendulum','单摆 · 周期运动','M10 5L31 31'],
  [2,130,'Double pendulum','双摆 · 探索混沌','M10 5L28 16 17 34'],
@@ -12,16 +32,17 @@ const presets=[
 <SiteLayout title={`${cn?'物理实验室':'Physiilab'} — Antemundane sprǣc`} description={cn?'通过多连摆探索周期运动与混沌。':'Explore periodic motion and chaos with a chain of coupled pendulums.'}>
 <script is:inline>document.documentElement.classList.add('lab-home');</script>
 <section class="lab-landing" id="physiilab" translate="no" data-cn={String(cn)}>
-  <div class="workbar"><h1>⚛ {cn?'物理实验室':'Physiilab'}</h1>
+  <div class="workbar"><h1><svg class="lab-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4H29M16 4 7 23M16 4 26 22M3 20Q16 34 29 20"/><circle cx="7" cy="23" r="3" fill="currentColor"/></svg>{cn?'物理实验室':'Physiilab'}</h1>
     <a href={cn?'/zh-cn/physics/':'/physics/'}>{cn?'物理主页':'Physics'}</a>
-    <a href={`${cn?'/zh-cn':''}/mathematics/math-lab/`}>{cn?'数学实验室':'Math Lab'} ↗</a></div>
+    <a href={`${cn?'/zh-cn':''}/mathematics/math-lab/`}>{cn?'数学实验室':'Math Lab'}</a></div>
   <div class="bench">
     <div class="shelf">
-      <h2>{cn?'力学工作区':'Mechanics workspace'}</h2>
-      <div class="tiles">
-        {Object.entries({free:['Physics playground','自由物理实验室'],rigid:['2D rigid sandbox','二维刚体沙盒'],rotation:['Rigid bodies & rotation','刚体与转动'],tracks:['Tracks & constraints','轨道与约束运动'],program:['Expressions & forces','表达式与动态力'],space:['3D · Motion & fields','三维运动与场'],fall:['Free fall','自由落体'],swing:['Simple pendulum','单摆实验'],collision:['Collisions','双球碰撞'],spring:['Spring oscillator','弹簧振子'],incline:['Incline & friction','斜面与摩擦']}).map(([key,names])=><a href={`./studio/?scene=${key}`}>{names[cn?1:0]}<span>↗</span></a>)}
-      </div>
-      <div class="tiles"><a href="./studio/?scene=waves">{cn?'波动与光学':'Waves & optics'}<span>↗</span></a></div>
+      {groups.map(({title,scenes})=><section>
+        <h2>{title}</h2>
+        <div class="tiles">
+          {scenes.map(([key,label])=><a href={`./studio/?scene=${key}`}>{label}</a>)}
+        </div>
+      </section>)}
       <details><summary>{cn?'多摆预设 · 4 种':'Pendulum presets · 4'}</summary>
       <div class="tiles">
       {presets.map(([n,a,en,zh,d])=><button type="button" data-links={n} data-angle={a}>
@@ -52,15 +73,13 @@ const presets=[
 <script>import '../../../scripts/physiilab.js';</script>
 <style>
 summary{cursor:pointer;padding:18px 0 0;font-weight:600}
-#physiilab .shelf{align-self:center;border:none}
-#physiilab .shelf>.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#physiilab .tiles a{gap:4px;overflow-wrap:anywhere}
-#physiilab .tiles a:first-child{background:var(--lab-action);color:white}
-#physiilab .tiles a:first-child span{color:white}
+#physiilab .tiles{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+#physiilab .tiles a{overflow-wrap:anywhere}
 .tiles button{font-weight:600;text-align:left}
 .tiles button[aria-pressed=true]{border-color:#198e88;background:color-mix(in srgb,#198e88 12%,var(--page-background))}
 small{margin-left:auto;color:var(--secondary-text)}
 svg{color:#08766e;flex:none}
-.stage{position:relative;width:min(100%,43dvh,480px);margin:auto 0}
+.stage{position:relative;width:min(100%,43dvh,480px);margin:12px 0}
 canvas{display:block;width:100%;height:auto}
 #clock{position:absolute;left:0;top:0;font:13px monospace}
 .compare{display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 10px;margin-bottom:6px}
@@ -68,5 +87,5 @@ canvas{display:block;width:100%;height:auto}
 #legend{font-size:13px;margin-bottom:10px;font-variant-numeric:tabular-nums}
 #distance{min-width:8ch}
 .studio p:last-of-type{font-size:12px}
-@media(max-width:760px){.studio{grid-row:1}.stage{width:min(100%,34dvh)}small{display:none}}
+@media(max-width:760px){.stage{width:min(100%,34dvh)}small{display:none}}
 </style>
