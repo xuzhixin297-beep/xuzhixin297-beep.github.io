@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+<rect x="0" y="0" width="960" height="540" fill="#fbfaf7"/>
+<rect x="10" y="10" width="940" height="520" fill="none" stroke="#e7e1d6" stroke-width="1.5" rx="18"/>
+<text x="46" y="58" font-size="27" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Snell's law</text>
+<text x="46" y="90" font-size="14" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">At a flat interface the refracted ray stays in the plane of incidence.</text>
+<rect x="30" y="250" width="900" height="260" fill="#e8f0fd"/>
+<rect x="30" y="30" width="900" height="220" fill="#ffffff"/>
+<line x1="30" y1="250" x2="930" y2="250" stroke="#1f2937" stroke-width="2.2" stroke-linecap="round"/>
+<text x="46" y="58" font-size="25" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Snell's law: light bends toward the normal in a slower medium</text>
+<text x="46" y="86" font-size="14" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">The angles are measured from the normal, not from the surface.</text>
+<line x1="430" y1="110" x2="430" y2="425" stroke="#64748b" stroke-width="1.6" stroke-dasharray="7 6" stroke-linecap="round"/>
+<text x="440" y="122" font-size="13" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">normal</text>
+<line x1="299.9" y1="132.9" x2="421.8" y2="242.6" stroke="#d97706" stroke-width="2.6" stroke-linecap="round"/><polygon points="430,250 418.5,246.4 425.2,238.9" fill="#d97706"/>
+<line x1="430" y1="250" x2="511.3" y2="392.5" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round"/><polygon points="516.7,402 506.9,394.9 515.6,390" fill="#2563eb"/>
+<path d="M 378 203.2 A 70 70 0 0 1 430 180" fill="none" stroke="#d97706" stroke-width="1.8"/>
+<path d="M 464.7 310.8 A 70 70 0 0 1 430 320" fill="none" stroke="#2563eb" stroke-width="1.8"/>
+<text x="348" y="158" font-size="17" fill="#d97706" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-style="italic">θ₁</text>
+<text x="464" y="350" font-size="17" fill="#2563eb" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-style="italic">θ₂</text>
+<text x="269.9" y="152.9" font-size="13" fill="#d97706" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">incident</text>
+<text x="528.7" y="408" font-size="13" fill="#2563eb" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">refracted</text>
+<text x="70" y="210" font-size="14" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">medium 1:  n₁ = 1.0</text>
+<text x="70" y="300" font-size="14" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">medium 2:  n₂ = 1.5</text>
+<rect x="640" y="150" width="280" height="300" fill="#ffffff" stroke="#e7e1d6" stroke-width="1.4" rx="10"/>
+<text x="658" y="186" font-size="17" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Snell's law</text>
+<text x="658" y="214" font-size="19" fill="#2563eb" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">n₁ sin θ₁ = n₂ sin θ₂</text>
+<text x="658" y="236" font-size="14" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Light entering a slower medium</text>
+<text x="658" y="258" font-size="14" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">bends toward the normal.</text>
+<text x="658" y="280" font-size="14" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Light leaving it bends away.</text>
+<text x="658" y="302" font-size="13" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Diamond (n = 2.4) bends very</text>
+<text x="658" y="324" font-size="13" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">sharply, which is why cut gems</text>
+<text x="658" y="346" font-size="13" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">sparkle so much.</text>
+</svg>

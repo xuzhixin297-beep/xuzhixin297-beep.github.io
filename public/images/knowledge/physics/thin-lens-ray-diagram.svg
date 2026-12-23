@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560">
+<rect x="0" y="0" width="960" height="560" fill="#fbfaf7"/>
+<rect x="10" y="10" width="940" height="540" fill="none" stroke="#e7e1d6" stroke-width="1.5" rx="18"/>
+<text x="46" y="58" font-size="27" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">A converging lens: the three principal rays</text>
+<text x="46" y="90" font-size="14" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">A ray parallel to the axis passes through F'; a ray through the centre goes straight on.</text>
+<line x1="60" y1="250" x2="900" y2="250" stroke="#64748b" stroke-width="1.4" stroke-dasharray="6 5" stroke-linecap="round"/>
+<text x="884" y="242" font-size="13" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">axis</text>
+<rect x="493" y="140" width="14" height="220" fill="#e8f0fd" stroke="#2563eb" stroke-width="2.0" rx="7"/>
+<line x1="500" y1="140" x2="500" y2="137" stroke="#2563eb" stroke-width="2.0" stroke-linecap="round"/><polygon points="500,126 505,137 495,137" fill="#2563eb"/>
+<line x1="500" y1="360" x2="500" y2="363" stroke="#2563eb" stroke-width="2.0" stroke-linecap="round"/><polygon points="500,374 495,363 505,363" fill="#2563eb"/>
+<text x="500" y="398" font-size="13" fill="#2563eb" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">converging lens</text>
+<circle cx="390" cy="250" r="3.5" fill="#1f2937" stroke="#1f2937" stroke-width="2.0"/>
+<text x="390" y="274" font-size="14" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic">F</text>
+<circle cx="610" cy="250" r="3.5" fill="#1f2937" stroke="#1f2937" stroke-width="2.0"/>
+<text x="610" y="274" font-size="14" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic">F'</text>
+<line x1="290" y1="250" x2="290" y2="201" stroke="#1f7a4d" stroke-width="2.6" stroke-linecap="round"/><polygon points="290,190 295,201 285,201" fill="#1f7a4d"/>
+<text x="250" y="184" font-size="13" fill="#1f7a4d" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">object</text>
+<line x1="731" y1="250" x2="731" y2="305" stroke="#7c3aed" stroke-width="2.6" stroke-linecap="round"/><polygon points="731,316 726,305 736,305" fill="#7c3aed"/>
+<text x="743" y="330" font-size="13" fill="#7c3aed" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">image</text>
+<line x1="290" y1="190" x2="489" y2="190" stroke="#d97706" stroke-width="2.0" stroke-linecap="round"/><polygon points="500,190 489,195 489,185" fill="#d97706"/>
+<line x1="500" y1="190" x2="721.3" y2="310.7" stroke="#d97706" stroke-width="2.0" stroke-linecap="round"/><polygon points="731,316 718.9,315.1 723.7,306.3" fill="#d97706"/>
+<line x1="290" y1="190" x2="720.4" y2="313" stroke="#2563eb" stroke-width="2.0" stroke-linecap="round"/><polygon points="731,316 719,317.8 721.8,308.2" fill="#2563eb"/>
+<line x1="290" y1="190" x2="390" y2="250" stroke="#1f7a4d" stroke-width="1.6" stroke-dasharray="5 4" stroke-linecap="round"/>
+<line x1="390" y1="250" x2="500" y2="316" stroke="#1f7a4d" stroke-width="1.6" stroke-dasharray="5 4" stroke-linecap="round"/>
+<line x1="500" y1="316" x2="720" y2="316" stroke="#1f7a4d" stroke-width="1.8" stroke-dasharray="5 4" stroke-linecap="round"/><polygon points="731,316 720,321 720,311" fill="#1f7a4d"/>
+<line x1="290" y1="380" x2="500" y2="380" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/>
+<text x="395" y="372" font-size="12" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">d₀ = 210 px</text>
+<line x1="500" y1="405" x2="731" y2="405" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/>
+<text x="615.5" y="397" font-size="12" fill="#64748b" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">dᵢ = 231 px</text>
+<rect x="46" y="372" width="310" height="150" fill="#ffffff" stroke="#e7e1d6" stroke-width="1.4" rx="10"/>
+<text x="64" y="408" font-size="17" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Thin-lens equation</text>
+<text x="64" y="436" font-size="19" fill="#2563eb" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">1/f = 1/d₀ + 1/dᵢ</text>
+<text x="64" y="458" font-size="14" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">m = −dᵢ / d₀ = −1.1</text>
+</svg>
