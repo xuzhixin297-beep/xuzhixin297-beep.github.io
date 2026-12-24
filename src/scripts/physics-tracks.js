@@ -4,6 +4,9 @@ import {renderTrack} from './track-view.js';
 import {trackMeter} from './track-meter.js';
 import {trackSweep} from './track-sweep.js';
 
+import {trackGates} from './track-gates.js';
+
+const flat=()=>({points:[[-1,0],[13,0]],bounce:.5});
 const presets={
  loop:['Vertical loop','竖直圆环','5*sin(u)','5*(1-cos(u))',0,2*Math.PI,true,.5],
  oval:['Ellipse','椭圆','7*sin(u)','4*(1-cos(u))',0,2*Math.PI,true,.5],
@@ -24,6 +27,10 @@ function prepare(raw){
  if(!Array.isArray(c.balls)||c.balls.length||!Array.isArray(c.points)||!Array.isArray(c.speeds)||c.speeds.length>3||
     !['x','y','law'].every(k=>typeof c[k]==='string'&&c[k].length<=256)||typeof c.closed!=='boolean'||
     ![c.g,c.mass,c.mu,c.start,c.lo,c.hi,...c.speeds].every(Number.isFinite)||!c.points.every(a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite)))throw Error();
+ if(raw.landing!==undefined){
+  const {points,bounce}=raw.landing;
+  c.landing=structuredClone({points,bounce});
+ }
  const track=makeTrack(c),path=Array.from({length:601},(_,i)=>track.at(i/600));
  const runs=(c.mode==='drive'?[0]:c.speeds).map(v=>({p:track.spawn(v),trail:[],data:[]}));
  return {c,track,path,runs};
@@ -34,10 +41,10 @@ export function tracks(host,t){
  const check=(key,title,on=false)=>`<label><input type="checkbox" name="${key}" ${on?'checked':''}> ${title}</label>`;
  const button=(key,label)=>`<button type="button" data-do="${key}">${label}</button>`;
  host.innerHTML=`<section class="tr-stage">
- <div class="tr-row">${button('loop',t('Loop · compare','圆环对照'))}${button('bottom',t('Launch from bottom','最低点出发'))}<b data-clock></b></div>
+ <div class="tr-row">${button('loop',t('Loop · compare','圆环对照'))}${button('bottom',t('Launch from bottom','最低点出发'))}${button('jump',t('Bounce demo','反弹演示'))}<b data-clock></b></div>
  <canvas width="960" height="610" aria-label="${t('Track, forces and paths','轨道、受力与轨迹')}"></canvas>
  <div class="tr-row">${button('play','▶')}${button('step','+ 1/60 s')}${button('reset',t('Restart','回到起点'))}<select name="rate" aria-label="${t('Speed','播放倍率')}"><option value="0.1">0.1×</option><option selected value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option></select></div>
- <div role="status"></div><div data-meter class="tr-tool"></div><div data-read></div>
+ <div role="status"></div><div data-meter class="tr-tool"></div><div data-gates class="tr-tool"></div><div data-read></div>
  <div class="tr-row">${check('vectors',t('Vectors','矢量'),true)}${check('curve',t('Curvature center','曲率中心'))}${check('trail',t('Trails','残影'),true)}${check('auto',t('Pause on release','脱轨暂停'))}</div>
  <small>${t('Blue: velocity · gold: weight · pink: reaction · × release. Arrows show direction with capped lengths.','蓝：速度 · 金：重力 · 粉：轨道力 · × 脱轨点。箭头长度有上限。')}</small>
  <div class="tr-row"><select name="metric" aria-label="${t('Graph','绘图')}"><option value="1">N (N)</option><option value="2">v (m/s)</option><option value="3">E (J)</option><option value="4">y (m)</option></select><small>${t('vs time · last 20 s','随时间变化 · 最近 20 秒')}</small>${button('csv','↓ CSV')}</div><canvas width="960" height="180" data-plot aria-label="${t('Time series','时间曲线')}"></canvas>
@@ -48,8 +55,14 @@ export function tracks(host,t){
  <label>${t('Normal','支持方向')}<select name="side"><option value="1">${t('Left of increasing u','沿参数正向的左侧')}</option><option value="-1">${t('Right','右侧')}</option></select></label>
  ${input('start',t('Start · 0–1','起点比例 0–1'))}${input('speeds',t('Speeds (m/s) · up to 3','初速度 (m/s) · 逗号分隔，最多 3 个'),'text')}${input('law',t('Arc offset s(t) · m','弧长位移 s(t) · m'),'text')}
  <div class="tr-pair">${input('mass','m (kg)')}${input('g','g (m/s²)')}${input('mu','μ')}</div>
- <p data-critical></p><small>${t('Ideal point masses, independent runs. After release: gravity only, no recapture. Edits restart time.','各质点独立对照。脱轨后仅受重力，不再碰撞。修改条件会重置时间。')}</small>
+ <p data-critical></p><small>${t('Ideal point masses, independent runs. After release: gravity and optional landing surface. Edits restart time.','各质点独立对照。脱轨后做抛体运动，可另设着陆面。修改条件会重置时间。')}</small>
  <hr><strong>${t('02 · Track','02 · 轨道形状')}</strong>
+ <details class="tr-tool" data-landing><summary>${t('Landing surface','着陆面')} · <span data-active></span></summary>
+ <small>${t('After release only. Hit the green segments from above. No return to the original track.','仅脱轨后生效。从上方撞击绿色折线，不会重新吸附到原轨道。')}</small>
+ <label>${t('2–32 points in increasing x · x,y in metres, one pair per line','2–32 点，按 x 递增 · 每行 x,y（米）')}<textarea rows="4" maxlength="2048" name="ground"></textarea></label>
+ ${input('bounce',t('Restitution · 0 to 1','恢复系数 · 0 至 1'))}
+ <div class="tr-row">${button('land',t('Apply & restart','应用并重置'))}${button('off',t('Disable','停用'))}</div>
+ <small data-feedback role="status"></small></details>
  <details class="tr-tool" data-terrain><summary>${t('Custom terrain','自定义地形')}</summary>
  <label>${t('Height profile','高程预设')}<select name="profile">
  <option value="6,5,2,0,1,3,2,0">${t('Rolling hills','起伏山丘')}</option>
@@ -67,11 +80,13 @@ export function tracks(host,t){
  ${button('revert',t('Restore last valid setup','恢复上次有效设置'))}</aside>`;
  const canvas=$('canvas'),status=$('.tr-stage > [role=status]'),btn=k=>$(`[data-do=${k}]`);
  let model,draft,editing=false,valid=false,playing=false,last,credit=0,transform,drag,selected=0,steps=0,history=[];
+ const gates=trackGates($('[data-gates]'),t,render);
  const meter=trackMeter($('[data-meter]'),t,render),sweep=trackSweep($('[data-sweep]'),t);
  field('leftX').value=-7;field('spacing').value=2;
  function pause(){playing=false;btn('play').textContent=t('▶ Play','▶ 运行')}
  function render(){
   transform=renderTrack(host,t,model,draft,editing,selected,drag?.view,!valid);
+  if(valid&&!drag)gates.render(canvas.getContext('2d'),transform);
   meter.render(canvas.getContext('2d'),transform,valid?model.runs:[],steps/240);
   $('[data-clock]').textContent=(steps/240).toFixed(2)+' s';
  }
@@ -86,6 +101,12 @@ export function tracks(host,t){
  function fields(){
   for(const key of keys){const el=field(key);if(!el)continue;if(key==='closed')el.checked=draft.closed;else el.value=key==='speeds'?draft.speeds.join(', '):draft[key]}
   field('preset').value='';
+  const surface=draft.landing??flat();
+  field('ground').value=surface.points.map(pair=>pair.join(', ')).join('\n');
+  field('bounce').value=surface.bounce;
+  $('[data-active]').textContent=draft.landing?t('On','已启用'):t('Off','未启用');
+  $('[data-feedback]').textContent='';
+  btn('off').disabled=!draft.landing;
  }
  function points(){
   $('[data-eq]').hidden=editing;$('[data-points]').hidden=!editing;
@@ -94,14 +115,14 @@ export function tracks(host,t){
   [field('px').value,field('py').value]=pts[selected]??[0,0];
  }
  function install(next){
-  pause();model=next;valid=true;steps=credit=0;sample();status.textContent='';
+  pause();model=next;valid=true;steps=credit=0;sample();gates.sample(model.runs);status.textContent='';
   const c=model.c,a=model.track.at(c.start),k=c.side*a.k;
   const threshold=-c.side*c.g*a.tx/k;
   $('[data-critical]').textContent=c.mode==='contact'&&k>0&&threshold>0?`${t('Local contact threshold','起点接触临界速度')} ≥ ${Math.sqrt(threshold).toFixed(3)} m/s · N = 0 ${t('at equality','（临界时）')}`:'';
   render();
  }
  function apply(){
-  pause();meter.reset();points();const drive=draft.mode==='drive';field('law').parentElement.hidden=!drive;field('speeds').parentElement.hidden=drive;field('mu').disabled=drive;
+  pause();gates.reset();meter.reset();points();const drive=draft.mode==='drive';field('law').parentElement.hidden=!drive;field('speeds').parentElement.hidden=drive;field('mu').disabled=drive;
   try{if(editing&&draft.points.length<2)throw Error();install(prepare(draft))}
   catch{valid=false;$('[data-critical]').textContent='';status.textContent=editing&&draft.points.length<(draft.closed?3:2)?t('Add more points.','请继续添加控制点。'):t('Check expressions, endpoints and numbers. Playback and saving disabled.','请检查公式、端点和数值。运行与保存已停用。');render()}
   sweep.reset(valid?model.c:null);
@@ -113,6 +134,7 @@ export function tracks(host,t){
   try{for(let i=0;i<n;i++){
    let released=false;
    for(const r of model.runs){const p=r.p,was=p.free;model.track.step(p,1/240);if(!was&&p.free)released=true;}
+   gates.sample(model.runs);
    steps++;if(steps%4===0||released)sample();
    if(released&&field('auto').checked){pause();status.textContent=t('Released · press play for free flight','已脱轨 · 继续运行可观察抛体运动');break}
    if(steps>=240*120){pause();status.textContent=t('120 s reached. Restart to repeat.','已达到 120 秒，请重置。');break}
@@ -123,7 +145,7 @@ export function tracks(host,t){
  function tick(now){if(!playing)return;credit+=Math.min(.08,(now-last)/1000)*240*Number(field('rate').value);last=now;const n=Math.floor(credit);credit-=n;if(n)advance(n);if(playing)frame=requestAnimationFrame(tick)}
  host.onchange=e=>{
   const el=e.target,k=el.name;
-  if(el.closest('[data-sweep],[data-meter]'))return;
+  if(el.closest('[data-sweep],[data-meter],[data-gates]'))return;
   if(k==='profile'){field('heights').value=el.value;return}
   if(k==='point'){selected=+el.value;points();render();return}
   if(k==='preset'&&el.value){remember();load(preset(el.value));return}
@@ -136,6 +158,23 @@ export function tracks(host,t){
  };
  host.onclick=e=>{
   const k=e.target.dataset.do;if(!k)return;
+  if(k==='jump'){
+   remember();return load({...preset('line'),lo:-5,hi:0,y:'4.9',speeds:[5],landing:flat()});
+  }
+  if(k==='land'||k==='off'){
+   const error=$('[data-feedback]');
+   if(!valid){error.textContent=t('Restore valid track settings first.','请先恢复有效轨道设置。');return}
+   const next={...model.c};
+   if(k==='off')delete next.landing;
+   else {
+    const points=field('ground').value.trim().split(/[\n;；]/).map(row=>row.split(/[,，]/).map(v=>v.trim()?Number(v):NaN));
+    next.landing={points,bounce:field('bounce').valueAsNumber};
+    try{prepare(next)}catch{
+     error.textContent=t('Not applied. Check x order, coordinate pairs (±10000 m) and restitution.','未应用。请检查 x 顺序、坐标对（±10000 米）及恢复系数。');return;
+    }
+   }
+   remember();load(next);error.textContent=t('Updated. Time reset.','已更新，时间已重置。');return;
+  }
   if(k==='terrain'){
    const heights=field('heights').value.trim().split(/(?:\s*[,，]\s*|\s+)/).map(x=>x?Number(x):NaN);
    const x=field('leftX').valueAsNumber,dx=field('spacing').valueAsNumber;

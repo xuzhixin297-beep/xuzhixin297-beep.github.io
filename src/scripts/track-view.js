@@ -17,6 +17,7 @@ export function renderTrack(host,t,model,draft,editing,selected,fixed,invalid){
  const canvas=$('canvas'),ctx=canvas.getContext('2d'),{path,runs,c}=model;
  $('[data-plot]').hidden=invalid;
  const pts=draft.points,fit=editing&&pts.length?pts.filter(p=>p.every(Number.isFinite)):path.map(p=>[p.x,p.y]);
+ if(c.landing)fit.push(...c.landing.points);
  const xs=fit.map(p=>p[0]),ys=fit.map(p=>p[1]);
  const left=Math.min(-1,...xs),right=Math.max(1,...xs),top=Math.max(1,...ys),bottom=Math.min(-1,...ys);
  const scale=Math.min(800/(right-left),465/(top-bottom),editing?38:100);
@@ -35,6 +36,11 @@ export function renderTrack(host,t,model,draft,editing,selected,fixed,invalid){
  for(let y=oy%grid;y<610;y+=grid)line([0,y],[960,y],'#1b374b',1);
  line([ox,0],[ox,610],'#39546a',2);line([0,oy],[960,oy],'#39546a',2);
  ctx.fillStyle='#bcd8ee';ctx.fillText(`${unit} m ${t('per grid','/ 格')}`,20,32);
+ if(c.landing){
+  const ground=c.landing.points.map(a=>xy(...a));
+  stroke(ctx,ground,'#68e1ac',6);
+  for(const point of ground)dot(point,5,'#aff5cc');
+ }
  if(!invalid&&!fixed){
   const pixels=path.map(p=>xy(p.x,p.y));stroke(ctx,pixels,'#526879',10);stroke(ctx,pixels,'#dceaf1',3);
   runs.forEach(({p,trail},i)=>{
@@ -45,7 +51,8 @@ export function renderTrack(host,t,model,draft,editing,selected,fixed,invalid){
    if(checked('curve')&&Math.abs(p.k)>1e-7){const center=xy(p.x-p.ty/p.k,p.y+p.tx/p.k);ctx.setLineDash([6,6]);line(a,center,col,2);ctx.setLineDash([]);dot(center,5,col)}
    if(checked('vectors')){
     arrow(a,p.vx,p.vy,'#68bdff');arrow([a[0]-7,a[1]],0,-c.mass*c.g,'#ffcb49');
-    arrow([a[0]+7,a[1]],-p.ty*p.N*c.side,p.tx*p.N*c.side,'#ff79b6');
+    const normal=p.N*(p.grounded?1:c.side);
+    arrow([a[0]+7,a[1]],-p.ty*normal,p.tx*normal,'#ff79b6');
    }
    dot(a,16-4*i,col);ctx.fillStyle=col;ctx.fillText('ABC'[i],a[0]+18,a[1]-12+i*23);
   });
@@ -54,8 +61,8 @@ export function renderTrack(host,t,model,draft,editing,selected,fixed,invalid){
  $('[data-read]').innerHTML=invalid?'':runs.map(({p},i)=>{
   const {release}=p;
   const v=Math.hypot(p.vx,p.vy),K=c.mass*v*v/2,U=c.mass*c.g*p.y;
-  const state=p.free?t('Free flight','脱轨'):`${t('On track','在轨')}`;
-  return `<article style="--ink:${colors[i]}"><b>${'ABC'[i]} · ${state}</b><br>${c.mode==='drive'?'':`v₀ ${fmt(c.speeds[i])} m/s<br>`}v ${fmt(v)} m/s<br>N ${fmt(p.N)} N<br>aₜ ${fmt(p.at)} m/s²<br>aₙ ${fmt(p.an)} m/s²<br>ρ ${Math.abs(p.k)<1e-7?'∞':fmt(1/Math.abs(p.k))} m<br>Eₖ ${fmt(K)} J<br>Eₚ ${fmt(U)} J<br>E ${fmt(K+U)} J${release?`<br>× ${release.t.toFixed(3)} s`:''}</article>`;
+  const state=p.grounded?t('On surface','贴地'):p.free?t('Free flight','脱轨'):`${t('On track','在轨')}`;
+  return `<article style="--ink:${colors[i]}"><b>${'ABC'[i]} · ${state}</b>${c.landing?`<br>${t('Hits','碰撞次数')} ${p.hits}${p.impact?` · ${t('Last','最近')} ${p.impact.t.toFixed(3)} s`:''}`:''}<br>${c.mode==='drive'?'':`v₀ ${fmt(c.speeds[i])} m/s<br>`}v ${fmt(v)} m/s<br>N ${fmt(p.N)} N<br>aₜ ${fmt(p.at)} m/s²<br>aₙ ${fmt(p.an)} m/s²<br>ρ ${Math.abs(p.k)<1e-7?'∞':fmt(1/Math.abs(p.k))} m<br>Eₖ ${fmt(K)} J<br>Eₚ ${fmt(U)} J<br>E ${fmt(K+U)} J${release?`<br>× ${release.t.toFixed(3)} s`:''}</article>`;
  }).join('');
  chart($('[data-plot]'),runs,+$('[name=metric]').value);
  return [ox,oy,s];
