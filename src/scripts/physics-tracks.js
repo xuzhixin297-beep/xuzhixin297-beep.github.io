@@ -1,3 +1,4 @@
+import {trackAnalysis} from './track-analysis.js';
 import {makeTrack} from '../lib/physics-tracks.js';
 import {renderTrack} from './track-view.js';
 
@@ -48,6 +49,7 @@ export function tracks(host,t){
  <div class="tr-row">${check('vectors',t('Vectors','矢量'),true)}${check('curve',t('Curvature center','曲率中心'))}${check('trail',t('Trails','残影'),true)}${check('auto',t('Pause on release','脱轨暂停'))}</div>
  <small>${t('Blue: velocity · gold: weight · pink: reaction · × release. Arrows show direction with capped lengths.','蓝：速度 · 金：重力 · 粉：轨道力 · × 脱轨点。箭头长度有上限。')}</small>
  <div class="tr-row"><select name="metric" aria-label="${t('Graph','绘图')}"><option value="1">N (N)</option><option value="2">v (m/s)</option><option value="3">E (J)</option><option value="4">y (m)</option></select><small>${t('vs time · last 20 s','随时间变化 · 最近 20 秒')}</small>${button('csv','↓ CSV')}</div><canvas width="960" height="180" data-plot aria-label="${t('Time series','时间曲线')}"></canvas>
+ <div data-analysis class="tr-tool"></div>
  <div data-sweep class="tr-tool"></div>
  </section><aside>
  <strong>${t('01 · Motion','01 · 运动条件')}</strong>
@@ -80,11 +82,13 @@ export function tracks(host,t){
  ${button('revert',t('Restore last valid setup','恢复上次有效设置'))}</aside>`;
  const canvas=$('canvas'),status=$('.tr-stage > [role=status]'),btn=k=>$(`[data-do=${k}]`);
  let model,draft,editing=false,valid=false,playing=false,last,credit=0,transform,drag,selected=0,steps=0,history=[];
+ const analysis=trackAnalysis($('[data-analysis]'),t,pause);
  const gates=trackGates($('[data-gates]'),t,render);
  const meter=trackMeter($('[data-meter]'),t,render),sweep=trackSweep($('[data-sweep]'),t);
  field('leftX').value=-7;field('spacing').value=2;
  function pause(){playing=false;btn('play').textContent=t('▶ Play','▶ 运行')}
  function render(){
+  analysis.update(valid?model.runs:[]);
   transform=renderTrack(host,t,model,draft,editing,selected,drag?.view,!valid);
   if(valid&&!drag)gates.render(canvas.getContext('2d'),transform);
   meter.render(canvas.getContext('2d'),transform,valid?model.runs:[],steps/240);
@@ -95,7 +99,8 @@ export function tracks(host,t){
    const p=r.p,v=Math.hypot(p.vx,p.vy);
 
    r.trail.push([p.x,p.y]);if(r.trail.length>300)r.trail.shift();
-   r.data.push([p.t,p.N,v,model.c.mass*(v*v/2+model.c.g*p.y),p.y]);if(r.data.length>1201)r.data.shift();
+   r.origin??=[p.x,p.y];
+   r.data.push([p.t,p.N,v,model.c.mass*(v*v/2+model.c.g*p.y),p.y,p.x,p.vx,p.vy]);if(r.data.length>1201)r.data.shift();
   }
  }
  function fields(){
@@ -145,7 +150,7 @@ export function tracks(host,t){
  function tick(now){if(!playing)return;credit+=Math.min(.08,(now-last)/1000)*240*Number(field('rate').value);last=now;const n=Math.floor(credit);credit-=n;if(n)advance(n);if(playing)frame=requestAnimationFrame(tick)}
  host.onchange=e=>{
   const el=e.target,k=el.name;
-  if(el.closest('[data-sweep],[data-meter],[data-gates]'))return;
+  if(el.closest('[data-analysis],[data-sweep],[data-meter],[data-gates]'))return;
   if(k==='profile'){field('heights').value=el.value;return}
   if(k==='point'){selected=+el.value;points();render();return}
   if(k==='preset'&&el.value){remember();load(preset(el.value));return}
@@ -194,7 +199,7 @@ export function tracks(host,t){
   if(k==='step'){pause();if(steps<28800)advance(4);return}
   if(k==='reset'||k==='revert')return load(model.c);
   if(k==='csv'){
-   const data=['particle,t_s,N_N,v_m_s,E_J,y_m',...model.runs.flatMap((r,i)=>r.data.map(row=>[i+1,...row].join(',')))];
+   const data=['particle,t_s,N_N,v_m_s,E_J,y_m',...model.runs.flatMap((r,i)=>r.data.map(row=>[i+1,...row.slice(0,5)].join(',')))];
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data.join('\n')],{type:'text/csv'}));a.download='tracks.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return;
   }
   if(k==='undo'){if(!history.length)return;({draft,editing,selected}=history.pop());fields();apply();return}
