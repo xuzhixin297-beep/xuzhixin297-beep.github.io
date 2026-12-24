@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+<rect x="0" y="0" width="960" height="540" fill="#fbfaf7"/>
+<rect x="10" y="10" width="940" height="520" fill="none" stroke="#e7e1d6" stroke-width="1.5" rx="18"/>
+<text x="46" y="58" font-size="25" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Three radii around a Schwarzschild black hole</text>
+<text x="46" y="88" font-size="14" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Mass fixes one length, r_s; the photon sphere and the ISCO are fixed multiples of it.</text>
+<circle cx="300" cy="310" r="174" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="7 6"/>
+<circle cx="300" cy="310" r="87" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="7 6"/>
+<circle cx="300" cy="310" r="58" fill="#111827" stroke="#111827" stroke-width="1.5"/>
+<text x="433" y="181" font-size="13" fill="#2563eb" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">ISCO: 3 r_s</text>
+<text x="369.5" y="244.5" font-size="12.5" fill="#d97706" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">photon sphere: 1.5 r_s</text>
+<text x="62" y="148" font-size="13" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">event horizon</text>
+<text x="62" y="168" font-size="13" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">r_s = 2GM/c²</text>
+<line x1="196" y1="160" x2="258.2" y2="269.4" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 3" stroke-linecap="round"/>
+<rect x="560" y="140" width="360" height="290" fill="#ffffff" stroke="#e7e1d6" stroke-width="1.4" rx="10"/>
+<text x="578" y="176" font-size="16" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">The three key radii</text>
+<text x="578" y="204" font-size="17" fill="#2563eb" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">r_s = 2GM/c²</text>
+<text x="578" y="228" font-size="13.5" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Event horizon: the point of no return.</text>
+<text x="578" y="254" font-size="13.5" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Photon sphere: light can orbit here.</text>
+<text x="578" y="280" font-size="13.5" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">ISCO: innermost stable circular orbit.</text>
+<text x="578" y="306" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Solar-mass black hole: r_s ≈ 3 km.</text>
+<text x="578" y="332" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">M87*: r_s ≈ 20 billion km.</text>
+</svg>
