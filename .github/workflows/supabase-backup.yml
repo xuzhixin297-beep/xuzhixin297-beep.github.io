@@ -1,0 +1,55 @@
+name: Encrypted Supabase backup
+'on':
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type BACKUP to export production data'
+        type: string
+        required: true
+      fingerprint:
+        description: 'Local recipient certificate SHA256 (64 hex digits, no colons)'
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: supabase-encrypted-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'BACKUP' && github.run_attempt == '1'
+    environment: production-backup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare PostgreSQL 18 client
+        run: |
+          set -euo pipefail
+          if ! test -x /usr/lib/postgresql/18/bin/pg_dump; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends postgresql-client-18
+          fi
+          /usr/lib/postgresql/18/bin/pg_dump --version
+          /usr/lib/postgresql/18/bin/pg_restore --version
+          openssl version
+      - name: Export, read back and seal
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          RECIPIENT: ${{ vars.BACKUP_RECIPIENT_PEM }}
+          CA_BASE64: ${{ vars.SUPABASE_CA_BASE64 }}
+          FINGERPRINT: ${{ inputs.fingerprint }}
+        run: |
+          umask 077
+          python3 -B tools/cloud_backup.py export 2>/dev/null
+      - name: Upload ciphertext only
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: database-${{ github.run_id }}
+          path: ${{ runner.temp }}/database.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
