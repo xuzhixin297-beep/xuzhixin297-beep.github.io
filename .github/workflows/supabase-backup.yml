@@ -28,8 +28,14 @@ jobs:
       - name: Prepare PostgreSQL 18 client
         run: |
           set -euo pipefail
-          if ! test -x /usr/lib/postgresql/18/bin/pg_dump; then
-            sudo apt-get update -qq
+          if [[ ! -x /usr/lib/postgresql/18/bin/pg_dump || ! -x /usr/lib/postgresql/18/bin/pg_restore ]]; then
+            . /etc/os-release
+            curl -fsSL --retry 3 https://www.postgresql.org/media/keys/ACCC4CF8.asc -o "$RUNNER_TEMP/pgdg.asc"
+            fingerprints=$(gpg --batch --show-keys --with-colons "$RUNNER_TEMP/pgdg.asc" | awk -F: '$1 == "fpr" {print $10}')
+            [[ "$fingerprints" == B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8 ]]
+            sudo install -m 0644 "$RUNNER_TEMP/pgdg.asc" /etc/apt/keyrings/pgdg.asc
+            echo "deb [signed-by=/etc/apt/keyrings/pgdg.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+            sudo apt-get update --error-on=any -qq
             sudo apt-get install -y --no-install-recommends postgresql-client-18
           fi
           /usr/lib/postgresql/18/bin/pg_dump --version
