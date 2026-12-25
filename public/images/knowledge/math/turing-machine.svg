@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+<rect x="0" y="0" width="960" height="540" fill="#fbfaf7"/>
+<rect x="10" y="10" width="940" height="520" fill="none" stroke="#e7e1d6" stroke-width="1.5" rx="18"/>
+<text x="46" y="58" font-size="25" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">A Turing machine: a finite rule table and an infinite tape</text>
+<text x="46" y="88" font-size="14" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Each step reads one symbol, writes one symbol, moves the head, and changes state.</text>
+<rect x="130" y="240" width="46" height="46" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+<text x="153" y="272" font-size="20" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">1</text>
+<rect x="176" y="240" width="46" height="46" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+<text x="199" y="272" font-size="20" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">0</text>
+<rect x="222" y="240" width="46" height="46" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+<text x="245" y="272" font-size="20" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">1</text>
+<rect x="268" y="240" width="46" height="46" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+<text x="291" y="272" font-size="20" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">1</text>
+<rect x="314" y="240" width="46" height="46" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+<text x="337" y="272" font-size="20" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">0</text>
+<rect x="360" y="240" width="46" height="46" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+<text x="383" y="272" font-size="20" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">1</text>
+<rect x="406" y="240" width="46" height="46" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+<text x="429" y="272" font-size="20" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">0</text>
+<rect x="452" y="240" width="46" height="46" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+<text x="475" y="272" font-size="20" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">1</text>
+<text x="96" y="270" font-size="20" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">…</text>
+<text x="510" y="270" font-size="20" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">…</text>
+<line x1="291" y1="212" x2="291" y2="241" stroke="#2563eb" stroke-width="2.0" stroke-linecap="round"/><polygon points="291,252 286,241 296,241" fill="#2563eb"/>
+<text x="291" y="200" font-size="13" fill="#2563eb" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">head: state q₃, reading 1</text>
+<text x="110" y="160" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">tape (infinite, each cell holds one symbol)</text>
+<rect x="110" y="340" width="400" height="130" fill="#ffffff" stroke="#e7e1d6" stroke-width="1.4" rx="10"/>
+<text x="128" y="376" font-size="16" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">One transition</text>
+<text x="128" y="402" font-size="13.5" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">δ(q₃, 1) = (q₁, 0, R)</text>
+<text x="128" y="428" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">write 0, move right, enter q₁</text>
+<rect x="540" y="150" width="360" height="300" fill="#ffffff" stroke="#e7e1d6" stroke-width="1.4" rx="10"/>
+<text x="558" y="186" font-size="16" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">A Turing machine</text>
+<text x="558" y="212" font-size="13.5" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">A finite set of states Q and an alphabet Σ.</text>
+<text x="558" y="238" font-size="13.5" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">A tape cell under the head is read or written.</text>
+<text x="558" y="264" font-size="13.5" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">The head moves left or right by one cell.</text>
+<text x="558" y="290" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">A universal machine can simulate any</text>
+<text x="558" y="316" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">other machine by putting its description</text>
+<text x="558" y="342" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">on the tape.</text>
+</svg>

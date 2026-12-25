@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+<rect x="0" y="0" width="960" height="540" fill="#fbfaf7"/>
+<rect x="10" y="10" width="940" height="520" fill="none" stroke="#e7e1d6" stroke-width="1.5" rx="18"/>
+<text x="46" y="58" font-size="25" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Ordinals climb beyond ω</text>
+<text x="46" y="88" font-size="14" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">The first infinite ordinal is ω; adding one more point at the end gives a genuinely new order type, ω + 1.</text>
+<rect x="90" y="128" width="340" height="40" fill="#ffffff" stroke="#64748b" stroke-width="1.6" rx="8"/>
+<text x="106" y="154" font-size="16" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">0, 1, 2, 3, …</text>
+<text x="456" y="153" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">finite order types</text>
+<rect x="90" y="180" width="340" height="40" fill="#ffffff" stroke="#2563eb" stroke-width="1.6" rx="8"/>
+<text x="106" y="206" font-size="16" fill="#2563eb" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">ω</text>
+<line x1="62" y1="166" x2="62" y2="167" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"/><polygon points="62,178 57,167 67,167" fill="#2563eb"/>
+<text x="456" y="205" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">type of ℕ</text>
+<rect x="90" y="232" width="340" height="40" fill="#ffffff" stroke="#2563eb" stroke-width="1.6" rx="8"/>
+<text x="106" y="258" font-size="16" fill="#2563eb" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">ω + 1, ω + 2, …</text>
+<line x1="62" y1="218" x2="62" y2="219" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"/><polygon points="62,230 57,219 67,219" fill="#2563eb"/>
+<text x="456" y="257" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">one extra point at the end</text>
+<rect x="90" y="284" width="340" height="40" fill="#ffffff" stroke="#1f7a4d" stroke-width="1.6" rx="8"/>
+<text x="106" y="310" font-size="16" fill="#1f7a4d" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">ω · 2</text>
+<line x1="62" y1="270" x2="62" y2="271" stroke="#1f7a4d" stroke-width="1.8" stroke-linecap="round"/><polygon points="62,282 57,271 67,271" fill="#1f7a4d"/>
+<text x="456" y="309" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">two ω-blocks in a row</text>
+<rect x="90" y="336" width="340" height="40" fill="#ffffff" stroke="#1f7a4d" stroke-width="1.6" rx="8"/>
+<text x="106" y="362" font-size="16" fill="#1f7a4d" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">ω², ω³, …</text>
+<line x1="62" y1="322" x2="62" y2="323" stroke="#1f7a4d" stroke-width="1.8" stroke-linecap="round"/><polygon points="62,334 57,323 67,323" fill="#1f7a4d"/>
+<text x="456" y="361" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">ω blocks of ω</text>
+<rect x="90" y="388" width="340" height="40" fill="#ffffff" stroke="#d97706" stroke-width="1.6" rx="8"/>
+<text x="106" y="414" font-size="16" fill="#d97706" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">ω^ω, ω^(ω^ω), …</text>
+<line x1="62" y1="374" x2="62" y2="375" stroke="#d97706" stroke-width="1.8" stroke-linecap="round"/><polygon points="62,386 57,375 67,375" fill="#d97706"/>
+<text x="456" y="413" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">tower of powers</text>
+<rect x="90" y="440" width="340" height="40" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6" rx="8"/>
+<text x="106" y="466" font-size="16" fill="#7c3aed" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">ε₀</text>
+<line x1="62" y1="426" x2="62" y2="427" stroke="#7c3aed" stroke-width="1.8" stroke-linecap="round"/><polygon points="62,438 57,427 67,427" fill="#7c3aed"/>
+<text x="456" y="465" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">least fixed point of ω^α</text>
+<rect x="620" y="150" width="300" height="260" fill="#ffffff" stroke="#e7e1d6" stroke-width="1.4" rx="10"/>
+<text x="638" y="186" font-size="16" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Cardinals vs ordinals</text>
+<text x="638" y="214" font-size="17" fill="#2563eb" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">ℵ₀ = |ℕ|</text>
+<text x="638" y="231" font-size="13.5" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Cardinals compare size (bijections).</text>
+<text x="638" y="257" font-size="13.5" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Ordinals compare order (order types).</text>
+<text x="638" y="283" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Both ℕ and ℕ + 1 are countable,</text>
+<text x="638" y="309" font-size="12.5" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">but ω and ω + 1 are different orders.</text>
+</svg>
