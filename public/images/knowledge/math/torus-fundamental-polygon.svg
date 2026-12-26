@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+<rect x="0" y="0" width="960" height="540" fill="#fbfaf7"/>
+<rect x="10" y="10" width="940" height="520" fill="none" stroke="#e7e1d6" stroke-width="1.5" rx="18"/>
+<text x="46" y="58" font-size="25" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">The torus: fold a square and glue the edges</text>
+<text x="46" y="88" font-size="14" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">The fundamental polygon shows why a surface with two independent loops has pi_1 = Z^2.</text>
+<rect x="150" y="150" width="300" height="300" fill="#2563eb" stroke="#1f2937" stroke-width="2.4" fill-opacity="0.08"/>
+<line x1="126" y1="410" x2="126" y2="201" stroke="#1f7a4d" stroke-width="2.2" stroke-linecap="round"/><polygon points="126,190 131,201 121,201" fill="#1f7a4d"/>
+<line x1="474" y1="410" x2="474" y2="201" stroke="#1f7a4d" stroke-width="2.2" stroke-linecap="round"/><polygon points="474,190 479,201 469,201" fill="#1f7a4d"/>
+<text x="108" y="300" font-size="16" fill="#1f7a4d" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="bold">a</text>
+<text x="484" y="300" font-size="16" fill="#1f7a4d" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="bold">a</text>
+<line x1="190" y1="126" x2="399" y2="126" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"/><polygon points="410,126 399,131 399,121" fill="#d97706"/>
+<line x1="190" y1="474" x2="399" y2="474" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"/><polygon points="410,474 399,479 399,469" fill="#d97706"/>
+<text x="300" y="116" font-size="16" fill="#d97706" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="bold">b</text>
+<text x="300" y="494" font-size="16" fill="#d97706" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="bold">b</text>
+<circle cx="150" cy="150" r="5" fill="#1f2937" stroke="#1f2937" stroke-width="2.0"/>
+<circle cx="450" cy="150" r="5" fill="#1f2937" stroke="#1f2937" stroke-width="2.0"/>
+<circle cx="150" cy="450" r="5" fill="#1f2937" stroke="#1f2937" stroke-width="2.0"/>
+<circle cx="450" cy="450" r="5" fill="#1f2937" stroke="#1f2937" stroke-width="2.0"/>
+<text x="300" y="290" font-size="14" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">glue left to right</text>
+<text x="300" y="316" font-size="14" fill="#1f2937" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">glue top to bottom</text>
+<text x="46" y="514" font-size="12" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">All four corners become one point; the two edge loops a and b generate the torus.</text>
+<rect x="566" y="130" width="348" height="336" fill="#ffffff" stroke="#e7e1d6" stroke-width="1.4" rx="10"/>
+<text x="584" y="164" font-size="15.5" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Torus T^2 from the square</text>
+<text x="584" y="188" font-size="13" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">pi_1(T^2) = Z + Z</text>
+<text x="584" y="212" font-size="13" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">H_0 = Z, H_1 = Z^2, H_2 = Z</text>
+<text x="584" y="236" font-size="13" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Euler characteristic chi = 0</text>
+<text x="584" y="260" font-size="15.5" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Loops and holes</text>
+<text x="584" y="284" font-size="13" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">a: once around the short way</text>
+<text x="584" y="308" font-size="13" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">b: once around the long way</text>
+<text x="584" y="332" font-size="13" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">the two loops commute; on other surfaces they may not</text>
+<text x="584" y="356" font-size="12" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">winding numbers: Z^2 classifies maps</text>
+<text x="584" y="380" font-size="12" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">from the torus to the circle</text>
+</svg>

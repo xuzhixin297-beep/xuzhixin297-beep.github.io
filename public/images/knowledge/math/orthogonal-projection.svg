@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+<rect x="0" y="0" width="960" height="540" fill="#fbfaf7"/>
+<rect x="10" y="10" width="940" height="520" fill="none" stroke="#e7e1d6" stroke-width="1.5" rx="18"/>
+<text x="46" y="58" font-size="25" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Orthogonal projection: the closest point in a subspace</text>
+<text x="46" y="88" font-size="14" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">Decompose v into a part along W and a perpendicular residual; the picture is Pythagoras.</text>
+<line x1="130" y1="430" x2="376.2" y2="306.9" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round"/><polygon points="386,302 378.4,311.4 373.9,302.4" fill="#2563eb"/>
+<text x="394" y="318" font-size="15" fill="#2563eb" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-style="italic">u</text>
+<line x1="130" y1="430" x2="314.2" y2="245.8" stroke="#d97706" stroke-width="2.4" stroke-linecap="round"/><polygon points="322,238 317.8,249.3 310.7,242.2" fill="#d97706"/>
+<text x="330" y="234" font-size="15" fill="#d97706" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-style="italic">v</text>
+<line x1="130" y1="430" x2="350.6" y2="319.7" stroke="#1f7a4d" stroke-width="2.8" stroke-linecap="round"/><polygon points="360.4,314.8 352.8,324.2 348.3,315.2" fill="#1f7a4d"/>
+<text x="228.4" y="312.8" font-size="12.5" fill="#1f7a4d" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">w = proj_W(v)</text>
+<line x1="360.4" y1="314.8" x2="322" y2="238" stroke="#7c3aed" stroke-width="2.0" stroke-dasharray="6 5" stroke-linecap="round"/>
+<text x="275.2" y="280.4" font-size="12.5" fill="#7c3aed" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-style="italic">v - w</text>
+<polyline points="371.1,309.4 376.5,320.2 365.8,325.5" fill="none" stroke="#1f2937" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="46" y="492" font-size="12" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">w is the closest point of W = span(u) to v; the residual v - w is orthogonal to u.</text>
+<rect x="610" y="130" width="304" height="350" fill="#ffffff" stroke="#e7e1d6" stroke-width="1.4" rx="10"/>
+<text x="628" y="164" font-size="15.5" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Projection onto W = span(u)</text>
+<text x="628" y="190" font-size="15" fill="#2563eb" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">w = ( &lt;v,u&gt; / &lt;u,u&gt; ) u</text>
+<text x="628" y="203" font-size="13" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">v = w + (v - w), the split is unique</text>
+<text x="628" y="227" font-size="13" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">&lt;v - w, w'&gt; = 0 for all w' in W</text>
+<text x="628" y="240" font-size="13" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">w is the least-squares closest point</text>
+<text x="628" y="264" font-size="15.5" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">Least squares</text>
+<text x="628" y="288" font-size="13" fill="#1f2937" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">solve min ||A x - b||</text>
+<text x="628" y="314" font-size="15" fill="#2563eb" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">A^T A x = A^T b</text>
+<text x="628" y="327" font-size="12" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">the normal equations are the</text>
+<text x="628" y="351" font-size="12" fill="#64748b" text-anchor="start" font-family="Georgia, 'Times New Roman', serif">statement that A x - b perp col(A)</text>
+</svg>
