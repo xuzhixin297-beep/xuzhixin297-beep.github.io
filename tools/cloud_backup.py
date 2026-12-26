@@ -8,6 +8,7 @@ import ssl
 import subprocess as sp
 import sys
 import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from urllib.parse import urlsplit, unquote
 
@@ -44,11 +45,22 @@ def seal(restore, archive, cert, output):
     pending.rename(output)
 
 
+@contextmanager
+def preflight(stage):
+    # Only literal stage names may reach the public Actions log.
+    try:
+        yield
+    except (ValueError, KeyError, sp.CalledProcessError):
+        print('Backup check failed: ' + stage, flush=True)
+        raise
+
+
 def export():
     if (os.environ.get('GITHUB_ACTIONS') != 'true' or os.environ.get('GITHUB_REF') != 'refs/heads/main'
             or os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'):
         raise ValueError('Manual main run only')
-    password = credentials(os.environ.pop('DB_URL'))
+    with preflight('DB_URL_FORMAT'):
+        password = credentials(os.environ.pop('DB_URL'))
     root = Path(os.environ['RUNNER_TEMP'])
     out = root / 'database.cms'
     if out.exists():
@@ -56,14 +68,19 @@ def export():
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         folder = Path(tmp)
         cert, ca, archive = folder / 'recipient.pem', folder / 'ca.crt', folder / 'database.dump'
-        der = ssl.PEM_cert_to_DER_cert(os.environ['RECIPIENT'].strip())
+        with preflight('RECIPIENT_PEM'):
+            der = ssl.PEM_cert_to_DER_cert(os.environ['RECIPIENT'].strip())
         cert.write_text(ssl.DER_cert_to_PEM_cert(der), encoding='ascii')
-        sp.run(['openssl', 'x509', '-in', cert, '-checkend', '0', '-noout'], check=True, capture_output=True)
-        if hashlib.sha256(der).hexdigest() != os.environ['FINGERPRINT'].lower():
-            raise ValueError('Recipient mismatch')
-        ca.write_bytes(base64.b64decode(os.environ['CA_BASE64'], validate=True))
-        if digest(ca) != CA_HASH:
-            raise ValueError('CA mismatch')
+        with preflight('RECIPIENT_X509'):
+            sp.run(['openssl', 'x509', '-in', cert, '-checkend', '0', '-noout'], check=True, capture_output=True)
+        with preflight('RECIPIENT_FINGERPRINT'):
+            if hashlib.sha256(der).hexdigest() != os.environ['FINGERPRINT'].lower():
+                raise ValueError('Recipient mismatch')
+        with preflight('CA_BASE64'):
+            ca.write_bytes(base64.b64decode(os.environ['CA_BASE64'], validate=True))
+        with preflight('CA_CHECKSUM'):
+            if digest(ca) != CA_HASH:
+                raise ValueError('CA mismatch')
         env = dict(PATH=os.environ['PATH'], PGSSLMODE='verify-full', PGSSLROOTCERT=str(ca),
                    PGCONNECT_TIMEOUT='15', PGOPTIONS='-c default_transaction_read_only=on',
                    PGPASSWORD=password, PGAPPNAME='antemundane-backup')
@@ -105,8 +122,8 @@ if __name__ == '__main__':
     if args.action == 'export':
         try:
             export()
-        except Exception as exc:
-            print('Backup stopped; details suppressed: ' + type(exc).__name__)
+        except Exception:
+            print('Backup stopped; details suppressed')
             sys.exit(1)
     else:
         if sys.version_info < (3, 14) or not db.ROOT.is_absolute() or db.ROOT.resolve().is_relative_to(db.REPO):

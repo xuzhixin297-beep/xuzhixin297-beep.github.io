@@ -1,5 +1,6 @@
 """Offline Windows drill with a disposable PostgreSQL cluster, never a remote URI."""
 import os
+import sys
 from pathlib import Path
 import secrets
 import socket
@@ -82,6 +83,21 @@ class Drill(unittest.TestCase):
                         FINGERPRINT=c.hashlib.sha256(c.ssl.PEM_cert_to_DER_cert(pem)).hexdigest(),
                         DB_URL=f'postgres://postgres.{c.db.PROJECT}:dummy%40test@{c.HOST}:5432/postgres',
                         CA_BASE64=c.base64.b64encode((self.ca).read_bytes()).decode())
+        for field, bad, stage in [
+            ('DB_URL', settings['DB_URL'].replace('5432', 'private-marker'), 'DB_URL_FORMAT'),
+            ('RECIPIENT', 'private-marker', 'RECIPIENT_PEM'),
+            ('RECIPIENT', c.ssl.DER_cert_to_PEM_cert(b'bad'), 'RECIPIENT_X509'),
+            ('FINGERPRINT', '0' * 64, 'RECIPIENT_FINGERPRINT'),
+            ('CA_BASE64', 'private-marker!', 'CA_BASE64'),
+            ('CA_BASE64', 'YWJj', 'CA_CHECKSUM'),
+        ]:
+            with self.subTest(stage=stage):
+                result = sp.run([sys.executable, '-B', c.__file__, 'export'],
+                                env={**env, **settings, field: bad}, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, f'Backup check failed: {stage}\nBackup stopped; details suppressed\n')
+                self.assertEqual(result.stderr, '')
+                self.assertFalse(out.exists())
         with patch.object(sp, 'run', fixture):
             with patch.dict(os.environ, {**settings, 'FINGERPRINT': '0'*64}), self.assertRaises(ValueError):
                 c.export()
