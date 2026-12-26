@@ -1,4 +1,6 @@
 """Offline Windows drill with a disposable PostgreSQL cluster, never a remote URI."""
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import os
 import sys
 from pathlib import Path
@@ -97,6 +99,39 @@ class Drill(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertEqual(result.stdout, f'Backup check failed: {stage}\nBackup stopped; details suppressed\n')
                 self.assertEqual(result.stderr, '')
+                self.assertFalse(out.exists())
+        for code, message in [
+            ('DB_AUTH_FAILED', b'connection to server failed: FATAL: password authentication failed for user'),
+            ('TLS_VERIFY_FAILED', b'connection to server failed: SSL error: certificate verify failed'),
+            ('TLS_VERIFY_FAILED', b'server certificate for private-marker does not match host name'),
+            ('DB_CONNECTION_FAILED', b'could not translate host name'),
+            ('DB_CONNECTION_FAILED', b'connection to server failed: timeout expired'),
+            ('DB_PERMISSION_DENIED', b'ERROR: permission denied for table private-marker'),
+            ('PG_DUMP_FAILED', b'unknown error \xff'),
+            ('PG_DUMP_FAILED', b''),
+            ('PG_DUMP_FAILED', None),
+            ('PG_DUMP_WARNING', b'warning: permission denied for schema'),
+        ]:
+            with self.subTest(code=code, message=message):
+                def fail_dump(cmd, **kw):
+                    if Path(cmd[0]).name != 'pg_dump':
+                        return fixture(cmd, **kw)
+                    self.assertTrue(kw['capture_output'] and kw['check'])
+                    self.assertEqual(kw['env']['PGOPTIONS'], '-c default_transaction_read_only=on')
+                    if message is None:
+                        raise FileNotFoundError('private-marker')
+                    raw = message + b'\n::error::postgres://private-marker@host' if message else b''
+                    if code == 'PG_DUMP_WARNING':
+                        return sp.CompletedProcess(cmd, 0, stderr=raw)
+                    raise sp.CalledProcessError(1, cmd, output=b'private-marker', stderr=raw)
+
+                stdout, stderr = StringIO(), StringIO()
+                with patch.dict(os.environ, settings), patch.object(sp, 'run', fail_dump), \
+                        redirect_stdout(stdout), redirect_stderr(stderr), \
+                        self.assertRaises((sp.CalledProcessError, FileNotFoundError, ValueError)):
+                    c.export()
+                self.assertEqual(stdout.getvalue(), f'TLS read-only dump\nBackup check failed: {code}\n')
+                self.assertEqual(stderr.getvalue(), '')
                 self.assertFalse(out.exists())
         with patch.object(sp, 'run', fixture):
             with patch.dict(os.environ, {**settings, 'FINGERPRINT': '0'*64}), self.assertRaises(ValueError):

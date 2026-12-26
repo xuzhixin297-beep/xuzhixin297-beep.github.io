@@ -55,6 +55,26 @@ def preflight(stage):
         raise
 
 
+def dump_failure(stderr):
+    # libpq can wrap both authentication and TLS errors in 'connection ... failed'.
+    message = (stderr or b'').lower()
+    for code, markers in (
+        ('DB_AUTH_FAILED', (b'password authentication failed', b'authentication failed for user',
+                            b'no password supplied', b'sasl authentication failed')),
+        ('TLS_VERIFY_FAILED', (b'certificate verify failed', b'certificate verification failed',
+                               b'does not match host name', b'root certificate file',
+                               b'could not read root certificate')),
+        ('DB_PERMISSION_DENIED', (b'permission denied for', b'insufficient privilege', b'must be owner of')),
+        ('DB_CONNECTION_FAILED', (b'could not translate host name', b'connection refused',
+                                  b'timeout expired', b'connection timed out', b'network is unreachable',
+                                  b'no route to host', b'server closed the connection unexpectedly',
+                                  b'connection reset by peer', b'could not connect to server')),
+    ):
+        if any(marker in message for marker in markers):
+            return code
+    return 'PG_DUMP_FAILED'
+
+
 def export():
     if (os.environ.get('GITHUB_ACTIONS') != 'true' or os.environ.get('GITHUB_REF') != 'refs/heads/main'
             or os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'):
@@ -86,9 +106,15 @@ def export():
                    PGPASSWORD=password, PGAPPNAME='antemundane-backup')
         pg = Path('/usr/lib/postgresql/18/bin')
         print('TLS read-only dump', flush=True)
-        result = sp.run([pg / 'pg_dump', *db.connection(HOST)[:-1], '-w', '--format=custom',
-                         '--lock-wait-timeout=15s', '--file', archive], env=env, capture_output=True, check=True)
+        try:
+            result = sp.run([pg / 'pg_dump', *db.connection(HOST)[:-1], '-w', '--format=custom',
+                             '--lock-wait-timeout=15s', '--file', archive], env=env, capture_output=True, check=True)
+        except (sp.CalledProcessError, OSError) as exc:
+            code = dump_failure(exc.stderr) if isinstance(exc, sp.CalledProcessError) else 'PG_DUMP_FAILED'
+            print('Backup check failed: ' + code, flush=True)
+            raise
         if result.stderr:
+            print('Backup check failed: PG_DUMP_WARNING', flush=True)
             raise ValueError('Dump warnings')
         print('Checking all archive blocks and encrypting', flush=True)
         seal(pg / 'pg_restore', archive, cert, out)
