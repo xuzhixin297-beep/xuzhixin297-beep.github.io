@@ -21,7 +21,7 @@ openssl x509 -in "$keys\public.crt" -noout -fingerprint -sha256
 ## GitHub（另行确认）
 
 - Settings → Environments → production-backup：仅 main，配置人工审核人并禁止自审（若套餐不支持需先评估风险）。环境变量 BACKUP_RECIPIENT_PEM、SUPABASE_CA_BASE64 分别填上述两个公开值。绝不要放 private.pem。确认环境审核页的指纹与本地一致。
-- 复用 SUPABASE_DB_URL Secret：本项目东京 Session Pooler 5432、postgres.<项目标识>、库 postgres、密码 URL 编码；只允许无查询参数或 sslmode=require/verify-full，实际强制 verify-full。已有仓库级 Secret 不会因新增环境而自动限制其他工作流。不要改迁移工作流的 Secret。
+- 在 production-backup → Environment secrets 添加 SUPABASE_BACKUP_PASSWORD，仅填本项目当前数据库原始密码，不要 URL 编码、拼接 URI、添加引号或换行。不要在其他层级创建同名 Secret。缺失或为空时备份停止，不回退到迁移用的 SUPABASE_DB_URL。连接固定为本项目东京 Session Pooler 5432、postgres.<项目标识>、库 postgres，强制 verify-full。数据库密码轮换时需同步维护各使用方。
 - 在审核后的默认分支上 Actions → Encrypted Supabase backup → Run workflow，选择 main，填 BACKUP 和本地 SHA256 指纹（去掉标签和冒号，64 位十六进制）。失败要新建运行，不用 Re-run。确认 Ubuntu 镜像具备 PostgreSQL 18 客户端或已配置对应 apt 源；不可用会停止。导出警告、缺表、归档或加密失败均不上传。
 - 一天内下载指定运行的 database-运行编号 压缩包，取出唯一的 database.cms 到 E 盘新目录。记录这次运行输出的 Encrypted file SHA256（不是 ZIP 摘要）。核对运行 ID、提交和指纹，勿解密来源不明的产物。
 

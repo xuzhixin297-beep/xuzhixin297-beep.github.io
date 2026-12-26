@@ -10,7 +10,6 @@ import sys
 import tempfile
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from urllib.parse import urlsplit, unquote
 
 import db_backup as db
 
@@ -22,15 +21,6 @@ LIBRARY = {'public.library_' + t for t in ('entries', 'analyses', 'analysis_inpu
 def digest(path):
     with path.open('rb') as f:
         return hashlib.file_digest(f, 'sha256').hexdigest()
-
-
-def credentials(uri):
-    u = urlsplit(uri)
-    if (u.scheme not in ('postgres', 'postgresql') or u.hostname != HOST or u.port != 5432
-            or u.username != 'postgres.' + db.PROJECT or not u.password or u.path != '/postgres'
-            or u.query not in ('', 'sslmode=require', 'sslmode=verify-full') or u.fragment):
-        raise ValueError('Unexpected database URI')
-    return unquote(u.password, errors='strict')
 
 
 def seal(restore, archive, cert, output):
@@ -79,8 +69,10 @@ def export():
     if (os.environ.get('GITHUB_ACTIONS') != 'true' or os.environ.get('GITHUB_REF') != 'refs/heads/main'
             or os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'):
         raise ValueError('Manual main run only')
-    with preflight('DB_URL_FORMAT'):
-        password = credentials(os.environ.pop('DB_URL'))
+    with preflight('BACKUP_PASSWORD_MISSING'):
+        password = os.environ.pop('BACKUP_PASSWORD')
+        if not password:
+            raise ValueError('Missing backup password')
     root = Path(os.environ['RUNNER_TEMP'])
     out = root / 'database.cms'
     if out.exists():

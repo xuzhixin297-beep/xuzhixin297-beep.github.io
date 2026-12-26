@@ -27,12 +27,19 @@ class Drill(unittest.TestCase):
         self.assertEqual(steps[-1]['if'], 'success()')
         self.assertEqual(steps[-1]['with']['path'], '${{ runner.temp }}/database.cms')
         self.assertEqual(steps[-1]['with']['retention-days'], 1)
-        uri = f'postgresql://postgres.{c.db.PROJECT}:test%40local@{c.HOST}:5432/postgres'
-        self.assertEqual(c.credentials(uri), 'test@local')
-        for bad in ('', uri.replace('5432', '6543'), uri.replace(c.HOST, 'localhost'),
-                    uri.replace(c.db.PROJECT, 'different'), uri + '?host=localhost'):
-            with self.assertRaises(ValueError):
-                c.credentials(bad)
+        self.assertEqual(steps[-2]['env']['BACKUP_PASSWORD'], '${{ secrets.SUPABASE_BACKUP_PASSWORD }}')
+        self.assertNotIn('SUPABASE_DB_URL', str(w))
+        self.assertEqual(c.db.connection(c.HOST)[:-1], [
+            '-h', 'aws-0-ap-northeast-1.pooler.supabase.com', '-p', '5432',
+            '-U', 'postgres.' + c.db.PROJECT, '-d', 'postgres'])
+
+    def test_no_url_fallback(self):
+        with patch.dict(os.environ, dict(GITHUB_ACTIONS='true', GITHUB_REF='refs/heads/main',
+                        GITHUB_EVENT_NAME='workflow_dispatch', DB_URL='private-marker'), clear=True), \
+                patch.object(sp, 'run') as run, redirect_stdout(StringIO()) as log, self.assertRaises(KeyError):
+            c.export()
+        run.assert_not_called()
+        self.assertEqual(log.getvalue(), 'Backup check failed: BACKUP_PASSWORD_MISSING\n')
 
     def test_roundtrip(self):
         pg = Path(os.environ['LOCALAPPDATA']) / 'Antemundane-PG18/pgsql/bin'
@@ -68,9 +75,9 @@ class Drill(unittest.TestCase):
         # Simulate the hosted runner; never forward the production host to any program.
         real = sp.run
         def fixture(cmd, **kw):
-            self.assertNotIn('DB_URL', os.environ)
+            self.assertNotIn('BACKUP_PASSWORD', os.environ)
             if Path(cmd[0]).name == 'pg_dump':
-                self.assertEqual(kw['env']['PGPASSWORD'], 'dummy@test')
+                self.assertEqual(kw['env']['PGPASSWORD'], 'dummy%42@#:/?+!$')
                 self.assertEqual(kw['env']['PGSSLMODE'], 'verify-full')
                 self.assertNotIn('dummy', str(cmd))
                 Path(cmd[-1]).write_bytes(archive.read_bytes())
@@ -83,10 +90,10 @@ class Drill(unittest.TestCase):
         settings = dict(GITHUB_ACTIONS='true', GITHUB_REF='refs/heads/main', RUNNER_TEMP=str(root),
                         GITHUB_EVENT_NAME='workflow_dispatch', RECIPIENT=pem,
                         FINGERPRINT=c.hashlib.sha256(c.ssl.PEM_cert_to_DER_cert(pem)).hexdigest(),
-                        DB_URL=f'postgres://postgres.{c.db.PROJECT}:dummy%40test@{c.HOST}:5432/postgres',
+                        BACKUP_PASSWORD='dummy%42@#:/?+!$',
                         CA_BASE64=c.base64.b64encode((self.ca).read_bytes()).decode())
         for field, bad, stage in [
-            ('DB_URL', settings['DB_URL'].replace('5432', 'private-marker'), 'DB_URL_FORMAT'),
+            ('BACKUP_PASSWORD', '', 'BACKUP_PASSWORD_MISSING'),
             ('RECIPIENT', 'private-marker', 'RECIPIENT_PEM'),
             ('RECIPIENT', c.ssl.DER_cert_to_PEM_cert(b'bad'), 'RECIPIENT_X509'),
             ('FINGERPRINT', '0' * 64, 'RECIPIENT_FINGERPRINT'),

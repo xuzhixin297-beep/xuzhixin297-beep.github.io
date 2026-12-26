@@ -43,7 +43,7 @@ jobs:
           openssl version
       - name: Export, read back and seal
         env:
-          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSWORD: ${{ secrets.SUPABASE_BACKUP_PASSWORD }}
           RECIPIENT: ${{ vars.BACKUP_RECIPIENT_PEM }}
           CA_BASE64: ${{ vars.SUPABASE_CA_BASE64 }}
           FINGERPRINT: ${{ inputs.fingerprint }}
